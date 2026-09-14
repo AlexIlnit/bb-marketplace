@@ -12,6 +12,7 @@ import adminRoutes from "./routes/adminRoutes.js";
 import favoriteRoutes from "./routes/favoriteRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
+import siteSettingsRoutes from "./routes/siteSettingsRoutes.js";
 
 export const onlineUsers = new Map();
 
@@ -124,6 +125,8 @@ app.use("/api/favorites", favoriteRoutes);
 app.use("/api/notifications", notificationRoutes);
 
 app.use("/api/chat", chatRoutes);
+
+app.use("/api/settings", siteSettingsRoutes);
 
 // ================= START SERVER =================
 

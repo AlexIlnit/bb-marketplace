@@ -5,8 +5,10 @@ import UsersTable from "../../components/admin/UsersTable";
 import MainLayout from "../../layouts/MainLayout";
 import AdminSettings from "./AdminSettings";
 import AdminChats from "./AdminChats";
+import AdminSiteSettings from "./AdminSiteSettings";
 import AdminCategories from "./AdminCategories";
 import { Helmet } from "react-helmet-async";
+
 
 export default function AdminDashboard() {
   const [tab, setTab] = useState("listings");
@@ -100,6 +102,16 @@ export default function AdminDashboard() {
   >
     Настройки
   </button>
+  <button
+  onClick={() => setTab("siteSettings")}
+  className={`px-4 py-3 rounded-xl font-medium transition ${
+    tab === "siteSettings"
+      ? "bg-blue-600 text-white"
+      : "bg-white border"
+  }`}
+>
+  Настройки сайта
+</button>
 
 </div>
 
@@ -170,6 +182,9 @@ export default function AdminDashboard() {
 )}
 {tab === "categories" && (
   <AdminCategories />
+)}
+{tab === "siteSettings" && (
+  <AdminSiteSettings />
 )}
       </div>
     </MainLayout>
