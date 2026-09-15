@@ -8,7 +8,16 @@ import { useFavoriteStore } from "../../store/favoriteStore";
 
 import { Helmet } from "react-helmet-async";
 
+import { useSiteSettingsStore } from "../../store/siteSettingsStore";
+
 export default function Favorites() {
+
+  const settings = useSiteSettingsStore(
+  (state) => state.settings
+);
+
+const siteName =
+  settings?.siteName?.trim() || "BB";
 
   const {
     favorites,
@@ -23,7 +32,7 @@ export default function Favorites() {
   return (
     <MainLayout>
       <Helmet>
-      <title>Избранное | BB доска объявлений</title>
+      <title>{`Избранное | ${siteName} доска объявлений`}</title>
       <meta
         name="description"
         content="Избранные объявления"

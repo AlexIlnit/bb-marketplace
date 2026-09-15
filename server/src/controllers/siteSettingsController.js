@@ -12,12 +12,17 @@ export const getSiteSettings = async (req, res) => {
     if (!settings) {
       settings = await SiteSettings.create({
         siteName: "BB",
+        domain: "https://bb.by",
+        favicon: "",
       });
     }
 
     res.json(settings);
   } catch (error) {
-    console.error("Ошибка получения настроек сайта:", error);
+    console.error(
+      "Ошибка получения настроек сайта:",
+      error
+    );
 
     res.status(500).json({
       message: "Не удалось получить настройки сайта",
@@ -34,6 +39,8 @@ export const updateSiteSettings = async (req, res) => {
   try {
     const {
       siteName,
+      domain,
+      favicon,
       address,
       phone,
       telegram,
@@ -48,30 +55,47 @@ export const updateSiteSettings = async (req, res) => {
       settings = new SiteSettings();
     }
 
+    // Название
     if (siteName !== undefined) {
       settings.siteName = siteName.trim();
     }
 
+    // Домен
+    if (domain !== undefined) {
+      settings.domain = domain.trim();
+    }
+
+    // Favicon
+    if (favicon !== undefined) {
+      settings.favicon = favicon.trim();
+    }
+
+    // Адрес
     if (address !== undefined) {
       settings.address = address.trim();
     }
 
+    // Телефон
     if (phone !== undefined) {
       settings.phone = phone.trim();
     }
 
+    // Telegram
     if (telegram !== undefined) {
       settings.telegram = telegram.trim();
     }
 
+    // Email
     if (email !== undefined) {
       settings.email = email.trim().toLowerCase();
     }
 
+    // Логотип
     if (logo !== undefined) {
       settings.logo = logo.trim();
     }
 
+    // Описание
     if (description !== undefined) {
       settings.description = description.trim();
     }
@@ -80,7 +104,10 @@ export const updateSiteSettings = async (req, res) => {
 
     res.json(settings);
   } catch (error) {
-    console.error("Ошибка сохранения настроек сайта:", error);
+    console.error(
+      "Ошибка сохранения настроек сайта:",
+      error
+    );
 
     res.status(500).json({
       message: "Не удалось сохранить настройки сайта",

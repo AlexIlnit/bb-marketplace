@@ -39,6 +39,18 @@ const siteSettingsSchema = new mongoose.Schema(
       trim: true,
     },
 
+    domain: {
+        type: String,
+        default: "https://bb.by",
+        trim: true,
+    },
+
+    favicon: {
+        type: String,
+        default: "",
+        trim: true,
+    },
+
     description: {
       type: String,
       default: "",

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useCategoryStore } from "../../store/categoryStore";
 import { categoryImages } from "../../data/categoryImages";
+import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 
 import SearchBox from "../../components/search/SearchBox";
 
@@ -36,6 +37,13 @@ export default function Home() {
   const [page, setPage] = useState(1);
 
   const navigate = useNavigate();
+
+  const settings = useSiteSettingsStore(
+  (state) => state.settings
+  );
+
+  const siteName =
+  settings?.siteName?.trim() || "BB";
 
   // =====================================================
   // КАТЕГОРИИ
@@ -182,14 +190,16 @@ useEffect(() => {
 return (
   <MainLayout>
 
-    <Helmet>
-      <title>Главная | BB доска объявлений</title>
-      <meta
-        name="description"
-        content="Покупайте и продавайте товары быстро и безопасно. Объявления, авто, недвижимость и услуги."
-      />
-    </Helmet>
+<Helmet>
+  <title>
+    {`Главная | ${siteName} доска объявлений`}
+  </title>
 
+  <meta
+    name="description"
+    content={`Покупайте и продавайте товары быстро и безопасно. Объявления, авто, недвижимость и услуги на ${siteName}.`}
+  />
+</Helmet>
 
     <div className="
   relative
@@ -665,7 +675,7 @@ duration-500
         md:text-base
         text-blue-100
       ">
-        Разместите объявление на BB и найдите покупателя
+        Разместите объявление на {siteName} и найдите покупателя
         рядом с вами.
       </p>
 

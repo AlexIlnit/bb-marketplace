@@ -8,10 +8,67 @@ import {
   Mail,
   Image,
   FileText,
+  Code2,
 } from "lucide-react";
 
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 import { useAuthStore } from "../../store/authStore";
+
+/* =========================================================
+   ПОДСКАЗКА С КОДОМ
+========================================================= */
+
+const FieldHint = ({ code, description }) => {
+  return (
+    <div className="group relative">
+      <Code2 className="h-4 w-4 cursor-help text-gray-400 transition group-hover:text-gray-700" />
+
+      <div
+        className="
+          pointer-events-none
+          absolute
+          bottom-full
+          left-0
+          z-50
+          mb-2
+          w-80
+          rounded-xl
+          border
+          border-gray-200
+          bg-gray-900
+          p-4
+          text-white
+          opacity-0
+          shadow-xl
+          transition-all
+          duration-200
+          group-hover:pointer-events-auto
+          group-hover:opacity-100
+        "
+      >
+        <div className="mb-2 text-xs font-medium text-gray-400">
+          Код для вставки
+        </div>
+
+        <div className="rounded-lg bg-black/40 px-3 py-2">
+          <code className="break-all text-sm text-green-300">
+            {code}
+          </code>
+        </div>
+
+        {description && (
+          <p className="mt-2 text-xs leading-5 text-gray-400">
+            {description}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* =========================================================
+   ОСНОВНОЙ КОМПОНЕНТ
+========================================================= */
 
 const AdminSiteSettings = () => {
   const {
@@ -27,6 +84,8 @@ const AdminSiteSettings = () => {
   const [form, setForm] = useState({
     siteName: "",
     address: "",
+    domain: "",
+    favicon: "",
     phone: "",
     telegram: "",
     email: "",
@@ -36,23 +95,25 @@ const AdminSiteSettings = () => {
 
   const [message, setMessage] = useState("");
 
-  // ===============================
-  // ЗАГРУЗКА НАСТРОЕК
-  // ===============================
+  /* =========================================================
+     ЗАГРУЗКА НАСТРОЕК
+  ========================================================= */
 
   useEffect(() => {
     fetchSettings();
   }, [fetchSettings]);
 
-  // ===============================
-  // ЗАПОЛНЯЕМ ФОРМУ
-  // ===============================
+  /* =========================================================
+     ЗАПОЛНЯЕМ ФОРМУ
+  ========================================================= */
 
   useEffect(() => {
     if (!settings) return;
 
     setForm({
       siteName: settings.siteName || "",
+      domain: settings.domain || "",
+      favicon: settings.favicon || "",
       address: settings.address || "",
       phone: settings.phone || "",
       telegram: settings.telegram || "",
@@ -62,9 +123,9 @@ const AdminSiteSettings = () => {
     });
   }, [settings]);
 
-  // ===============================
-  // ИЗМЕНЕНИЕ ПОЛЕЙ
-  // ===============================
+  /* =========================================================
+     ИЗМЕНЕНИЕ ПОЛЕЙ
+  ========================================================= */
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -75,9 +136,9 @@ const AdminSiteSettings = () => {
     }));
   };
 
-  // ===============================
-  // СОХРАНЕНИЕ
-  // ===============================
+  /* =========================================================
+     СОХРАНЕНИЕ
+  ========================================================= */
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -102,9 +163,9 @@ const AdminSiteSettings = () => {
     }
   };
 
-  // ===============================
-  // ЗАГРУЗКА
-  // ===============================
+  /* =========================================================
+     ЗАГРУЗКА
+  ========================================================= */
 
   if (loading && !settings) {
     return (
@@ -119,9 +180,9 @@ const AdminSiteSettings = () => {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 md:py-12">
 
-      {/* ===============================
+      {/* =====================================================
           ЗАГОЛОВОК
-      =============================== */}
+      ===================================================== */}
 
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">
@@ -139,9 +200,9 @@ const AdminSiteSettings = () => {
         className="space-y-6"
       >
 
-        {/* ===============================
+        {/* =====================================================
             ОСНОВНАЯ ИНФОРМАЦИЯ
-        =============================== */}
+        ===================================================== */}
 
         <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
 
@@ -161,11 +222,21 @@ const AdminSiteSettings = () => {
 
           <div className="space-y-5">
 
-            {/* Название */}
+            {/* =================================================
+                НАЗВАНИЕ
+            ================================================= */}
+
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Название сайта
-              </label>
+              <div className="mb-2 flex items-center gap-2">
+                <label className="text-sm font-medium text-gray-700">
+                  Название сайта
+                </label>
+
+                <FieldHint
+                  code="settings.siteName"
+                  description="Используй этот код в Header, Footer, title страницы или любом другом компоненте."
+                />
+              </div>
 
               <input
                 type="text"
@@ -177,11 +248,21 @@ const AdminSiteSettings = () => {
               />
             </div>
 
-            {/* Описание */}
+            {/* =================================================
+                ОПИСАНИЕ
+            ================================================= */}
+
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Описание сайта
-              </label>
+              <div className="mb-2 flex items-center gap-2">
+                <label className="text-sm font-medium text-gray-700">
+                  Описание сайта
+                </label>
+
+                <FieldHint
+                  code="settings.description"
+                  description="Описание можно использовать в Footer, SEO meta description и информационных блоках."
+                />
+              </div>
 
               <textarea
                 name="description"
@@ -195,11 +276,89 @@ const AdminSiteSettings = () => {
 
           </div>
         </section>
+        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+  <div className="mb-5">
+    <h2 className="text-lg font-semibold text-gray-900">
+      Домен и favicon
+    </h2>
+
+    <p className="mt-1 text-sm text-gray-500">
+      Основной домен сайта и иконка, отображаемая во вкладке браузера.
+    </p>
+  </div>
+
+  <div className="space-y-5">
+
+    {/* ДОМЕН */}
+    <div>
+      <label className="mb-2 block text-sm font-medium text-gray-700">
+        Домен сайта
+      </label>
+
+      <input
+        type="text"
+        name="domain"
+        value={form.domain}
+        onChange={handleChange}
+        placeholder="https://bb.by"
+        className="h-11 w-full rounded-xl border border-gray-300 px-4 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+      />
+
+      <p className="mt-1.5 text-xs text-gray-500">
+        Например: https://bb.by
+      </p>
+    </div>
+
+    {/* FAVICON */}
+    <div>
+      <label className="mb-2 block text-sm font-medium text-gray-700">
+        Favicon
+      </label>
+
+      <input
+        type="text"
+        name="favicon"
+        value={form.favicon}
+        onChange={handleChange}
+        placeholder="https://example.com/favicon.ico"
+        className="h-11 w-full rounded-xl border border-gray-300 px-4 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+      />
+
+      <p className="mt-1.5 text-xs text-gray-500">
+        Укажи прямую ссылку на favicon (.ico, .png, .svg).
+      </p>
+
+      {form.favicon && (
+        <div className="mt-4 flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
+          <img
+            src={form.favicon}
+            alt="Favicon"
+            className="h-10 w-10 rounded-lg object-contain"
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+          />
+
+          <div>
+            <div className="text-sm font-medium text-gray-700">
+              Предпросмотр favicon
+            </div>
+
+            <div className="max-w-125 truncate text-xs text-gray-500">
+              {form.favicon}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+
+  </div>
+</div>
 
 
-        {/* ===============================
+        {/* =====================================================
             КОНТАКТЫ
-        =============================== */}
+        ===================================================== */}
 
         <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
 
@@ -216,12 +375,22 @@ const AdminSiteSettings = () => {
 
           <div className="grid gap-5 md:grid-cols-2">
 
-            {/* Адрес */}
+            {/* =================================================
+                АДРЕС
+            ================================================= */}
+
             <div>
-              <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
-                <MapPin className="h-4 w-4" />
-                Адрес
-              </label>
+              <div className="mb-2 flex items-center gap-2">
+                <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <MapPin className="h-4 w-4" />
+                  Адрес
+                </label>
+
+                <FieldHint
+                  code="settings.address"
+                  description="Адрес сайта. Например: г. Минск, ул. Примерная, 10."
+                />
+              </div>
 
               <input
                 type="text"
@@ -234,12 +403,22 @@ const AdminSiteSettings = () => {
             </div>
 
 
-            {/* Телефон */}
+            {/* =================================================
+                ТЕЛЕФОН
+            ================================================= */}
+
             <div>
-              <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
-                <Phone className="h-4 w-4" />
-                Телефон
-              </label>
+              <div className="mb-2 flex items-center gap-2">
+                <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <Phone className="h-4 w-4" />
+                  Телефон
+                </label>
+
+                <FieldHint
+                  code="settings.phone"
+                  description="Телефон можно вывести в Header, Footer или сделать кликабельным через tel:."
+                />
+              </div>
 
               <input
                 type="text"
@@ -252,12 +431,22 @@ const AdminSiteSettings = () => {
             </div>
 
 
-            {/* Telegram */}
+            {/* =================================================
+                TELEGRAM
+            ================================================= */}
+
             <div>
-              <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
-                <Send className="h-4 w-4" />
-                Telegram
-              </label>
+              <div className="mb-2 flex items-center gap-2">
+                <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <Send className="h-4 w-4" />
+                  Telegram
+                </label>
+
+                <FieldHint
+                  code="settings.telegram"
+                  description="Telegram пользователя или ссылка на Telegram. Можно вывести в Footer или Header."
+                />
+              </div>
 
               <input
                 type="text"
@@ -270,12 +459,22 @@ const AdminSiteSettings = () => {
             </div>
 
 
-            {/* Email */}
+            {/* =================================================
+                EMAIL
+            ================================================= */}
+
             <div>
-              <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
-                <Mail className="h-4 w-4" />
-                Email
-              </label>
+              <div className="mb-2 flex items-center gap-2">
+                <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <Mail className="h-4 w-4" />
+                  Email
+                </label>
+
+                <FieldHint
+                  code="settings.email"
+                  description="Email сайта. Можно использовать для mailto: ссылок и отображения контактной информации."
+                />
+              </div>
 
               <input
                 type="email"
@@ -291,9 +490,9 @@ const AdminSiteSettings = () => {
         </section>
 
 
-        {/* ===============================
+        {/* =====================================================
             ЛОГОТИП
-        =============================== */}
+        ===================================================== */}
 
         <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
 
@@ -309,6 +508,11 @@ const AdminSiteSettings = () => {
                 URL изображения логотипа
               </p>
             </div>
+
+            <FieldHint
+              code="settings.logo"
+              description="URL изображения логотипа. Например, ссылка на изображение Cloudinary."
+            />
           </div>
 
           <input
@@ -321,8 +525,10 @@ const AdminSiteSettings = () => {
           />
 
           {/* Предпросмотр */}
+
           {form.logo && (
             <div className="mt-5 rounded-2xl border border-gray-200 bg-gray-50 p-5">
+
               <p className="mb-3 text-sm font-medium text-gray-700">
                 Предпросмотр
               </p>
@@ -330,20 +536,21 @@ const AdminSiteSettings = () => {
               <img
                 src={form.logo}
                 alt="Логотип сайта"
-                className="max-h-20 max-w-[240px] object-contain"
+                className="max-h-20 max-w-60 object-contain"
                 onError={(e) => {
                   e.currentTarget.style.display = "none";
                 }}
               />
+
             </div>
           )}
 
         </section>
 
 
-        {/* ===============================
+        {/* =====================================================
             СОХРАНЕНИЕ
-        =============================== */}
+        ===================================================== */}
 
         <div className="flex flex-col items-start justify-between gap-4 rounded-3xl bg-gray-900 p-5 sm:flex-row sm:items-center">
 
@@ -352,6 +559,7 @@ const AdminSiteSettings = () => {
             <FileText className="h-5 w-5" />
 
             <div>
+
               <p className="font-medium">
                 Изменения применятся ко всему сайту
               </p>
@@ -361,6 +569,7 @@ const AdminSiteSettings = () => {
                   {message}
                 </p>
               )}
+
             </div>
 
           </div>

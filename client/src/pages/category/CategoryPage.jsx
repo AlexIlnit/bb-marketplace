@@ -15,10 +15,23 @@ import MainLayout from "../../layouts/MainLayout";
 import ListingCard from "../../components/listing/ListingCard";
 import { useListingStore } from "../../store/listingStore";
 import { useCategoryStore } from "../../store/categoryStore";
-import { categoryData } from "../../data/categoryData";
 import { categoryImages } from "../../data/categoryImages";
+import { getCategoryData } from "../../data/categoryData";
+import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 
 export default function CategoryPage() {
+
+  const { settings } = useSiteSettingsStore();
+
+  const siteName = settings?.siteName || "BB";
+  const domain =
+  settings?.domain?.trim()?.replace(/\/+$/, "") ||
+  "https://bb.by";
+
+  const categoryData = useMemo(
+  () => getCategoryData(siteName),
+  [siteName]
+  );
   const { slug } = useParams();
   const navigate = useNavigate();
 
@@ -145,20 +158,18 @@ export default function CategoryPage() {
           staticCategory?.description ||
           `Объявления в категории «${mongoCategory.name}».`,
 
-        seoTitle:
-          staticCategory?.seoTitle ||
-          `${mongoCategory.name} — объявления на BB`,
+seoTitle:
+  staticCategory?.seoTitle ||
+  `${mongoCategory.name} — объявления на ${siteName}`,
 
-        seoDescription:
-          staticCategory?.seoDescription ||
-          `Объявления в категории «${mongoCategory.name}» на BB. Покупайте и продавайте товары и услуги.`,
+seoDescription:
+  staticCategory?.seoDescription ||
+  `Объявления в категории «${mongoCategory.name}» на ${siteName}. Покупайте и продавайте товары и услуги.`,
 
-        
 seoText:
   mongoCategory.seoText?.trim() ||
   staticCategory?.seoText ||
-  `На BB вы можете найти объявления в категории «${mongoCategory.name}». Просматривайте предложения, сравнивайте цены и связывайтесь с продавцами напрямую.`,
-
+  `На ${siteName} вы можете найти объявления в категории «${mongoCategory.name}». Просматривайте предложения, сравнивайте цены и связывайтесь с продавцами напрямую.`,
 
         gradient:
           staticCategory?.gradient ||
@@ -220,16 +231,16 @@ seoText:
         `Объявления в категории «${slug}».`,
 
       seoTitle:
-        staticCategory.seoTitle ||
-        `${staticCategory.title || slug} — BB`,
+  staticCategory.seoTitle ||
+  `${staticCategory.title || slug} — ${siteName}`,
 
-      seoDescription:
-        staticCategory.seoDescription ||
-        `Объявления в категории «${staticCategory.title || slug}» на BB.`,
+seoDescription:
+  staticCategory.seoDescription ||
+  `Объявления в категории «${staticCategory.title || slug}» на ${siteName}.`,
 
-      seoText:
-        staticCategory.seoText ||
-        `Объявления в категории «${staticCategory.title || slug}» на BB.`,
+seoText:
+  staticCategory.seoText ||
+  `Объявления в категории «${staticCategory.title || slug}» на ${siteName}.`,
 
       gradient:
         staticCategory.gradient ||
@@ -371,18 +382,18 @@ seoText:
 
   if (!currentCategory) {
     const canonicalUrl =
-      `https://bb.by/category/${slug}`;
+      `${domain}/category/${slug}`;
 
     return (
       <>
         <Helmet>
           <title>
-            Категория не найдена — BB
+            Категория не найдена — {siteName}
           </title>
 
           <meta
             name="description"
-            content="Запрашиваемая категория не найдена. Перейдите на главную страницу BB и найдите нужные объявления."
+            content={`Запрашиваемая категория не найдена. Перейдите на главную страницу ${siteName} и найдите нужные объявления.`}
           />
 
           <meta
@@ -401,25 +412,24 @@ seoText:
           />
 
           <meta
-            property="og:title"
-            content="Категория не найдена — BB"
-          />
+  property="og:title"
+  content={`Категория не найдена — ${siteName}`}
+/>
 
-          <meta
-            property="og:description"
-            content="Запрашиваемая категория не найдена. Перейдите на главную страницу BB."
-          />
+         <meta
+  property="og:description"
+  content={`Запрашиваемая категория не найдена. Перейдите на главную страницу ${siteName}.`}
+/>
 
           <meta
             property="og:url"
             content={canonicalUrl}
           />
 
-          <meta
-            property="og:site_name"
-            content="BB доска объявлений"
-          />
-
+         <meta
+  property="og:site_name"
+  content={siteName}
+/>
           <meta
             property="og:locale"
             content="ru_RU"
@@ -431,9 +441,9 @@ seoText:
           />
 
           <meta
-            name="twitter:title"
-            content="Категория не найдена — BB"
-          />
+  name="twitter:title"
+  content={`Категория не найдена — ${siteName}`}
+/>
 
           <meta
             name="twitter:description"
@@ -491,7 +501,7 @@ seoText:
    */
 
   const canonicalUrl =
-    `https://bb.by/category/${slug}`;
+    `${domain}/category/${slug}`;
 
   return (
     <>
@@ -531,10 +541,10 @@ seoText:
           content={canonicalUrl}
         />
 
-        <meta
-          property="og:site_name"
-          content="BB доска объявлений"
-        />
+       <meta
+  property="og:site_name"
+  content={siteName}
+/>
 
         <meta
           property="og:locale"
@@ -1760,7 +1770,7 @@ seoText:
                 text-blue-600
               "
             >
-              ПОЧЕМУ BB
+              ПОЧЕМУ {siteName}
             </span>
 
             <h2
@@ -1898,7 +1908,7 @@ seoText:
                   text-blue-400
                 "
               >
-                BB доска объявлений
+                {siteName} доска объявлений
               </div>
 
               <h2

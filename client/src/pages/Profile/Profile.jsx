@@ -464,7 +464,7 @@ setProfileModal(false);
  return (
     <MainLayout>
       <Helmet>
-  <title>Профиль | {user?.name}</title>
+  <title>{`Профиль | ${user?.name}`}</title>
   <meta
     name="description"
     content={`Профиль пользователя ${user?.name} и его объявления`}

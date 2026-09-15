@@ -4,12 +4,20 @@ import ChatRoom from "../Chat/ChatRoom";
 import ChatLayout from "../../layouts/ChatLayout";
 import { useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 
 export default function MessagesPage() {
   const location = useLocation();
 
   const [selectedChat, setSelectedChat] = useState(null);
   const [selectedConversation, setSelectedConversation] = useState(null);
+
+  const settings = useSiteSettingsStore(
+  (state) => state.settings
+);
+
+const siteName =
+  settings?.siteName?.trim() || "BB";
 
   // Если открыли конкретный чат с другой страницы
   useEffect(() => {
@@ -37,7 +45,7 @@ export default function MessagesPage() {
   return (
     <ChatLayout>
       <Helmet>
-        <title>Сообщения | BB доска объявлений</title>
+        <title>{`Сообщения | ${siteName} доска объявлений`}</title>
         <meta
           name="description"
           content="Сообщения пользователя"

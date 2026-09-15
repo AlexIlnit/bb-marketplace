@@ -1,13 +1,23 @@
 import MainLayout from "../layouts/MainLayout";
 import { Helmet } from "react-helmet-async";
+import { useSiteSettingsStore } from "../store/siteSettingsStore";
 export default function Privacy() {
+  const settings = useSiteSettingsStore(
+      (state) => state.settings
+    );
+   const siteName =
+    settings?.siteName?.trim() || "BB";
+
+  const domain =
+    settings?.domain?.trim()?.replace(/\/+$/, "") ||
+    "https://bb.by";
   return (
      <MainLayout>
       <Helmet>
-        <title>Политика обработки персональных данных | BB Market</title>
+        <title>{`Политика обработки персональных данных | ${siteName}`}</title>
         <meta
           name="description"
-          content="Согласие пользователя на обработку персональных данных сервиса BB Market."
+          content={`Согласие пользователя на обработку персональных данных сервиса ${siteName}.`}
         />
       </Helmet>
     <div className="max-w-4xl mx-auto px-4 py-10">
@@ -21,7 +31,7 @@ export default function Privacy() {
         <p>
           Настоящая политика обработки персональных данных регулирует
           порядок сбора, хранения и использования персональных данных
-          пользователей сервиса BB Market.
+          пользователей сервиса {domain}.
         </p>
 
         <h2 className="text-xl font-semibold">
@@ -29,7 +39,7 @@ export default function Privacy() {
         </h2>
 
         <p>
-          Используя сайт BB Market, пользователь подтверждает свое
+          Используя сайт {domain}, пользователь подтверждает свое
           согласие с условиями настоящей политики.
         </p>
 
@@ -66,7 +76,7 @@ export default function Privacy() {
         </h2>
 
         <p>
-          BB Market принимает необходимые меры для защиты
+          {domain} принимает необходимые меры для защиты
           персональной информации пользователей.
         </p>
 

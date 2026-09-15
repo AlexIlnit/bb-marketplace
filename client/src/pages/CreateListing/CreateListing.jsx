@@ -694,10 +694,10 @@ useEffect(() => {
   return (
   <MainLayout>
     <Helmet>
-  <title>Подать объявление | {user?.name}</title>
+  <title>{`Подать объявление | ${user?.name}`}</title>
   <meta
     name="description"
-    content={`Подать объявление  ${user?.name} `}
+    content={`Объявление подает пользователь:  ${user?.name} `}
   />
 </Helmet>
     <div className="min-h-screen bg-gray-50">

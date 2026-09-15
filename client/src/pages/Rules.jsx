@@ -1,15 +1,25 @@
 import { Helmet } from "react-helmet-async";
 import MainLayout from "../layouts/MainLayout";
+import { useSiteSettingsStore } from "../store/siteSettingsStore";
 
 export default function Rules() {
+  const settings = useSiteSettingsStore(
+      (state) => state.settings
+    );
+   const siteName =
+    settings?.siteName?.trim() || "BB";
+
+  const domain =
+    settings?.domain?.trim()?.replace(/\/+$/, "") ||
+    "https://bb.by";
   return (
     <MainLayout>
     <>
       <Helmet>
-        <title>Правила размещения объявлений | BB Market</title>
+        <title>{`Правила размещения объявлений | ${siteName}`}</title>
         <meta
           name="description"
-          content="Правила публикации объявлений на BB Market."
+          content={`Правила публикации объявлений на ${siteName}.`}
         />
       </Helmet>
 
@@ -27,7 +37,7 @@ export default function Rules() {
             </h2>
 
             <p>
-              Размещая объявление на BB Market, пользователь подтверждает,
+              Размещая объявление на {domain}, пользователь подтверждает,
               что обладает правом распоряжаться товаром или услугой и несёт
               ответственность за достоверность всей опубликованной информации.
             </p>
@@ -108,7 +118,7 @@ export default function Rules() {
             </h2>
 
             <p>
-              BB Market оставляет за собой право изменять настоящие правила.
+              {domain} оставляет за собой право изменять настоящие правила.
               Новая редакция вступает в силу с момента публикации на сайте.
             </p>
           </section>

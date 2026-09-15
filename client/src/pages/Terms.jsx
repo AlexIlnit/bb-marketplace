@@ -1,13 +1,23 @@
 import MainLayout from "../layouts/MainLayout";
 import { Helmet } from "react-helmet-async";
+import { useSiteSettingsStore } from "../store/siteSettingsStore";
 export default function Terms() {
+  const settings = useSiteSettingsStore(
+        (state) => state.settings
+      );
+     const siteName =
+      settings?.siteName?.trim() || "BB";
+  
+    const domain =
+      settings?.domain?.trim()?.replace(/\/+$/, "") ||
+      "https://bb.by";
   return (
      <MainLayout>
             <Helmet>
-              <title>Пользовательское соглашение | BB Market</title>
+              <title>{`Пользовательское соглашение | ${siteName}`}</title>
               <meta
                 name="description"
-                content="Согласие пользователя на обработку персональных данных сервиса BB Market."
+                content={`Согласие пользователя на обработку персональных данных сервиса ${siteName}.`}
               />
             </Helmet>
     <div className="max-w-4xl mx-auto px-4 py-10">
@@ -21,7 +31,7 @@ export default function Terms() {
 
         <p>
           Настоящее Пользовательское соглашение определяет правила
-          использования сервиса BB Market.
+          использования сервиса {domain}.
         </p>
 
 
@@ -69,7 +79,7 @@ export default function Terms() {
         </h2>
 
         <p>
-          Администрация BB Market оставляет за собой право
+          Администрация {domain} оставляет за собой право
           удалять объявления, нарушающие правила сервиса.
         </p>
 

@@ -5,10 +5,18 @@ import ListingCard from "../../components/listing/ListingCard";
 import MainLayout from "../../layouts/MainLayout";
 import { getSellerRatings } from "../../api/ratingApi";
 import { Helmet } from "react-helmet-async";
+import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 
 export default function UserProfile() {
 
   const { id } = useParams();
+
+  const settings = useSiteSettingsStore(
+  (state) => state.settings
+  );
+
+  const siteName =
+  settings?.siteName?.trim() || "BB";
 
   const [user, setUser] = useState(null);
   const [listings, setListings] = useState([]);
@@ -37,10 +45,10 @@ export default function UserProfile() {
   return (
     <MainLayout>
       <Helmet>
-        <title>Профиль пользователя | BB Market</title>
+        <title>{`Профиль ${user?.name} | ${siteName} Market`}</title>
         <meta
           name="description"
-          content="Профиль пользователя сервиса BB Market."
+          content={`Профиль ${user?.name} на сервисе ${siteName}.`}
         />
       </Helmet>
 

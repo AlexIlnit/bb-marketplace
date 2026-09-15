@@ -20,8 +20,11 @@ import { useNotificationStore } from "../../store/notificationStore.js";
 import { cities } from "../../data/cities";
 import { regions } from "../../data/regions";
 import { getListingsCount} from "../../api/listingApi";
+import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 
 export default function Header() {
+  const { settings } = useSiteSettingsStore();
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openNotif, setOpenNotif] = useState(false);
 
@@ -306,61 +309,96 @@ justify-between
 
           {/* LEFT */}
           <div className="flex items-center gap-8">
-            <Link 
-to="/"
-aria-label="Главная страница BB"
-className="
-flex
-items-center
-gap-2
-group
-"
+          
+<Link
+  to="/"
+  aria-label={`Главная страница ${settings?.siteName || "BB"}`}
+  title={settings?.siteName || "BB"}
+  className="
+    flex
+    items-center
+    gap-2
+    group
+  "
 >
+  {settings?.logo ? (
+    <div
+      className="
+        w-11
+        h-11
+        rounded-2xl
+        bg-white
+        border
+        border-gray-200
+        flex
+        items-center
+        justify-center
+        overflow-hidden
+        shadow-sm
+        group-hover:scale-105
+        transition
+      "
+    >
+      <img
+        src={settings.logo}
+        alt={settings?.siteName || "BB"}
+        className="
+          w-full
+          h-full
+          object-contain
+          p-1.5
+        "
+      />
+    </div>
+  ) : (
+    <div
+      className="
+        w-11
+        h-11
+        rounded-2xl
+        bg-linear-to-br
+        from-blue-500
+        to-blue-700
+        flex
+        items-center
+        justify-center
+        shadow-lg
+        shadow-blue-500/30
+        group-hover:scale-105
+        transition
+      "
+    >
+      <span
+        className="
+          text-white
+          font-black
+          text-xl
+        "
+      >
+        {(settings?.siteName || "BB")
+          .slice(0, 2)
+          .toUpperCase()}
+      </span>
+    </div>
+  )}
 
-<div
-className="
-w-11
-h-11
-rounded-2xl
-bg-linear-to-br
-from-blue-500
-to-blue-700
-flex
-items-center
-justify-center
-shadow-lg
-shadow-blue-500/30
-group-hover:scale-105
-transition
-"
->
-<span
-className="
-text-white
-font-black
-text-xl
-"
->
-BB
-</span>
-
-</div>
-
-<div className="hidden sm:block">
-
-{/* <p className="
-font-bold
-text-xl
-leading-none
-text-gray-900
-">
-BB
-</p> */}
-
-
-</div>
-
+  {/* <div className="hidden sm:block">
+    <p
+      className="
+        font-bold
+        text-xl
+        leading-none
+        text-gray-900
+        max-w-40
+        truncate
+      "
+    >
+      {settings?.siteName || "BB"}
+    </p>
+  </div> */}
 </Link>
+
+
 
             <div
 className="

@@ -13,12 +13,25 @@ import ListingCard from "../../components/listing/ListingCard";
 import { useListingStore } from "../../store/listingStore";
 import { useCategoryStore } from "../../store/categoryStore";
 
-import { categoryData } from "../../data/categoryData";
+import { getCategoryData } from "../../data/categoryData";
 import { categoryImages } from "../../data/categoryImages";
+import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 
 import CategoryFilters from "../../components/listing/CategoryFilters";
 
 export default function SubCategoryPage() {
+  const settings = useSiteSettingsStore((state) => state.settings);
+
+const siteName =
+  settings?.siteName?.trim() || "BB";
+  const domain =
+  settings?.domain?.trim()?.replace(/\/+$/, "") ||
+  "https://bb.by";
+
+const categoryData = useMemo(
+  () => getCategoryData(siteName),
+  [siteName]
+);
   const { slug, subcategorySlug } = useParams();
   const navigate = useNavigate();
 
@@ -440,13 +453,14 @@ export default function SubCategoryPage() {
    */
 
   const canonicalUrl =
-    `https://bb.by/category/${slug}/${subcategorySlug}`;
+      `${domain}/category/${slug}/${subcategorySlug}`;
 
   const seoTitle =
-    `${subcategory.name} — объявления в Беларуси | BB`;
+`${subcategory.name} — объявления в Беларуси | ${siteName}`;
 
-  const seoDescription =
-    `${subcategory.name}: объявления о продаже и услугах в Беларуси на BB.`;
+const seoDescription =
+`${subcategory.name}: объявления о продаже и услугах в Беларуси на ${siteName}.`;
+
 
   return (
     <MainLayout>
@@ -487,10 +501,13 @@ export default function SubCategoryPage() {
           content={canonicalUrl}
         />
 
-        <meta
-          property="og:site_name"
-          content="BB доска объявлений"
-        />
+     
+    <meta
+      property="og:site_name"
+      content={`${siteName} доска объявлений`}
+    />
+
+
 
         <meta
           property="og:locale"
@@ -747,9 +764,9 @@ export default function SubCategoryPage() {
                   md:leading-7
                 "
               >
-                Объявления в категории «{subcategory.name}»
-                на BB. Найдите нужный товар или услугу рядом
-                с вами.
+               Объявления в категории «{subcategory.name}»
+            на {siteName}. Найдите нужный товар или услугу рядом
+            с вами.
               </p>
 
 

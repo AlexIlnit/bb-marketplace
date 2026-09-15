@@ -1,15 +1,25 @@
 import { Helmet } from "react-helmet-async";
 import MainLayout from "../layouts/MainLayout";
+import { useSiteSettingsStore } from "../store/siteSettingsStore";
 
 export default function PersonalData() {
+  const settings = useSiteSettingsStore(
+      (state) => state.settings
+    );
+   const siteName =
+    settings?.siteName?.trim() || "BB";
+
+  const domain =
+    settings?.domain?.trim()?.replace(/\/+$/, "") ||
+    "https://bb.by";
   return (
     <MainLayout>
     <>
       <Helmet>
-        <title>Согласие на обработку персональных данных | BB Market</title>
+        <title>{`Согласие на обработку персональных данных | ${siteName}`}</title>
         <meta
           name="description"
-          content="Согласие пользователя на обработку персональных данных сервиса BB Market."
+          content={`Согласие пользователя на обработку персональных данных сервиса ${siteName}.`}
         />
       </Helmet>
 
@@ -29,7 +39,7 @@ export default function PersonalData() {
             <p>
               Настоящим пользователь свободно, своей волей и в своем
               интересе выражает согласие администрации сервиса
-              <strong> BB Market</strong> на обработку своих персональных
+              <strong> {domain}</strong> на обработку своих персональных
               данных, предоставленных при регистрации, размещении
               объявлений и использовании функционала сайта.
             </p>
@@ -86,7 +96,7 @@ export default function PersonalData() {
 
             <p>
               Пользователь вправе в любое время отозвать настоящее
-              согласие, обратившись в службу поддержки BB Market.
+              согласие, обратившись в службу поддержки {domain}.
               Отзыв согласия может повлечь невозможность дальнейшего
               использования отдельных функций сервиса.
             </p>
