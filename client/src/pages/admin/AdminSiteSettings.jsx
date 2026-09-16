@@ -305,7 +305,7 @@ const AdminSiteSettings = () => {
       />
 
       <p className="mt-1.5 text-xs text-gray-500">
-        Например: https://bb.by
+        Например: https://bb1.by
       </p>
     </div>
 
