@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import ConversationsList from "../chat/ConversationsList";
+import ConversationsList from "../Chat/ConversationsList";
 import ChatRoom from "../Chat/ChatRoom";
 import ChatLayout from "../../layouts/ChatLayout";
 import { useLocation } from "react-router-dom";

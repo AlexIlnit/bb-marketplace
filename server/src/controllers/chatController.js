@@ -2,6 +2,7 @@ import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
 import Deal from "../models/Deal.js";
 import Listing from "../models/Listing.js";
+import User from "../models/User.js";
 
 
 
@@ -11,33 +12,48 @@ export const getConversations = async (req, res) => {
     const conversations = await Conversation.find({
       members: req.user._id,
     })
-      .populate("members", "name avatar")
+      .populate("members", "name avatar role")
       .populate("listing", "title images")
       .sort({ updatedAt: -1 });
 
     const result = await Promise.all(
       conversations.map(async (conversation) => {
-        const deal = await Deal.findOne({
-          conversation: conversation._id,
-        });
+        // У админского чата listing === null,
+        // поэтому Deal для него не существует.
+        const deal = conversation.listing
+          ? await Deal.findOne({
+              conversation: conversation._id,
+            })
+          : null;
 
         const otherUser = conversation.members.find(
           (member) =>
-            String(member._id) !== String(req.user._id)
+            String(member._id) !==
+            String(req.user._id)
         );
 
         return {
           ...conversation.toObject(),
 
-          // второй участник диалога
           otherUser: otherUser || null,
 
-          deal,
+          deal: deal || null,
+
+          // Явно определяем тип чата
+          isAdminChat:
+            !conversation.listing &&
+            (
+              otherUser?.role === "admin" ||
+              req.user.role === "admin"
+            ),
         };
       })
     );
 
+    
+
     res.json(result);
+
   } catch (err) {
     console.error(
       "GET CONVERSATIONS ERROR:",
@@ -65,7 +81,13 @@ export const sendMessage = async (req, res) => {
       });
     }
 
-    const conversation = await Conversation.findById(conversationId);
+    // =====================================
+    // Находим диалог
+    // =====================================
+
+    const conversation = await Conversation.findById(
+      conversationId
+    );
 
     if (!conversation) {
       return res.status(404).json({
@@ -73,7 +95,10 @@ export const sendMessage = async (req, res) => {
       });
     }
 
-    // Проверяем, что пользователь действительно участник диалога
+    // =====================================
+    // Проверяем участника
+    // =====================================
+
     const isMember = conversation.members.some(
       (memberId) =>
         String(memberId) === String(req.user._id)
@@ -85,7 +110,35 @@ export const sendMessage = async (req, res) => {
       });
     }
 
+    // =====================================
+    // ПРОВЕРЯЕМ СДЕЛКУ
+    // =====================================
+
+    const deal = await Deal.findOne({
+      conversation: conversationId,
+    });
+
+    if (
+      deal &&
+      (
+        deal.status === "completed" ||
+        deal.status === "cancelled"
+      )
+    ) {
+      return res.status(403).json({
+        message:
+          deal.status === "completed"
+            ? "Сделка завершена. Новые сообщения недоступны."
+            : "Сделка отменена. Новые сообщения недоступны.",
+        code: "CHAT_LOCKED",
+        dealStatus: deal.status,
+      });
+    }
+
+    // =====================================
     // Находим второго участника
+    // =====================================
+
     const receiverId = conversation.members.find(
       (memberId) =>
         String(memberId) !== String(req.user._id)
@@ -97,7 +150,10 @@ export const sendMessage = async (req, res) => {
       });
     }
 
+    // =====================================
     // Создаём сообщение
+    // =====================================
+
     const message = await Message.create({
       conversationId,
       text: text.trim(),
@@ -105,7 +161,10 @@ export const sendMessage = async (req, res) => {
       receiverId,
     });
 
+    // =====================================
     // Получаем полноценное сообщение
+    // =====================================
+
     const fullMessage = await Message.findById(
       message._id
     ).populate(
@@ -113,7 +172,10 @@ export const sendMessage = async (req, res) => {
       "name avatar _id"
     );
 
+    // =====================================
     // Обновляем диалог
+    // =====================================
+
     await Conversation.findByIdAndUpdate(
       conversationId,
       {
@@ -122,14 +184,15 @@ export const sendMessage = async (req, res) => {
       }
     );
 
-    // ==========================
+    // =====================================
     // SOCKET
-    // ==========================
+    // =====================================
 
     const onlineUsers =
       req.app.get("onlineUsers");
 
-    const io = req.app.get("io");
+    const io =
+      req.app.get("io");
 
     if (onlineUsers && io) {
       const receiverSocketId =
@@ -145,7 +208,10 @@ export const sendMessage = async (req, res) => {
       }
     }
 
-    // Отправителю возвращаем полноценное сообщение
+    // =====================================
+    // Ответ отправителю
+    // =====================================
+
     res.status(201).json(fullMessage);
 
   } catch (err) {
@@ -300,6 +366,74 @@ export const getOrCreateConversation = async (req, res) => {
   } catch (err) {
     console.error(
       "GET OR CREATE CONVERSATION ERROR:",
+      err
+    );
+
+    res.status(500).json({
+      message: err.message,
+    });
+  }
+};
+
+export const getOrCreateAdminConversation = async (req, res) => {
+  try {
+    const admin = await User.findOne({
+      role: "admin",
+      isSupport: true,
+      isBlocked: { $ne: true },
+    }).select("_id name avatar role");
+
+    if (!admin) {
+      return res.status(404).json({
+        message: "Администратор не найден",
+      });
+    }
+
+    if (
+      String(admin._id) ===
+      String(req.user._id)
+    ) {
+      return res.status(400).json({
+        message: "Вы являетесь администратором",
+      });
+    }
+
+    let conversation = await Conversation.findOne({
+      members: {
+        $all: [
+          req.user._id,
+          admin._id,
+        ],
+      },
+      listing: null,
+    });
+
+    if (!conversation) {
+      conversation = await Conversation.create({
+        members: [
+          req.user._id,
+          admin._id,
+        ],
+        listing: null,
+        lastMessage: "",
+        lastSender: null,
+      });
+    }
+
+    // Сразу возвращаем участников,
+    // чтобы frontend мог открыть чат
+    conversation = await Conversation.findById(
+      conversation._id
+    ).populate(
+      "members",
+      "name avatar role"
+    );
+
+    res.json(conversation);
+
+  } catch (err) {
+    console.error(
+      "GET OR CREATE ADMIN CONVERSATION ERROR:",
       err
     );
 

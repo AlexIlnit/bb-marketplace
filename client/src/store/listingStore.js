@@ -18,6 +18,7 @@ export const useListingStore = create((set, get) => ({
   city: localStorage.getItem("city") || "",
 
   totalPages: 1,
+  totalListings: 0,
   loading: false,
 
   setRegion: (region) => set({ region }),
@@ -119,6 +120,7 @@ export const useListingStore = create((set, get) => ({
       set({
         listings: data.listings || [],
         totalPages: data.totalPages || 1,
+        totalListings: data.total ?? data.totalCount ?? 0,
         characteristics,
       });
     } catch (error) {
@@ -130,6 +132,7 @@ export const useListingStore = create((set, get) => ({
       set({
         listings: [],
         totalPages: 1,
+        totalListings: 0,
       });
     } finally {
       set({ loading: false });

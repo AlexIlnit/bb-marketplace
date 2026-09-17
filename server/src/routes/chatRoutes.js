@@ -8,6 +8,7 @@ import {
   sendMessage,
   getMessages,
   getConversations,
+  getOrCreateAdminConversation,
   deleteConversation
  } from "../controllers/chatController.js";
 
@@ -24,6 +25,8 @@ router.get("/messages/:id", authMiddleware, getMessages);
 
 // 📌 список всех диалогов пользователя
 router.get("/conversations", authMiddleware, getConversations);
+
+router.post("/admin-conversation", authMiddleware, getOrCreateAdminConversation);
 
 router.delete("/conversation/:id", authMiddleware, deleteConversation);
 export default router;

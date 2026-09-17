@@ -5,6 +5,7 @@ import { regions } from "../../data/regions";
 
 export default function FilterSidebar() {
   const {
+    totalListings,
     search,
     category,
     region,
@@ -688,16 +689,42 @@ export default function FilterSidebar() {
 
       {/* 📱 MODAL */}
       {open && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center lg:hidden">
-          <div className="bg-white w-[90%] max-w-md p-4 rounded-2xl max-h-[80vh] overflow-y-auto shadow-xl">
-            <div className="flex justify-between mb-4">
-              <h2 className="font-bold">Фильтры</h2>
-              <button onClick={() => setOpen(false)}>✕</button>
-            </div>
-            {renderFiltersContent()}
-          </div>
-        </div>
-      )}
+  <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center lg:hidden">
+    <div className="bg-white w-[90%] max-w-md p-4 rounded-2xl max-h-[80vh] overflow-y-auto shadow-xl">
+
+      <div className="flex justify-between mb-4">
+        <h2 className="font-bold">
+          Фильтры
+        </h2>
+
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="text-gray-500 hover:text-gray-900 text-lg"
+        >
+          ✕
+        </button>
+      </div>
+
+      {renderFiltersContent()}
+
+      {/* Только мобильная кнопка */}
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        className="w-full mt-4 rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition"
+      >
+        Применить · {totalListings}{" "}
+        {totalListings === 1
+          ? "объявление"
+          : totalListings >= 2 && totalListings <= 4
+          ? "объявления"
+          : "объявлений"}
+      </button>
+
+    </div>
+  </div>
+)}
     </>
   );
 }

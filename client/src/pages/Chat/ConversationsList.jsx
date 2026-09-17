@@ -7,6 +7,7 @@ import {
 
 import { useAuthStore } from "../../store/authStore";
 import { socket } from "../../socket";
+import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 
 const DEAL_STATUS = {
   active: {
@@ -28,6 +29,7 @@ const DEAL_STATUS = {
   },
 };
 
+
 const CANCEL_REASONS = {
   changed_mind: "Передумал(а)",
   sold_elsewhere: "Товар уже продан",
@@ -46,10 +48,15 @@ export default function ConversationsList({
   onSelectChat,
 }) {
   const user = useAuthStore((s) => s.user);
+  const settings = useSiteSettingsStore((state) => state.settings);
 
   const [conversations, setConversations] = useState([]);
   const [activeTab, setActiveTab] = useState("all");
   const [loading, setLoading] = useState(true);
+
+  const siteName =
+    settings?.siteName?.trim() || "BB";
+
 
   // =========================
   // Выбранные диалоги
@@ -700,11 +707,20 @@ export default function ConversationsList({
                 const unread =
                   conversation.unreadCount || 0;
 
-                const image =
-                  conversation.listing
-                    ?.images?.[0] ||
-                  otherUser?.avatar ||
-                  "/default-avatar.png";
+                const isAdminChat =
+  conversation.isAdminChat ||
+  (
+    !conversation.listing &&
+    (
+      otherUser?.role === "admin" ||
+      user?.role === "admin"
+    )
+  );
+
+const image =
+  conversation.listing?.images?.[0] ||
+  otherUser?.avatar ||
+  "/default-avatar.png";
 
                 const cancelReason =
                   conversation.deal
@@ -849,15 +865,23 @@ export default function ConversationsList({
                               <div className="flex items-center gap-2">
 
                                 <h3
-                                  className="
-                                    font-semibold
-                                    text-gray-900
-                                    truncate
-                                  "
-                                >
-                                  {otherUser?.name ||
-                                    "Пользователь"}
-                                </h3>
+  className="
+    font-semibold
+    text-gray-900
+    truncate
+  "
+>
+  {isAdminChat
+    ? user?.role === "admin"
+      ? otherUser?.name || "Пользователь"
+      : otherUser?.name || "Администратор"
+    : otherUser?.name || "Пользователь"}
+</h3>
+{isAdminChat && (
+  <div className="text-xs text-blue-600 mt-0.5">
+    Поддержка {siteName}
+  </div>
+)}
 
                                 {otherUser?.online && (
                                   <span

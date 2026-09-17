@@ -112,6 +112,11 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
+    isSupport: {
+      type: Boolean,
+      default: false,
+    },
+
     emailVerified:{
       type:Boolean,
       default:false

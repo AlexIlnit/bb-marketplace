@@ -822,62 +822,68 @@ const characteristicConfig =
 
     </div>
 
-    {/* Информация */}
-    <div className="mt-2 max-w-xl">
+  
+{/* Информация */}
+<div className="mt-2 max-w-xl">
 
-      {/* Тип продавца */}
-      <div className="flex items-center gap-6 py-3 border-b border-dashed border-gray-200">
+  {/* Тип продавца */}
+  <div className="flex flex-col gap-1 py-3 border-b border-dashed border-gray-200 sm:flex-row sm:items-center sm:gap-6">
 
-        <span className="w-44 shrink-0 text-sm text-gray-500">
-          Тип продавца
-        </span>
+    <span className="w-auto shrink-0 text-sm text-gray-500 sm:w-44">
+      Тип продавца
+    </span>
 
-        <span className="text-sm font-medium text-gray-900">
-          {listing.sellerType === "company"
-            ? "Компания"
-            : "Частное лицо"}
-        </span>
+    <span className="text-sm font-medium text-gray-900">
+      {listing.sellerType === "company"
+        ? "Компания"
+        : "Частное лицо"}
+    </span>
 
-      </div>
+  </div>
 
-      {/* Количество объявлений */}
-      <div className="flex items-center gap-6 py-3 border-b border-dashed border-gray-200">
 
-        <span className="w-44 shrink-0 text-sm text-gray-500">
-          Объявлений на сайте
-        </span>
+  {/* Количество объявлений */}
+  <div className="flex flex-col gap-1 py-3 border-b border-dashed border-gray-200 sm:flex-row sm:items-center sm:gap-6">
 
-        <span className="text-sm font-medium text-gray-900">
-          {listing.sellerListingsCount ?? 0}
-        </span>
+    <span className="w-auto shrink-0 text-sm text-gray-500 sm:w-44">
+      Объявлений на сайте
+    </span>
 
-      </div>
+    <span className="text-sm font-medium text-gray-900">
+      {listing.sellerListingsCount ?? 0}
+    </span>
 
-      {/* Телефон */}
-      {listing.user?.phone && listing.showPhone !== false && (
-        <div className="flex items-center gap-6 py-3">
+  </div>
 
-          <span className="w-44 shrink-0 text-sm text-gray-500">
-            Телефон
-          </span>
 
-          <a
-            href={`tel:${listing.user.phone}`}
-            className="
-              text-sm
-              font-medium
-              text-gray-900
-              hover:text-blue-600
-              transition
-            "
-          >
-            {listing.user.phone}
-          </a>
+  {/* Телефон */}
+  {listing.user?.phone && listing.showPhone !== false && (
+    <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:gap-6">
 
-        </div>
-      )}
+      <span className="w-auto shrink-0 text-sm text-gray-500 sm:w-44">
+        Телефон
+      </span>
+
+      <a
+        href={`tel:${listing.user.phone}`}
+        className="
+          text-sm
+          font-medium
+          text-gray-900
+          hover:text-blue-600
+          transition
+          break-all
+        "
+      >
+        {listing.user.phone}
+      </a>
 
     </div>
+  )}
+
+</div>
+
+
 
     {/* Кнопка объявлений */}
     <div className="mt-5">

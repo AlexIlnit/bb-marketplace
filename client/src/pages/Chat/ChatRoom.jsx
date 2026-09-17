@@ -167,26 +167,26 @@ export default function ChatRoom({
   // =====================================================
 
   useEffect(() => {
-    if (!chatId) return;
-
-    const loadDeal = async () => {
-      try {
-        const { data } = await getDeal(chatId);
-
-        setDeal(data);
-      } catch (error) {
-        console.error(
-          "Ошибка загрузки сделки:",
-          error
-        );
-
-        // Если сделки пока нет — это не критическая ошибка
+  const loadDeal = async () => {
+    try {
+      // Чат с администратором не связан со сделкой
+      if (conversation?.isAdminChat || !conversation?.listing) {
         setDeal(null);
+        return;
       }
-    };
 
+      const data = await getDeal(chatId);
+      setDeal(data);
+    } catch (error) {
+      console.error("Ошибка загрузки сделки:", error);
+      setDeal(null);
+    }
+  };
+
+  if (chatId) {
     loadDeal();
-  }, [chatId]);
+  }
+}, [chatId, conversation]);
 
 
   // =====================================================

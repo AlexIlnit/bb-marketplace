@@ -314,6 +314,7 @@ const listings = await Listing.find(finalFilter)
 const total = await Listing.countDocuments(finalFilter);
     res.json({
       listings,
+      total,
       totalPages: Math.ceil(total / limit)
     });
 

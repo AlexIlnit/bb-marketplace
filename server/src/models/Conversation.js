@@ -10,10 +10,13 @@ const ConversationSchema = new mongoose.Schema(
       },
     ],
 
+    // Для обычного чата — ID объявления.
+    // Для чата с администратором — null.
     listing: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Listing",
-      required: true,
+      required: false,
+      default: null,
     },
 
     lastMessage: {
@@ -32,4 +35,7 @@ const ConversationSchema = new mongoose.Schema(
   }
 );
 
-export default mongoose.model("Conversation", ConversationSchema);
+export default mongoose.model(
+  "Conversation",
+  ConversationSchema
+);

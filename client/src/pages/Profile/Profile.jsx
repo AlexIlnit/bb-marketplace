@@ -2,7 +2,7 @@ import { useEffect, useState, Fragment } from "react";
 import { getMyListings } from "../../api/userApi";
 import { useAuthStore } from "../../store/authStore";
 import ListingCard from "../../components/listing/ListingCard";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import MainLayout from "../../layouts/MainLayout";
 import { updateListing, deleteListing } from "../../api/listingApi";
 import { useCategoryStore } from "../../store/categoryStore";
@@ -19,6 +19,7 @@ import EditListingModal from "../../components/listing/EditListingModal";
 
 export default function Profile() {
   const user = useAuthStore((s) => s.user);
+  const navigate = useNavigate();
 
   const logout = useAuthStore((s) => s.logout);
   const [listings, setListings] = useState([]);
@@ -277,6 +278,35 @@ useEffect(() => {
    const handleLogout = () => {
   logout();
   };
+ const handleContactAdmin = async () => {
+  try {
+    const { data: conversation } = await api.post(
+      "/chat/admin-conversation"
+    );
+
+    if (!conversation?._id) {
+      alert("Не удалось открыть чат с администратором");
+      return;
+    }
+
+    navigate("/messages", {
+      state: {
+        conversationId: conversation._id,
+      },
+    });
+
+  } catch (error) {
+    console.error(
+      "CONTACT ADMIN ERROR:",
+      error
+    );
+
+    alert(
+      error?.response?.data?.message ||
+      "Не удалось открыть чат с администратором"
+    );
+  }
+};
 
   const loadListings = async () => {
   try {
@@ -707,6 +737,26 @@ setProfileModal(false);
         <LogOut size={14} />
         Выйти
       </button>
+      <button
+  type="button"
+  onClick={handleContactAdmin}
+  className="
+    inline-flex
+    items-center
+    gap-1.5
+    px-3
+    py-2
+    rounded-lg
+    bg-blue-50
+    hover:bg-blue-100
+    text-blue-600
+    text-xs
+    font-medium
+    transition
+  "
+>
+  💬 Написать админу
+</button>
 
       <div className="
         ml-auto
