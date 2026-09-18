@@ -107,23 +107,43 @@ export default function ChatRoom({
   // USER / DEAL
   // =====================================================
 
-  const sellerId =
-    deal?.seller?._id?.toString() ||
-    deal?.seller?.toString();
+  const getId = (value) => {
+  if (!value) return null;
 
-  const buyerId =
-    deal?.buyer?._id?.toString() ||
-    deal?.buyer?.toString();
+  if (typeof value === "object") {
+    return (
+      value._id?.toString() ||
+      value.id?.toString() ||
+      null
+    );
+  }
 
-  const userId = user?._id?.toString();
+  return value.toString();
+};
 
-  const isSeller = sellerId === userId;
-  const isBuyer = buyerId === userId;
+const sellerId = getId(deal?.seller);
+const buyerId = getId(deal?.buyer);
+const userId = getId(user?._id);
 
-  const alreadyRated =
-    (isBuyer && deal?.buyerRated) ||
-    (isSeller && deal?.sellerRated);
+const isSeller =
+  Boolean(userId) &&
+  Boolean(sellerId) &&
+  sellerId === userId;
 
+const isBuyer =
+  Boolean(userId) &&
+  Boolean(buyerId) &&
+  buyerId === userId;
+
+  const isDealClosed =
+  deal?.status === "completed" ||
+  deal?.status === "cancelled";
+
+  const alreadyRated = isSeller
+  ? Boolean(deal?.sellerRated)
+  : isBuyer
+    ? Boolean(deal?.buyerRated)
+    : false;
 
   // =====================================================
   // LOAD MESSAGES
@@ -162,32 +182,54 @@ export default function ChatRoom({
   }, [chatId]);
 
 
-  // =====================================================
-  // LOAD DEAL
-  // =====================================================
+ // =====================================================
+// LOAD DEAL
+// =====================================================
 
-  useEffect(() => {
+useEffect(() => {
+  let cancelled = false;
+
   const loadDeal = async () => {
+    if (!chatId) {
+      setDeal(null);
+      return;
+    }
+
+    // Чат с администратором не связан со сделкой
+    if (conversation?.isAdminChat) {
+      setDeal(null);
+      return;
+    }
+
     try {
-      // Чат с администратором не связан со сделкой
-      if (conversation?.isAdminChat || !conversation?.listing) {
-        setDeal(null);
-        return;
-      }
+      
 
       const data = await getDeal(chatId);
-      setDeal(data);
+
+      if (cancelled) return;
+
+      
+
+      setDeal(data || null);
     } catch (error) {
-      console.error("Ошибка загрузки сделки:", error);
+      if (cancelled) return;
+
+      console.log(
+        "DEAL NOT FOUND FOR CHAT:",
+        chatId,
+        error?.response?.data || error
+      );
+
       setDeal(null);
     }
   };
 
-  if (chatId) {
-    loadDeal();
-  }
-}, [chatId, conversation]);
+  loadDeal();
 
+  return () => {
+    cancelled = true;
+  };
+}, [chatId, conversation?.isAdminChat]);
 
   // =====================================================
   // SOCKET — NEW MESSAGE
@@ -304,22 +346,24 @@ export default function ChatRoom({
 
 
   const handleTyping = () => {
-    if (!otherUserId) return;
+  if (!otherUserId || isDealClosed) {
+    return;
+  }
 
+  socket.emit("typing", {
+    receiverId: otherUserId,
+    isTyping: true,
+  });
+
+  clearTimeout(typingTimeout.current);
+
+  typingTimeout.current = setTimeout(() => {
     socket.emit("typing", {
       receiverId: otherUserId,
-      isTyping: true,
+      isTyping: false,
     });
-
-    clearTimeout(typingTimeout.current);
-
-    typingTimeout.current = setTimeout(() => {
-      socket.emit("typing", {
-        receiverId: otherUserId,
-        isTyping: false,
-      });
-    }, 700);
-  };
+  }, 700);
+};
 
 
   // =====================================================
@@ -341,7 +385,12 @@ export default function ChatRoom({
   // SEND MESSAGE
   // =====================================================
 
-  const handleSendMessage = async () => {
+ const handleSendMessage = async () => {
+  // После завершения сделки отправка запрещена
+  if (isDealClosed) {
+    return;
+  }
+
   const messageText = text.trim();
 
   if (
@@ -386,7 +435,6 @@ export default function ChatRoom({
       receiverId: otherUserId,
       isTyping: false,
     });
-
   } catch (error) {
     console.error(
       "Ошибка отправки сообщения:",
@@ -403,7 +451,7 @@ export default function ChatRoom({
 
   const handleRequestCompletion = async () => {
     try {
-      const { data } =
+      const  data  =
         await requestCompletion(chatId);
 
       setDeal(data);
@@ -422,7 +470,7 @@ export default function ChatRoom({
 
   const handleConfirmDeal = async () => {
     try {
-      const { data } =
+      const  data  =
         await confirmDeal(chatId);
 
       setDeal(data);
@@ -568,7 +616,6 @@ export default function ChatRoom({
       }
     );
   };
-
 
   // =====================================================
   // DEAL STATUS
@@ -909,7 +956,7 @@ export default function ChatRoom({
           DEAL BAR
       ================================================= */}
 
-      {deal && (
+      {deal && !conversation?.isAdminChat && (
         <div
           className="
             shrink-0
@@ -1499,82 +1546,148 @@ export default function ChatRoom({
     INPUT
 ================================================= */}
 
-<div className="shrink-0 bg-white border-t border-gray-200 px-3 sm:px-5 py-3">
-  <div className="max-w-4xl mx-auto flex items-end gap-2">
-
-    <textarea
-      value={text}
-      onChange={(event) => {
-        setText(event.target.value);
-        handleTyping();
-      }}
-      onKeyDown={(event) => {
-        if (
-          event.key === "Enter" &&
-          !event.shiftKey
-        ) {
-          event.preventDefault();
-          handleSendMessage();
-        }
-      }}
-      rows={1}
-      placeholder="Напишите сообщение..."
+{isDealClosed ? (
+  <div
+    className="
+      shrink-0
+      bg-gray-50
+      border-t
+      border-gray-200
+      px-3
+      sm:px-5
+      py-4
+    "
+  >
+    <div
       className="
-        flex-1
-        resize-none
-        min-h-11
-        max-h-32
-        border
-        border-gray-200
-        rounded-2xl
-        px-4
-        py-3
-        text-sm
-        outline-none
-        focus:border-green-500
-        focus:ring-2
-        focus:ring-green-100
-        transition
-        bg-gray-50
-        focus:bg-white
-      "
-    />
-
-    <button
-      type="button"
-      onClick={handleSendMessage}
-      disabled={!text.trim() || sending}
-      aria-label="Отправить сообщение"
-      className="
-        w-11
-        h-11
-        rounded-full
+        max-w-4xl
+        mx-auto
         flex
         items-center
         justify-center
-        bg-green-600
-        hover:bg-green-700
-        disabled:bg-gray-200
-        disabled:text-gray-400
-        text-white
-        transition
-        shrink-0
+        gap-2
+        text-sm
+        text-gray-500
+        text-center
       "
     >
-      <Send
+      <CircleCheck
         size={18}
-        className="translate-x-px"
+        className={
+          deal?.status === "completed"
+            ? "text-green-500 shrink-0"
+            : "text-red-500 shrink-0"
+        }
       />
-    </button>
 
+      <span>
+        {deal?.status === "completed"
+          ? "Сделка завершена. Отправка новых сообщений недоступна."
+          : "Сделка отменена. Отправка новых сообщений недоступна."}
+      </span>
+    </div>
   </div>
+) : (
+  <div
+    className="
+      shrink-0
+      bg-white
+      border-t
+      border-gray-200
+      px-3
+      sm:px-5
+      py-3
+    "
+  >
+    <div
+      className="
+        max-w-4xl
+        mx-auto
+        flex
+        items-end
+        gap-2
+      "
+    >
+      <textarea
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          handleTyping();
+        }}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Enter" &&
+            !event.shiftKey
+          ) {
+            event.preventDefault();
+            handleSendMessage();
+          }
+        }}
+        rows={1}
+        placeholder="Напишите сообщение..."
+        className="
+          flex-1
+          resize-none
+          min-h-11
+          max-h-32
+          border
+          border-gray-200
+          rounded-2xl
+          px-4
+          py-3
+          text-sm
+          outline-none
+          focus:border-green-500
+          focus:ring-2
+          focus:ring-green-100
+          transition
+          bg-gray-50
+          focus:bg-white
+        "
+      />
 
-  <div className="max-w-4xl mx-auto text-[10px] text-gray-400 mt-1.5 px-1">
-    Enter — отправить · Shift + Enter — новая строка
+      <button
+        type="button"
+        onClick={handleSendMessage}
+        disabled={!text.trim() || sending}
+        aria-label="Отправить сообщение"
+        className="
+          w-11
+          h-11
+          rounded-full
+          flex
+          items-center
+          justify-center
+          bg-green-600
+          hover:bg-green-700
+          disabled:bg-gray-200
+          disabled:text-gray-400
+          text-white
+          transition
+          shrink-0
+        "
+      >
+        <Send
+          size={18}
+          className="translate-x-px"
+        />
+      </button>
+    </div>
+
+    <div
+      className="
+        max-w-4xl
+        mx-auto
+        text-[10px]
+        text-gray-400
+        mt-1.5
+        px-1
+      "
+    >
+      Enter — отправить · Shift + Enter — новая строка
+    </div>
   </div>
-</div>
-
-
+)}
       {/* =================================================
           RATING MODAL
       ================================================= */}

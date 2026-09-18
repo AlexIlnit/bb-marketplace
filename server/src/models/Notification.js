@@ -19,6 +19,11 @@ const notificationSchema = new mongoose.Schema(
       default: "info"
     },
 
+    link: {
+      type: String,
+      default: null,
+    },
+
     isRead: {
       type: Boolean,
       default: false

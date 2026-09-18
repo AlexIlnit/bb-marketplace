@@ -86,7 +86,6 @@ export const createRating = async (req, res) => {
       stars,
       comment: comment || "",
     });
-
     // ==========================================
     // Пересчитываем рейтинг
     // ==========================================
@@ -148,25 +147,27 @@ export const createRating = async (req, res) => {
     // УВЕДОМЛЕНИЕ О НОВОМ ОТЗЫВЕ
     // ==========================================
 
-    try {
-      await createNotification(
-  seller.toString(),
-  `Пользователь оставил вам новый отзыв ⭐`,
-  "info"
-);
+try {
+  await createNotification(
+    seller.toString(),
+    "Пользователь оставил вам новый отзыв ⭐",
+    "success",
+    `/profile?review=${rating._id}`
+  );
 
-      console.log(
-        "RATING NOTIFICATION SENT:",
-        seller.toString()
-      );
+  console.log(
+    "RATING NOTIFICATION SENT:",
+    seller.toString(),
+    "LINK:",
+    `/profile?review=${rating._id}`
+  );
 
-    } catch (notificationError) {
-      console.error(
-        "RATING NOTIFICATION ERROR:",
-        notificationError
-      );
-    }
-
+} catch (notificationError) {
+  console.error(
+    "RATING NOTIFICATION ERROR:",
+    notificationError
+  );
+} 
     // ==========================================
     // Ответ
     // ==========================================
@@ -346,15 +347,13 @@ export const replyToRating = async (
           "Продавец";
 
         await createNotification(
-          rating.buyer._id,
-          `${sellerName} ответил на ваш отзыв 💬`,
-          "info"
-        );
+  rating.buyer._id,
+  `${sellerName} ответил на ваш отзыв 💬`,
+  "info",
+  `/profile?review=${rating._id}`
+);
 
-        console.log(
-          "REPLY NOTIFICATION SENT:",
-          rating.buyer._id.toString()
-        );
+        
 
       } catch (notificationError) {
         console.error(

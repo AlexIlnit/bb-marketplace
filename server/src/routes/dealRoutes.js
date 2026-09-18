@@ -1,20 +1,42 @@
 import express from "express";
+
 import {
   getDeal,
   confirmDeal,
   requestCompletion,
-  cancelDeal
+  cancelDeal,
 } from "../controllers/dealController.js";
+
 import { authMiddleware } from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.get("/:conversationId", authMiddleware , getDeal);
+// Получить сделку по conversationId
+router.get(
+  "/:conversationId",
+  authMiddleware,
+  getDeal
+);
 
-router.post("/request", authMiddleware, requestCompletion);
+// Продавец просит завершить сделку
+router.patch(
+  "/:conversationId/request-completion",
+  authMiddleware,
+  requestCompletion
+);
 
-router.post("/confirm", authMiddleware, confirmDeal);
+// Покупатель подтверждает завершение
+router.patch(
+  "/:conversationId/confirm",
+  authMiddleware,
+  confirmDeal
+);
 
-router.patch("/:conversationId/cancel", authMiddleware, cancelDeal);
+// Отмена сделки
+router.patch(
+  "/:conversationId/cancel",
+  authMiddleware,
+  cancelDeal
+);
 
 export default router;

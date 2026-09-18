@@ -1179,7 +1179,7 @@ export default function AdminChats() {
   className="
     hidden
     lg:flex
-    w-80
+    w-20
     shrink-0
     items-center
     gap-3

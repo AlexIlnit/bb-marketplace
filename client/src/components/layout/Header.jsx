@@ -708,14 +708,31 @@ transition
                         notifications.map((n) => (
                          <div
   key={n._id}
-  onClick={() => markAsRead(n._id)}
+  onClick={async () => {
+    await markAsRead(n._id);
+
+    if (n.link) {
+      setOpenNotif(false);
+      navigate(n.link);
+    }
+  }}
   className={`
-    p-3 border-b cursor-pointer transition-all duration-300
-    hover:bg-gray-50
-    ${n.isRead ? "opacity-50 bg-gray-100" : "bg-white font-medium"}
+    p-3
+    border-b
+    cursor-pointer
+    transition-all
+    duration-300
+    hover:bg-blue-50
+    ${
+      n.isRead
+        ? "opacity-60 bg-gray-100"
+        : "bg-white font-medium"
+    }
   `}
 >
-  <p className="text-sm">{n.message}</p>
+  <p className="text-sm">
+    {n.message}
+  </p>
 
   <span className="text-xs text-gray-600">
     {new Date(n.createdAt).toLocaleString()}

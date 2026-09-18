@@ -1,20 +1,31 @@
 import api from "./axios";
 
-export const getDeal = (conversationId) =>
-  api.get(`/deal/${conversationId}`);
+export const getDeal = async (chatId) => {
+  const response = await api.get(`/deal/${chatId}`);
+  return response.data;
+};
 
-export const requestCompletion = (conversationId) =>
-  api.post("/deal/request", {
-    conversationId,
-  });
+export const requestCompletion = async (chatId) => {
+  const response = await api.patch(
+    `/deal/${chatId}/request-completion`
+  );
 
-export const confirmDeal = (conversationId) =>
-  api.post("/deal/confirm", {
-    conversationId,
-  });
+  return response.data;
+};
 
-export const cancelDeal = (
-  conversationId,
-  data
-) =>
-  api.patch(`/deal/${conversationId}/cancel`, data);
+export const confirmDeal = async (chatId) => {
+  const response = await api.patch(
+    `/deal/${chatId}/confirm`
+  );
+
+  return response.data;
+};
+
+export const cancelDeal = async (chatId, payload) => {
+  const response = await api.patch(
+    `/deal/${chatId}/cancel`,
+    payload
+  );
+
+  return response.data;
+};
