@@ -22,7 +22,7 @@ export default function AdminSettings() {
 
     try {
       await axios.put(
-        "http://localhost:5000/api/admin/change-password",
+        `${import.meta.env.VITE_API_URL}/admin/change-password`,
         {
           email,
           oldPassword,
@@ -31,7 +31,9 @@ export default function AdminSettings() {
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
+            "Content-Type": "application/json",
           },
+          withCredentials: true,
         }
       );
 
@@ -40,8 +42,12 @@ export default function AdminSettings() {
 
       alert("Пароль успешно изменён");
     } catch (err) {
-      console.log(err);
-      alert(err.response?.data?.message || "Ошибка смены пароля");
+      console.error("Ошибка смены пароля:", err);
+
+      alert(
+        err.response?.data?.message ||
+          "Ошибка смены пароля"
+      );
     } finally {
       setLoading(false);
     }
@@ -76,9 +82,10 @@ export default function AdminSettings() {
         <p className="font-medium">Старый пароль</p>
 
         <input
-          id="password"
-          name="password"
-          type="email"          
+          id="current-password"
+          name="current-password"
+          type="password"
+          autoComplete="current-password"
           value={oldPassword}
           onChange={(e) => setOldPassword(e.target.value)}
           placeholder="Введите старый пароль"
@@ -91,9 +98,10 @@ export default function AdminSettings() {
         <p className="font-medium">Новый пароль</p>
 
         <input
-          id="new_password"
-          name="password"
+          id="new-password"
+          name="new-password"
           type="password"
+          autoComplete="new-password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           placeholder="Введите новый пароль"
@@ -104,7 +112,7 @@ export default function AdminSettings() {
       <button
         onClick={changePassword}
         disabled={loading}
-        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl w-full"
+        className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded-xl w-full"
       >
         {loading ? "Сохранение..." : "Сменить пароль"}
       </button>

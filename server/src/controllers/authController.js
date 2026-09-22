@@ -93,8 +93,7 @@ await sendVerifyEmail(
 
     // здесь позже подключим Nodemailer
 
-    const verifyUrl =
-`http://localhost:5000/api/auth/verify/${emailToken}`;
+    
 
     res.json({
 
@@ -385,7 +384,7 @@ console.log(
 
 
 res.redirect(
-"http://localhost:5173/login?verified=true"
+  `${process.env.FRONTEND_URL}/login?verified=true`
 );
 
 

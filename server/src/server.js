@@ -39,6 +39,7 @@ const io = new Server(server, {
     origin: [
       "http://localhost:5173",
       "http://localhost:4173",
+      "https://alexbox.pro",
     ],
     methods: ["GET", "POST", "PATCH", "DELETE"],
     credentials: true,

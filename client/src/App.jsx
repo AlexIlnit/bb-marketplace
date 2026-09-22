@@ -11,15 +11,10 @@ export default function App() {
     (state) => state.fetchSettings
   );
 
-  // Загружаем настройки сайта
   useEffect(() => {
-    fetchSettings();
+    fetchSettings().catch(() => {});
+  }, [fetchSettings]);
 
-    // Загружаем только один раз
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Меняем favicon
   useEffect(() => {
     if (!settings?.favicon) return;
 
