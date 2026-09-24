@@ -173,6 +173,14 @@ export default function Login() {
   };
 
   // =========================
+  // GO HOME
+  // =========================
+
+  const handleGoHome = () => {
+    navigate("/");
+  };
+
+  // =========================
   // RENDER
   // =========================
 
@@ -243,6 +251,18 @@ export default function Login() {
                 Регистрация
               </Link>
             </p>
+
+            {/* =========================
+                HOME
+            ========================= */}
+
+            <button
+              type="button"
+              onClick={handleGoHome}
+              className="w-full mt-5 text-sm text-gray-500 hover:text-green-600 transition"
+            >
+              ← Вернуться на главную
+            </button>
           </>
         )}
 
@@ -321,7 +341,7 @@ export default function Login() {
               </div>
             </form>
 
-            {/* BACK */}
+            {/* BACK TO LOGIN */}
 
             <button
               type="button"
@@ -330,10 +350,19 @@ export default function Login() {
             >
               ← Вернуться назад
             </button>
+
+            {/* HOME */}
+
+            <button
+              type="button"
+              onClick={handleGoHome}
+              className="w-full mt-3 text-sm text-gray-500 hover:text-green-600 transition"
+            >
+              ← На главную
+            </button>
           </>
         )}
       </div>
     </div>
   );
 }
-

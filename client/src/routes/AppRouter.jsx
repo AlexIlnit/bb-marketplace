@@ -28,6 +28,8 @@ const Terms = lazy(() => import("../pages/Terms"));
 const Offer = lazy(() => import("../pages/Offer"));
 const Rules = lazy(() => import("../pages/Rules"));
 const Copyright = lazy(() => import("../pages/Copyright"));
+const NotFound = lazy(() => import("../pages/NotFound"));
+
 
 const CategoryPage = lazy(() => import("../pages/category/CategoryPage"));
 const SubCategoryPage = lazy(() => import("../pages/category/SubCategoryPage"));
@@ -128,6 +130,8 @@ export default function AppRouter() {
         <Route path="/category/:slug" element={<CategoryPage />}/>
         <Route path="/category/:slug/:subcategorySlug" element={<SubCategoryPage />}/>
         <Route path="/admin/users" element={ <AdminRoute> <AdminUsers /> </AdminRoute> } />
+
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   );

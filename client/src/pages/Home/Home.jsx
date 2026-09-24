@@ -730,7 +730,7 @@ duration-500
         </div>
 
 
-        <section className="w-full">
+        <section id="fresh-listings"  className="w-full">
 
 
           <h2 className="

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Listing from "../models/Listing.js";
 import { createNotification } from "../utils/createNotification.js";
 import User from "../models/User.js";
@@ -324,7 +325,16 @@ const total = await Listing.countDocuments(finalFilter);
 };
 export const getListingById = async (req, res) => {
   try {
-    const listing = await Listing.findById(req.params.id)
+    const { id } = req.params;
+
+    // Проверяем MongoDB ObjectId
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: "Некорректный ID объявления",
+      });
+    }
+
+    const listing = await Listing.findById(id)
       .populate(
         "user",
         "name email avatar phone rating"
@@ -337,11 +347,10 @@ export const getListingById = async (req, res) => {
       });
     }
 
-    const sellerListingsCount =
-      await Listing.countDocuments({
-        user: listing.user._id,
-        status: "approved",
-      });
+    const sellerListingsCount = await Listing.countDocuments({
+      user: listing.user?._id,
+      status: "approved",
+    });
 
     const listingData = listing.toObject();
 
@@ -359,12 +368,8 @@ export const getListingById = async (req, res) => {
       ...listingData,
       sellerListingsCount,
     });
-
   } catch (error) {
-    console.error(
-      "GET LISTING BY ID ERROR:",
-      error
-    );
+    console.error("GET LISTING BY ID ERROR:", error);
 
     res.status(500).json({
       message: error.message,
