@@ -13,19 +13,16 @@ export default function MessagesPage() {
   const [selectedConversation, setSelectedConversation] = useState(null);
 
   const settings = useSiteSettingsStore(
-  (state) => state.settings
-);
+    (state) => state.settings
+  );
 
-const siteName =
-  settings?.siteName?.trim() || "BB";
+  const siteName =
+    settings?.siteName?.trim() || "BB";
 
   // Если открыли конкретный чат с другой страницы
   useEffect(() => {
     if (location.state?.conversationId) {
       setSelectedChat(location.state.conversationId);
-
-      // Здесь объекта conversation ещё может не быть.
-      // ConversationsList позже загрузит его.
       setSelectedConversation(null);
     }
   }, [location.state]);
@@ -45,52 +42,77 @@ const siteName =
   return (
     <ChatLayout>
       <Helmet>
-        <title>{`Сообщения | ${siteName} доска объявлений`}</title>
+        <title>
+          {`Сообщения | ${siteName} доска объявлений`}
+        </title>
+
         <meta
           name="description"
           content="Сообщения пользователя"
         />
       </Helmet>
 
-      <div className="flex h-[calc(100vh-80px)] overflow-hidden">
-
-        {/* =========================
+      <div
+        className="
+          flex
+          w-full
+          min-w-0
+          min-h-0
+          h-[calc(100dvh-80px)]
+          overflow-hidden
+          bg-white
+        "
+      >
+        {/* =========================================
             СПИСОК ДИАЛОГОВ
-        ========================= */}
+        ========================================= */}
 
         <div
           className={`
             w-full
             lg:w-1/2
             min-w-0
+            min-h-0
+            h-full
+            overflow-hidden
             border-r
+            border-gray-200
             bg-white
-            overflow-y-auto
-            ${selectedChat ? "hidden lg:block" : "block"}
+
+            ${selectedChat
+              ? "hidden lg:block"
+              : "block"
+            }
           `}
         >
-          <ConversationsList
-            selectedChat={selectedChat}
-            setSelectedChat={setSelectedChat}
-            selectedConversation={selectedConversation}
-            setSelectedConversation={setSelectedConversation}
-          />
+          <div className="h-full min-h-0 overflow-y-auto overscroll-contain">
+            <ConversationsList
+              selectedChat={selectedChat}
+              setSelectedChat={setSelectedChat}
+              selectedConversation={selectedConversation}
+              setSelectedConversation={setSelectedConversation}
+            />
+          </div>
         </div>
 
-        {/* =========================
+        {/* =========================================
             CHAT
-        ========================= */}
+        ========================================= */}
 
         <div
           className={`
             w-full
             lg:w-1/2
             min-w-0
+            min-h-0
+            h-full
             bg-gray-50
-            flex
-            flex-col
             overflow-hidden
-            ${selectedChat ? "flex" : "hidden lg:flex"}
+
+            ${selectedChat
+              ? "flex"
+              : "hidden lg:flex"
+            }
           `}
         >
           {selectedChat ? (
@@ -100,12 +122,22 @@ const siteName =
               onBack={handleBackToList}
             />
           ) : (
-            <div className="flex-1 flex items-center justify-center text-gray-600">
+            <div
+              className="
+                flex
+                flex-1
+                min-h-0
+                items-center
+                justify-center
+                px-4
+                text-center
+                text-gray-500
+              "
+            >
               Выберите диалог
             </div>
           )}
         </div>
-
       </div>
     </ChatLayout>
   );

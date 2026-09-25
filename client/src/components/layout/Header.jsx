@@ -21,6 +21,7 @@ import { cities } from "../../data/cities";
 import { regions } from "../../data/regions";
 import { getListingsCount} from "../../api/listingApi";
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
+import { getUnreadMessagesCount } from "../../api/messageApi";
 
 export default function Header() {
   const { settings } = useSiteSettingsStore();
@@ -33,6 +34,8 @@ export default function Header() {
 
   const [showHeader, setShowHeader] = useState(true);
   const lastScrollY = useRef(0);
+
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
 
 
 const [citySearch, setCitySearch] = useState("");
@@ -80,18 +83,39 @@ const filteredCities = citiesToShow.filter((city) =>
 
   const dropdownRef = useRef();
 
-  // FETCH NOTIFICATIONS
-  useEffect(() => {
-    if (!user) return;
+  
 
-    fetchNotifications();
+ useEffect(() => {
+  if (!user) {
+    setUnreadMessagesCount(0);
+    return;
+  }
 
-    const interval = setInterval(() => {
+  let cancelled = false;
+
+  const loadData = async () => {
+    try {
       fetchNotifications();
-    }, 5000);
 
-    return () => clearInterval(interval);
-  }, [user]);
+      const count = await getUnreadMessagesCount();
+
+      if (!cancelled) {
+        setUnreadMessagesCount(count);
+      }
+    } catch (error) {
+      console.error(
+        "Ошибка загрузки данных Header:",
+        error
+      );
+    }
+  };
+
+  loadData();
+
+  return () => {
+    cancelled = true;
+  };
+}, [user]);
 
 
   // CLOSE ON OUTSIDE CLICK
@@ -297,18 +321,22 @@ useEffect(() => {
 >
 
 <div 
-className="
-max-w-7xl
-mx-auto
-px-3
-h-16
-flex
-items-center
-justify-between
-">
+  className="
+    w-full
+    max-w-7xl
+    mx-auto
+    px-3
+    h-16
+    flex
+    items-center
+    justify-between
+    min-w-0
+    overflow-hidden
+  "
+>
 
           {/* LEFT */}
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
           
 <Link
   to="/"
@@ -573,7 +601,36 @@ transition
     "
   />
 
-  {/* мягкое свечение */}
+  {/* НЕПРОЧИТАННЫЕ СООБЩЕНИЯ */}
+  {unreadMessagesCount > 0 && (
+    <span
+      className="
+        absolute
+        -top-1
+        -right-1
+        min-w-5
+        h-5
+        px-1
+        rounded-full
+        bg-red-500
+        border-2
+        border-white
+        text-white
+        text-[10px]
+        font-bold
+        flex
+        items-center
+        justify-center
+        leading-none
+        z-10
+      "
+    >
+      {unreadMessagesCount > 99
+        ? "99+"
+        : unreadMessagesCount}
+    </span>
+  )}
+
   <span
     className="
       absolute
@@ -845,7 +902,15 @@ transition
           {/* MOBILE */}
           <button
             onClick={() => setMobileOpen(true)}
-            className="md:hidden"
+            className="
+  lg:hidden
+  shrink-0
+  w-10
+  h-10
+  flex
+  items-center
+  justify-center
+"
           >
             <Menu />
           </button>

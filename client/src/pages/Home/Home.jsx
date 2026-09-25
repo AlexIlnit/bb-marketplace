@@ -189,6 +189,7 @@ useEffect(() => {
     
 return (
   <MainLayout>
+    
 
 <Helmet>
   <title>
@@ -200,7 +201,7 @@ return (
     content={`Покупайте и продавайте товары быстро и безопасно. Объявления, авто, недвижимость и услуги на ${siteName}.`}
   />
 </Helmet>
-
+<div className="w-full max-w-full min-w-0 overflow-x-hidden">
     <div className="
   relative
   overflow-hidden
@@ -808,7 +809,7 @@ duration-500
 
     </div>
 
-
+</div>
   </MainLayout>
 );
 }
