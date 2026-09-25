@@ -8,8 +8,9 @@ import { Helmet } from "react-helmet-async";
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 
 export default function UserProfile() {
-
+  const DEFAULT_AVATAR = "/default-avatar.png";
   const { id } = useParams();
+
 
   const settings = useSiteSettingsStore(
   (state) => state.settings
@@ -159,76 +160,103 @@ export default function UserProfile() {
       </div>
     )}
 
-    {ratings.map((rating) => (
+    {ratings.map((rating) => {
+  const buyer = rating?.buyer;
 
-      <div
-        key={rating._id}
-        className="bg-white rounded-2xl p-5 border"
-      >
+  const buyerAvatar =
+    buyer?.avatar || "/default-avatar.png";
 
-        <div className="flex items-center gap-3">
+  const buyerName =
+    buyer?.name || "Удалённый пользователь";
 
-          <img
-            src={
-              rating.buyer.avatar ||
-              "/default-avatar.png"
-            }
-            className="w-12 h-12 rounded-full object-cover"
-          />
+  const stars = Math.max(
+    0,
+    Math.min(5, Number(rating?.stars) || 0)
+  );
 
-          <div>
+  return (
+    <div
+      key={rating?._id}
+      className="bg-white rounded-2xl p-5 border"
+    >
 
-            <div className="font-semibold">
-              {rating.buyer.name}
-            </div>
+      <div className="flex items-center gap-3">
 
-            <div className="text-yellow-500">
-              {"★".repeat(rating.stars)}
-              {"☆".repeat(5 - rating.stars)}
-            </div>
+        <img
+  src={
+    rating?.buyer?.avatar
+      ? rating.buyer.avatar
+      : DEFAULT_AVATAR
+  }
+  alt={
+    rating?.buyer?.name ||
+    "Удалённый пользователь"
+  }
+  className="w-12 h-12 rounded-full object-cover bg-gray-100"
+  loading="lazy"
+  onError={(e) => {
+    if (e.currentTarget.src.endsWith(DEFAULT_AVATAR)) {
+      return;
+    }
 
+    e.currentTarget.src = DEFAULT_AVATAR;
+  }}
+/>
+
+        <div>
+
+          <div className="font-semibold">
+            {buyerName}
+          </div>
+
+          <div className="text-yellow-500">
+            {"★".repeat(stars)}
+            {"☆".repeat(5 - stars)}
           </div>
 
         </div>
 
-        {rating.comment && (
+      </div>
 
-          <div className="mt-4 text-gray-700">
-            {rating.comment}
+      {rating?.comment && (
+        <div className="mt-4 text-gray-700">
+          {rating.comment}
+        </div>
+      )}
+
+      {rating?.sellerReply?.text && (
+        <div className="mt-4 ml-6 border-l-4 border-green-200 pl-4">
+
+          <div className="text-sm font-semibold text-gray-700">
+            Ответ продавца
           </div>
 
-        )}
-        {rating.sellerReply?.text && (
-  <div className="mt-4 ml-6 border-l-4 border-green-200 pl-4">
-    <div className="text-sm font-semibold text-gray-700">
-      Ответ продавца
-    </div>
+          <div className="mt-1 text-gray-600">
+            {rating.sellerReply.text}
+          </div>
 
-    <div className="mt-1 text-gray-600">
-      {rating.sellerReply.text}
-    </div>
+          {rating.sellerReply.updatedAt && (
+            <div className="mt-2 text-xs text-gray-400">
+              {new Date(
+                rating.sellerReply.updatedAt
+              ).toLocaleDateString("ru-RU")}
+            </div>
+          )}
 
-    {rating.sellerReply.updatedAt && (
-      <div className="mt-2 text-xs text-gray-400">
-        {new Date(
-          rating.sellerReply.updatedAt
-        ).toLocaleDateString("ru-RU")}
-      </div>
-    )}
-  </div>
-)}
+        </div>
+      )}
 
+      {rating?.createdAt && (
         <div className="mt-3 text-xs text-gray-600">
-
           {new Date(
             rating.createdAt
           ).toLocaleDateString("ru-RU")}
-
         </div>
+      )}
 
-      </div>
-
-    ))}
+    </div>
+  );
+})}
 
   </div>
 

@@ -9,6 +9,10 @@ const API_URL =
 export const getUnreadMessagesCount = async () => {
   const token = localStorage.getItem("token");
 
+  if (!token) {
+    return 0;
+  }
+
   const response = await axios.get(
     `${API_URL}/unread-count`,
     {
@@ -18,5 +22,5 @@ export const getUnreadMessagesCount = async () => {
     }
   );
 
-  return response.data.count;
+  return response.data?.count || 0;
 };
