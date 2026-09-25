@@ -302,20 +302,7 @@ const handleUpload = async () => {
   refreshUser();
 }, []);
 
-useEffect(() => {
-  if (!user?._id) return;
 
-  const loadRatings = async () => {
-    try {
-      const { data } = await getSellerRatings(user._id);
-      setRatings(data);
-    } catch (error) {
-      console.error("GET RATINGS ERROR:", error);
-    }
-  };
-
-  loadRatings();
-}, [user?._id]);
 
    const handleLogout = () => {
   logout();
@@ -438,23 +425,34 @@ const handleUpdate = async () => {
 };
 const [avatarModal, setAvatarModal] = useState(false);
 const [imagePreview, setImagePreview] = useState("");
+const [imageFile, setImageFile] = useState(null);
+const [uploading, setUploading] = useState(false);
 const handleAvatarUpload = async () => {
   if (!imageFile) return;
+
+  setUploading(true);
 
   try {
     const { data } = await uploadImage(imageFile);
 
     await api.put("/users/avatar", {
-      avatar: data.url
+      avatar: data.url,
     });
 
-    refreshUser();
+    await refreshUser();
 
-   } catch (err) {
-    console.error(err);
+    setImageFile(null);
+    setImagePreview("");
+    setAvatarModal(false);
+  } catch (err) {
+    console.error("AVATAR UPLOAD ERROR:", err);
+    alert(
+      err?.response?.data?.message ||
+      "Не удалось сохранить аватар"
+    );
+  } finally {
+    setUploading(false);
   }
-  setImageFile(null);
-  setImagePreview("");
 };
 
 const handleUpdateProfile = async () => {
@@ -1690,20 +1688,22 @@ setProfileModal(false);
         </button>
 
         <button
-          onClick={async () => {
-            await handleAvatarUpload();
-            setAvatarModal(false);
-          }}
-          className="
-            flex-1
-            bg-blue-600
-            text-white
-            py-2
-            rounded-xl
-          "
-        >
-          Сохранить
-        </button>
+  type="button"
+  onClick={handleAvatarUpload}
+  disabled={!imageFile || uploading}
+  className="
+    flex-1
+    bg-blue-600
+    hover:bg-blue-700
+    text-white
+    py-2
+    rounded-xl
+    disabled:bg-gray-300
+    disabled:cursor-not-allowed
+  "
+>
+  {uploading ? "Сохранение..." : "Сохранить"}
+</button>
       </div>
     </div>
   </div>

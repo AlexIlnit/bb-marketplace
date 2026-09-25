@@ -110,7 +110,7 @@ export default function MessagesPage() {
             overflow-hidden
 
             ${selectedChat
-              ? "flex"
+              ? ""
               : "hidden lg:flex"
             }
           `}

@@ -155,12 +155,7 @@ try {
     `/profile?review=${rating._id}`
   );
 
-  console.log(
-    "RATING NOTIFICATION SENT:",
-    seller.toString(),
-    "LINK:",
-    `/profile?review=${rating._id}`
-  );
+  
 
 } catch (notificationError) {
   console.error(
