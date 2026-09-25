@@ -657,6 +657,22 @@ password.length>=8
           </Link>
 
         </p>
+        {/* HOME */}
+
+<button
+  type="button"
+  onClick={() => navigate("/")}
+  className="
+    w-full
+    mt-5
+    text-sm
+    text-gray-500
+    hover:text-green-600
+    transition
+  "
+>
+  ← Вернуться на главную
+</button>
 
 
       </div>

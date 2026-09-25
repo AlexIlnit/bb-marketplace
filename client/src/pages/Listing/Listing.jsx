@@ -239,6 +239,7 @@ export default function Listing() {
               >
                 <Heart
                   size={20}
+                  aria-hidden="true"
                   fill={isFavorite ? "red" : "none"}
                   color={isFavorite ? "red" : "#374151"}
                 />

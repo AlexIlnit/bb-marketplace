@@ -998,7 +998,7 @@ setProfileModal(false);
     gap-5
   ">
 
-    {listings.map((listing) => (
+    {listings.map((listing, index) => (
 
       <div
         key={listing._id}
@@ -1018,7 +1018,9 @@ setProfileModal(false);
 
         {/* ТОВАР */}
 
-        <ListingCard listing={listing} />
+        <ListingCard listing={listing} 
+        priority={index === 0}
+        />
 
 
         {/* УПРАВЛЕНИЕ */}

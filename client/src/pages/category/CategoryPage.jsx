@@ -1960,152 +1960,187 @@ seoText:
         </section>
 
 
-        {/* ==========================================
-            SEO-КОНТЕНТ
-        ========================================== */}
+     
+{/* ==========================================
+    SEO-КОНТЕНТ
+========================================== */}
 
-        {(currentCategory.seoText ||
-          currentCategory.faq?.length > 0) && (
+{(currentCategory.seoText ||
+  currentCategory.faq?.length > 0) && (
 
-          <section
-            className="
-              mt-10
-              rounded-3xl
-              border
-              border-slate-100
-              bg-slate-50
-              p-6
-              md:p-8
-            "
-          >
+  <section
+    className="
+      mt-10
+      rounded-3xl
+      border
+      border-slate-100
+      bg-slate-50
+      p-6
+      md:p-8
+    "
+  >
 
-            <div className="max-w-4xl">
+    <div className="max-w-4xl">
 
-              <h2
+      {/* Заголовок категории */}
+      <h2
+        className="
+          text-xl
+          font-bold
+          text-slate-800
+          md:text-2xl
+        "
+      >
+        {currentCategory.shortTitle}
+      </h2>
+
+      {/* SEO-ТЕКСТ */}
+      {currentCategory.seoText && (
+        <div
+          className="
+            seo-content
+            mt-4
+            text-sm
+            leading-7
+            text-slate-600
+
+            [&_h2]:mb-4
+            [&_h2]:text-xl
+            [&_h2]:font-bold
+            [&_h2]:text-slate-800
+
+            [&_h3]:mb-3
+            [&_h3]:mt-6
+            [&_h3]:text-lg
+            [&_h3]:font-semibold
+            [&_h3]:text-slate-800
+
+            [&_p]:mb-4
+            [&_strong]:font-semibold
+            [&_strong]:text-slate-700
+
+            [&_ul]:mb-4
+            [&_ul]:list-disc
+            [&_ul]:pl-6
+
+            [&_ol]:mb-4
+            [&_ol]:list-decimal
+            [&_ol]:pl-6
+
+            [&_li]:mb-1
+            [&_a]:text-green-600
+            [&_a]:underline
+          "
+          dangerouslySetInnerHTML={{
+            __html: currentCategory.seoText,
+          }}
+        />
+      )}
+
+    </div>
+
+
+    {/* FAQ */}
+
+    {currentCategory.faq?.length > 0 && (
+
+      <div className="mt-8">
+
+        <h2
+          className="
+            text-xl
+            font-bold
+            text-slate-800
+          "
+        >
+          Частые вопросы
+        </h2>
+
+
+        <div
+          className="
+            mt-4
+            grid
+            grid-cols-1
+            gap-3
+            md:grid-cols-2
+          "
+        >
+
+          {currentCategory.faq.map(
+            (item) => (
+
+              <details
+                key={item.question}
                 className="
-                  text-xl
-                  font-bold
-                  text-slate-800
-                  md:text-2xl
+                  group
+                  overflow-hidden
+                  rounded-2xl
+                  border
+                  border-slate-100
+                  bg-white
                 "
               >
-                {currentCategory.shortTitle}
-              </h2>
 
-              <p
-                className="
-                  mt-4
-                  text-sm
-                  leading-7
-                  text-slate-600
-                "
-              >
-                {currentCategory.seoText}
-              </p>
-
-            </div>
-
-
-            {/* FAQ */}
-
-            {currentCategory.faq?.length > 0 && (
-
-              <div className="mt-8">
-
-                <h2
+                <summary
                   className="
-                    text-xl
-                    font-bold
+                    flex
+                    cursor-pointer
+                    list-none
+                    items-center
+                    justify-between
+                    gap-4
+                    p-5
+                    text-sm
+                    font-semibold
                     text-slate-800
                   "
                 >
-                  Частые вопросы
-                </h2>
+
+                  <span>
+                    {item.question}
+                  </span>
+
+                  <ChevronDown
+                    size={18}
+                    className="
+                      shrink-0
+                      text-slate-400
+                      transition
+                      group-open:rotate-180
+                    "
+                  />
+
+                </summary>
 
 
                 <div
                   className="
-                    mt-4
-                    grid
-                    grid-cols-1
-                    gap-3
-                    md:grid-cols-2
+                    px-5
+                    pb-5
+                    text-sm
+                    leading-6
+                    text-slate-500
                   "
                 >
-
-                  {currentCategory.faq.map(
-                    (item) => (
-
-                      <details
-                        key={item.question}
-                        className="
-                          group
-                          overflow-hidden
-                          rounded-2xl
-                          border
-                          border-slate-100
-                          bg-white
-                        "
-                      >
-
-                        <summary
-                          className="
-                            flex
-                            cursor-pointer
-                            list-none
-                            items-center
-                            justify-between
-                            gap-4
-                            p-5
-                            text-sm
-                            font-semibold
-                            text-slate-800
-                          "
-                        >
-
-                          <span>
-                            {item.question}
-                          </span>
-
-                          <ChevronDown
-                            size={18}
-                            className="
-                              shrink-0
-                              text-slate-400
-                              transition
-                              group-open:rotate-180
-                            "
-                          />
-
-                        </summary>
-
-
-                        <div
-                          className="
-                            px-5
-                            pb-5
-                            text-sm
-                            leading-6
-                            text-slate-500
-                          "
-                        >
-                          {item.answer}
-                        </div>
-
-                      </details>
-
-                    )
-                  )}
-
+                  {item.answer}
                 </div>
 
-              </div>
+              </details>
 
-            )}
+            )
+          )}
 
-          </section>
+        </div>
 
-        )}
+      </div>
+
+    )}
+
+  </section>
+
+)}
+
 
         
         

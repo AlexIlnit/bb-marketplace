@@ -51,7 +51,9 @@ export default function MobileMenu({ open, onClose, user }) {
             onClick={onClose}
             className="flex items-center gap-2"
           >
-            <Heart size={18} />
+            <Heart 
+            size={18}
+            aria-hidden="true" />
             Избранное
           </Link>
           {/* messages */}

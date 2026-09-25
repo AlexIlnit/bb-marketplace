@@ -8,7 +8,8 @@ import AdminRoute from "./AdminRoute";
 // 🔥 КРИТИЧЕСКИЙ ФИКС ДЛЯ СКОРОСТИ LCP:
 // Главные страницы импортируем СИНХРОННО. Браузер отобразит их контент и картинки мгновенно!
 import Home from "../pages/Home/Home";
-import Listing from "../pages/Listing/Listing";
+// import Listing from "../pages/Listing/Listing";
+const Listing = lazy(() =>  import("../pages/Listing/Listing"));
 
 // 💤 ЛЕНИВЫЕ СТРАНИЦЫ (оставляем lazy, они не влияют на первую загрузку сайта):
 const Login = lazy(() => import("../pages/Login/Login"));
@@ -17,9 +18,7 @@ const CreateListing = lazy(() => import("../pages/CreateListing/CreateListing"))
 const Profile = lazy(() => import("../pages/Profile/Profile"));
 const Favorites = lazy(() => import("../pages/Favorites/Favorites"));
 const UserProfile = lazy(() => import("../pages/UserProfile/UserProfile"));
-const ChatList = lazy(() => import("../pages/Chat/ChatList"));
-const ChatRoom = lazy(() => import("../pages/Chat/ChatRoom"));
-const ChatPage = lazy(() => import("../pages/Chat/ChatPage"));
+
 const MessagesPage = lazy(() => import("../pages/messages/MessagesPage"));
 
 const PersonalData = lazy(() => import("../pages/PersonalData"));
@@ -39,12 +38,19 @@ const AdminDashboard = lazy(() => import("../pages/admin/AdminDashboard"));
 const AdminListings = lazy(() => import("../pages/admin/AdminListings"));
 const AdminUsers = lazy(() => import("../pages/admin/AdminUsers"));
 
-
+const PageLoader = () => (
+  <div className="min-h-[60vh] flex items-center justify-center">
+    <div
+      className="w-8 h-8 rounded-full border-2 border-gray-200 border-t-blue-600 animate-spin"
+      aria-label="Загрузка"
+    />
+  </div>
+);
 
 export default function AppRouter() {
   return (
     // Заменим скучный Loading... на аккуратный визуальный индикатор (опционально)
-    <Suspense fallback={<div className="p-6 text-gray-500 animate-pulse">Загрузка...</div>}>
+    <Suspense fallback={<PageLoader />}>
       <Routes>
         {/* Прямой рендеринг без ожидания ленивых чанков */}
         <Route path="/" element={<Home />} />
@@ -97,9 +103,7 @@ export default function AppRouter() {
           }
         />
 
-        {/* <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} /> */}
-        {/* <Route path="/chat/:id" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} /> */}
-        <Route path="/messages" element={ <ProtectedRoute><MessagesPage /></ProtectedRoute> }/>
+        
         <Route path="/privacy"  element={<Privacy />}/>
         <Route path="/terms"  element={<Terms />} />
         <Route path="/personal-data" element={<PersonalData />}/>

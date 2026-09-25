@@ -3,11 +3,17 @@ import { useFavoriteStore } from "../../store/favoriteStore";
 import { useNavigate } from "react-router-dom";
 import { memo, useState } from "react";
 import NoImage from "../ui/NoImage";
+import { useAuthStore } from "../../store/authStore";
+import AuthRequiredModal from "../ui/AuthRequiredModal";
 
 function ListingCard({ listing, priority }) {
   if (!listing) return null;
 
   const navigate = useNavigate();
+
+  const user = useAuthStore((state) => state.user);
+
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const [currentImage, setCurrentImage] = useState(0);
 
@@ -56,6 +62,13 @@ function ListingCard({ listing, priority }) {
   listing.topUntil &&
   new Date(listing.topUntil) > new Date();
 
+  const currentImageUrl = images[currentImage];
+
+const optimizedImage = currentImageUrl?.replace(
+  "/upload/",
+  "/upload/f_auto,q_auto:eco,w_350/"
+);
+
   return (
     <div
       onClick={handleClick}
@@ -92,32 +105,39 @@ function ListingCard({ listing, priority }) {
 )}
       {/* Избранное */}
       <button
-        aria-label={
-          isFavorite
-            ? "Убрать из избранного"
-            : "Добавить в избранное"
-        }
-        onClick={(e) => {
-          e.stopPropagation();
-          toggleFavorite(listing._id);
-        }}
-        className="
-          absolute
-          top-3
-          right-3
-          bg-white
-          p-2
-          rounded-full
-          shadow
-          z-20
-        "
-      >
-        <Heart
-          size={18}
-          fill={isFavorite ? "red" : "none"}
-          color={isFavorite ? "red" : "black"}
-        />
-      </button>
+  type="button"
+  aria-label={
+    isFavorite
+      ? "Убрать из избранного"
+      : "Добавить в избранное"
+  }
+  onClick={(e) => {
+    e.stopPropagation();
+
+    if (!user) {
+  setShowAuthModal(true);
+  return;
+}
+
+    toggleFavorite(listing._id);
+  }}
+  className="
+    absolute
+    top-3
+    right-3
+    bg-white
+    p-2
+    rounded-full
+    shadow
+    z-20
+  "
+>
+  <Heart
+    size={18}
+    fill={isFavorite ? "red" : "none"}
+    color={isFavorite ? "red" : "black"}
+  />
+</button>
 
 
       {/* Фото */}
@@ -136,47 +156,39 @@ function ListingCard({ listing, priority }) {
       >
 
         {images.length > 0 ? (
-          <img
-            src={imageUrl}
-            srcSet={`
-              ${images[currentImage].replace(
-                "/upload/",
-                "/upload/f_auto,q_auto:eco,w_180/"
-              )} 180w,
-
-              ${images[currentImage].replace(
-                "/upload/",
-                "/upload/f_auto,q_auto:eco,w_250/"
-              )} 250w,
-
-              ${images[currentImage].replace(
-                "/upload/",
-                "/upload/f_auto,q_auto:eco,w_350/"
-              )} 350w
-            `}
-            sizes="
-              (max-width:640px) 128px,
-              (max-width:768px) 50vw,
-              (max-width:1280px) 33vw,
-              25vw
-            "
-            alt={listing.title}
-            loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : undefined}
-            decoding="async"
-            className="
-              absolute
-              inset-0
-              w-full
-              h-full
-              object-cover
-              transition-opacity
-              duration-200
-            "
-          />
-        ) : (
-          <NoImage />
-        )}
+  <img
+    src={optimizedImage}
+    srcSet={`
+      ${images[currentImage].replace(
+        "/upload/",
+        "/upload/f_auto,q_auto:eco,w_180/"
+      )} 180w,
+      ${images[currentImage].replace(
+        "/upload/",
+        "/upload/f_auto,q_auto:eco,w_250/"
+      )} 250w,
+      ${images[currentImage].replace(
+        "/upload/",
+        "/upload/f_auto,q_auto:eco,w_350/"
+      )} 350w
+    `}
+    sizes="
+      (max-width:640px) 128px,
+      (max-width:768px) 50vw,
+      (max-width:1280px) 33vw,
+      25vw
+    "
+    alt={listing.title}
+    width={350}
+    height={233}
+    loading={priority ? "eager" : "lazy"}
+    fetchPriority={priority ? "high" : "auto"}
+    decoding="async"
+    className="absolute inset-0 w-full h-full object-cover transition-opacity duration-200"
+  />
+) : (
+  <NoImage />
+)}
 
 
         {/* Стрелка назад */}
@@ -349,6 +361,19 @@ function ListingCard({ listing, priority }) {
       </div>
 
     </div>
+    {showAuthModal && (
+  <AuthRequiredModal
+    onClose={() => setShowAuthModal(false)}
+    onLogin={() => {
+      setShowAuthModal(false);
+      navigate("/login");
+    }}
+    onRegister={() => {
+      setShowAuthModal(false);
+      navigate("/register");
+    }}
+  />
+)}
     </div>
   );
 }
