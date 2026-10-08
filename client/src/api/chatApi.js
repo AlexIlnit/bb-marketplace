@@ -41,6 +41,13 @@ export const getConversations = () =>
 export const deleteConversation = (id) =>
   API.delete(`/chat/conversation/${id}`);
 
+
+// =========================
+// ПОДДЕРЖКА
+// =========================
+
+export const getOrCreateAdminConversation = () =>
+  API.post("/chat/admin-conversation");
 // =========================
 // Сообщения
 // =========================

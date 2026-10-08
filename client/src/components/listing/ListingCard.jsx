@@ -142,50 +142,55 @@ const optimizedImage = currentImageUrl?.replace(
 
       {/* Фото */}
       <div
-        className="
-          relative
-          w-32
-          h-32
-          shrink-0
-          sm:w-full
-          sm:h-auto
-          sm:aspect-3/2
-          overflow-hidden
-          bg-gray-100
-        "
-      >
+  className="
+    relative
+    w-32
+    aspect-square
+    shrink-0
+    overflow-hidden
+    bg-gray-100
+    sm:w-full
+    sm:aspect-3/2
+  "
+>
 
         {images.length > 0 ? (
   <img
-    src={optimizedImage}
-    srcSet={`
-      ${images[currentImage].replace(
-        "/upload/",
-        "/upload/f_auto,q_auto:eco,w_180/"
-      )} 180w,
-      ${images[currentImage].replace(
-        "/upload/",
-        "/upload/f_auto,q_auto:eco,w_250/"
-      )} 250w,
-      ${images[currentImage].replace(
-        "/upload/",
-        "/upload/f_auto,q_auto:eco,w_350/"
-      )} 350w
-    `}
-    sizes="
-      (max-width:640px) 128px,
-      (max-width:768px) 50vw,
-      (max-width:1280px) 33vw,
-      25vw
-    "
-    alt={listing.title}
-    width={350}
-    height={233}
-    loading={priority ? "eager" : "lazy"}
-    fetchPriority={priority ? "high" : "auto"}
-    decoding="async"
-    className="absolute inset-0 w-full h-full object-cover transition-opacity duration-200"
-  />
+  src={optimizedImage}
+  srcSet={`
+    ${images[currentImage].replace(
+      "/upload/",
+      "/upload/f_auto,q_auto:eco,w_180/"
+    )} 180w,
+    ${images[currentImage].replace(
+      "/upload/",
+      "/upload/f_auto,q_auto:eco,w_250/"
+    )} 250w,
+    ${images[currentImage].replace(
+      "/upload/",
+      "/upload/f_auto,q_auto:eco,w_350/"
+    )} 350w
+  `}
+  sizes="
+    (max-width:640px) 128px,
+    (max-width:768px) 50vw,
+    (max-width:1280px) 33vw,
+    25vw
+  "
+  alt={listing.title}
+  loading={priority ? "eager" : "lazy"}
+  fetchPriority={priority ? "high" : "auto"}
+  decoding="async"
+  className="
+    absolute
+    inset-0
+    block
+    w-full
+    h-full
+    object-cover
+    object-center
+  "
+/>
 ) : (
   <NoImage />
 )}

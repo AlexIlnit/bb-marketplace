@@ -95,16 +95,16 @@ export default function Home() {
       "Машины, запчасти и аксессуары",
 
     nedvizhimost:
-      "Квартиры, дома и участки",
+      "Квартиры, дома и участки, нежилое",
 
     elektronika:
       "Телефоны, техника и гаджеты",
 
     rabota:
-      "Вакансии и предложения",
+      "Вакансии и предложения, подработка",
 
     zhivotnye:
-      "Питомцы и всё для них",
+      "Питомцы и всё для них, питание, уход",
 
     odezhda:
       "Одежда, обувь и аксессуары",
@@ -114,6 +114,8 @@ export default function Home() {
 
     uslugi:
       "Помощь специалистов рядом",
+    "v-dar":
+      "Всё, что вы готовы отдать в дар",
   };
 
   // =====================================================
@@ -377,213 +379,212 @@ duration-500
 
    
 
-    {/* Популярные категории */}
+   {/* Популярные категории */}
 
 <section className="mt-6">
 
   <div className="flex items-end justify-between mb-4 px-1">
-
     <div>
       <span className="text-sm font-semibold text-blue-600">
         ПОПУЛЯРНОЕ
       </span>
 
-      <h2 className="
-        mt-1
-        text-2xl
-        md:text-3xl
-        font-bold
-        text-slate-800
-      ">
+      <h2
+        className="
+          mt-1
+          text-2xl
+          md:text-3xl
+          font-bold
+          text-slate-800
+        "
+      >
         Что ищут сегодня
       </h2>
     </div>
-
-
-
   </div>
 
-
-  <div className="
-    grid
-    grid-cols-2
-    sm:grid-cols-4
-    gap-3
-    lg:gap-4
-  ">
-
+  <div
+    className="
+      grid
+      grid-cols-2
+      sm:grid-cols-4
+      gap-3
+      lg:gap-4
+    "
+  >
     {featuredCategories.map((item) => {
-
       const Icon = item.icon;
 
       return (
         <button
-  key={item.title}
-  onClick={() => navigate(`/category/${item.slug}`)}
-  type="button"
-  className="
-    group
-    overflow-hidden
-    rounded-2xl
-    border
-    border-slate-100
-    bg-white
-    text-left
-    shadow-sm
-    transition-all
-    duration-300
-    hover:-translate-y-1
-    hover:shadow-lg
-  "
->
-  {/* ФОТО */}
+          key={item.title}
+          onClick={() => navigate(`/category/${item.slug}`)}
+          type="button"
+          className="
+            group
+            overflow-hidden
+            rounded-2xl
+            border
+            border-slate-100
+            bg-white
+            text-left
+            shadow-sm
+            transition-all
+            duration-300
+            hover:-translate-y-1
+            hover:shadow-lg
+          "
+        >
+          {/* ФОТО */}
 
- 
-<div className="relative h-36 overflow-hidden bg-slate-100">
+          <div
+            className="
+              relative
+              h-36
+              w-full
+              overflow-hidden
+              bg-slate-100
+            "
+          >
+            {item.image ? (
+              <img
+                src={item.image}
+                alt={item.title}
+                loading="lazy"
+                decoding="async"
+                className="
+                  absolute
+                  inset-0
+                  block
+                  h-full
+                  w-full
+                  max-w-none
+                  object-cover
+                  object-center
+                  transition-transform
+                  duration-500
+                  group-hover:scale-110
+                "
+              />
+            ) : (
+              <div
+                className="
+                  absolute
+                  inset-0
+                  flex
+                  items-center
+                  justify-center
+                  bg-linear-to-br
+                  from-slate-200
+                  to-slate-300
+                "
+              >
+                <Icon
+                  size={54}
+                  className="text-slate-500"
+                />
+              </div>
+            )}
 
-  {item.image ? (
-    <img
-      src={item.image}
-      alt={item.title}
-      className="
-        h-full
-        w-full
-        object-cover
-        transition-transform
-        duration-500
-        group-hover:scale-110
-      "
-      loading="lazy"
-    />
-  ) : (
-    <div
-      className="
-        absolute
-        inset-0
-        flex
-        items-center
-        justify-center
-        bg-linear-to-br
-        from-slate-200
-        to-slate-300
-      "
-    >
-      {(() => {
-        const Icon = item.icon;
+            {/* Затемнение фотографии */}
 
-        return (
-          <Icon
-            size={54}
-            className="text-slate-500"
-          />
-        );
-      })()}
-    </div>
-  )}
+            <div
+              className="
+                absolute
+                inset-0
+                bg-linear-to-t
+                from-black/45
+                via-black/5
+                to-transparent
+                pointer-events-none
+              "
+            />
 
-  <div
-    className="
-      absolute
-      inset-0
-      bg-linear-to-t
-      from-black/45
-      via-black/5
-      to-transparent
-    "
-  />
+            {/* Иконка категории */}
 
-  <div
-    className={`
-      absolute
-      bottom-3
-      left-3
-      flex
-      h-10
-      w-10
-      items-center
-      justify-center
-      rounded-xl
-      ${item.color}
-      shadow-lg
-      ring-2
-      ring-white/80
-      transition-transform
-      duration-300
-      group-hover:scale-110
-    `}
-  >
-    {(() => {
-      const Icon = item.icon;
+            <div
+              className={`
+                absolute
+                bottom-3
+                left-3
+                flex
+                h-10
+                w-10
+                items-center
+                justify-center
+                rounded-xl
+                ${item.color}
+                shadow-lg
+                ring-2
+                ring-white/80
+                transition-transform
+                duration-300
+                group-hover:scale-110
+              `}
+            >
+              <Icon size={20} />
+            </div>
 
-      return <Icon size={20} />;
-    })()}
-  </div>
+            {/* Стрелка */}
 
-  <div
-    className="
-      absolute
-      right-3
-      top-3
-      flex
-      h-9
-      w-9
-      items-center
-      justify-center
-      rounded-xl
-      bg-white/15
-      text-white
-      backdrop-blur-md
-      transition-all
-      duration-300
-      group-hover:bg-white/25
-    "
-  >
-    <ArrowRight
-      size={17}
-      className="
-        transition-transform
-        duration-300
-        group-hover:translate-x-1
-      "
-    />
-  </div>
+            <div
+              className="
+                absolute
+                right-3
+                top-3
+                flex
+                h-9
+                w-9
+                items-center
+                justify-center
+                rounded-xl
+                bg-white/15
+                text-white
+                backdrop-blur-md
+                transition-all
+                duration-300
+                group-hover:bg-white/25
+              "
+            >
+              <ArrowRight
+                size={17}
+                className="
+                  transition-transform
+                  duration-300
+                  group-hover:translate-x-1
+                "
+              />
+            </div>
+          </div>
 
-</div>
+          {/* ТЕКСТ */}
 
+          <div className="p-4">
+            <h3
+              className="
+                font-bold
+                text-slate-800
+                transition-colors
+                group-hover:text-blue-600
+              "
+            >
+              {item.title}
+            </h3>
 
-
-
-  {/* ТЕКСТ */}
-
-  <div className="p-4">
-
-    <h3
-      className="
-        font-bold
-        text-slate-800
-        transition-colors
-        group-hover:text-blue-600
-      "
-    >
-      {item.title}
-    </h3>
-
-    <p
-      className="
-        mt-1
-        text-xs
-        leading-5
-        text-slate-500
-      "
-    >
-      {item.description}
-    </p>
-
-  </div>
-</button>
+            <p
+              className="
+                mt-1
+                text-xs
+                leading-5
+                text-slate-500
+              "
+            >
+              {item.description}
+            </p>
+          </div>
+        </button>
       );
     })}
-
   </div>
 
 </section>

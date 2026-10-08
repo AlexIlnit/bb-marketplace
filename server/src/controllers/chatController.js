@@ -180,6 +180,7 @@ export const sendMessage = async (req, res) => {
       conversationId,
       {
         lastMessage: text.trim(),
+        lastSender: req.user._id,
         updatedAt: new Date(),
       }
     );
@@ -229,6 +230,26 @@ export const sendMessage = async (req, res) => {
 export const getMessages = async (req, res) => {
   try {
     const conversationId = req.params.id;
+    const conversation = await Conversation.findById(
+  conversationId
+);
+
+if (!conversation) {
+  return res.status(404).json({
+    message: "Диалог не найден",
+  });
+}
+
+const isMember = conversation.members.some(
+  (memberId) =>
+    String(memberId) === String(req.user._id)
+);
+
+if (!isMember) {
+  return res.status(403).json({
+    message: "Нет доступа к этому диалогу",
+  });
+}
 
     // 1. обновляем прочитанные сообщения
     const result = await Message.updateMany(
@@ -242,22 +263,24 @@ export const getMessages = async (req, res) => {
 
     // 2. если есть изменения → уведомляем отправителя
     if (result.modifiedCount > 0) {
-      const conversation = await Conversation.findById(conversationId);
+      // const conversation = await Conversation.findById(conversationId);
 
       const senderId = conversation.members
         .map(String)
         .find((id) => id !== String(req.user._id));
 
       const onlineUsers = req.app.get("onlineUsers");
-      const io = req.app.get("io");
+const io = req.app.get("io");
 
-      const senderSocket = onlineUsers.get(senderId);
+if (onlineUsers && io && senderId) {
+  const senderSocket = onlineUsers.get(senderId);
 
-      if (senderSocket) {
-        io.to(senderSocket).emit("messagesRead", {
-          conversationId,
-        });
-      }
+  if (senderSocket) {
+    io.to(senderSocket).emit("messagesRead", {
+      conversationId,
+    });
+  }
+}
     }
 
     // 3. возвращаем сообщения
@@ -443,52 +466,43 @@ export const getOrCreateAdminConversation = async (req, res) => {
   }
 };
 
-export const deleteConversation = async(req,res)=>{
- try{
+export const deleteConversation = async (req, res) => {
+  try {
+    const conversation = await Conversation.findById(
+      req.params.id
+    );
 
- const conversation =
- await Conversation.findById(
-  req.params.id
- );
+    if (!conversation) {
+      return res.status(404).json({
+        message: "Диалог не найден",
+      });
+    }
 
+    const isMember = conversation.members.some(
+      (memberId) =>
+        String(memberId) === String(req.user._id)
+    );
 
- if(!conversation){
-  return res.status(404).json({
-   message:"Диалог не найден"
-  });
- }
+    if (!isMember) {
+      return res.status(403).json({
+        message: "Нет доступа",
+      });
+    }
 
+    await Message.deleteMany({
+      conversationId: req.params.id,
+    });
 
- if(
- !conversation.members.includes(
-  req.user._id
- )
- ){
- return res.status(403).json({
-  message:"Нет доступа"
- });
- }
+    await conversation.deleteOne();
 
+    res.json({
+      message: "Диалог удален",
+    });
+  } catch (err) {
+    console.error("DELETE CONVERSATION ERROR:", err);
 
- await Message.deleteMany({
-  conversationId:req.params.id
- });
-
-
- await conversation.deleteOne();
-
-
- res.json({
-  message:"Диалог удален"
- });
-
-
- }catch(err){
-
- res.status(500).json({
-  message:err.message
- });
-
- }
-
+    res.status(500).json({
+      message: err.message,
+    });
+  }
 };

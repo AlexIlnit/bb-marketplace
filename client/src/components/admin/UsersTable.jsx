@@ -219,6 +219,16 @@ const handleToggleAdmin = async (id) => {
     {u.listingsCount || 0}
   </span>
 </div>
+<div>
+  <strong>Рейтинг:</strong>{" "}
+  <span className="font-semibold text-yellow-500">
+    ⭐ {Number(u.rating?.average || 0).toFixed(1)}
+  </span>
+
+  <span className="text-xs text-gray-500 ml-1">
+    ({u.rating?.count || 0})
+  </span>
+</div>
 
             </div>
 <div className="mt-4 space-y-2">
@@ -365,6 +375,18 @@ const handleToggleAdmin = async (id) => {
   <strong>Объявления:</strong>{" "}
   <span className="font-semibold text-green-600">
     {selectedUser.listingsCount || 0}
+  </span>
+</p>
+<p>
+  <strong>Рейтинг:</strong>{" "}
+  <span className="font-semibold text-yellow-500">
+    ⭐ {Number(
+      selectedUser.rating?.average || 0
+    ).toFixed(1)}
+  </span>
+
+  <span className="text-sm text-gray-500 ml-1">
+    ({selectedUser.rating?.count || 0} отзывов)
   </span>
 </p>
 

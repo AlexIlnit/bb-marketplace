@@ -1,4 +1,11 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bbmarket.by/sitemap.xml
+Disallow: /login
+Disallow: /register
+Disallow: /profile
+Disallow: /favorites
+Disallow: /create-listing
+Disallow: /admin
+
+Sitemap: https://alexbox.pro/sitemap.xml

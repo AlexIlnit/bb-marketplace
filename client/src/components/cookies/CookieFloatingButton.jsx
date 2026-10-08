@@ -10,7 +10,7 @@ export default function CookieFloatingButton() {
       onClick={openModal}
       className="
         fixed
-        bottom-5
+        bottom-3
         left-5
         z-9999
 
