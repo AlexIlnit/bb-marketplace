@@ -48,6 +48,13 @@ const ConversationSchema = new mongoose.Schema(
     },
 
     // Оценка обслуживания
+
+    supportAgent: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    default: null,
+    },
+    
     supportRating: {
       type: Number,
       min: 1,

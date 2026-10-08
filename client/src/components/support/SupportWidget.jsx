@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
+
 import {
   MessageCircle,
   X,
   Send,
   Check,
   Headphones,
-  ChevronLeft,
-  Star,
 } from "lucide-react";
 
 import {
@@ -16,18 +19,12 @@ import {
   sendMessage,
   closeSupportConversation,
   rateSupportConversation,
+  markConversationAsRead,
 } from "../../api/chatApi";
 
 import { useAuthStore } from "../../store/authStore";
 
-// ВАЖНО:
-// здесь должен использоваться твой существующий socket,
-// а не создаваться новый Socket.io connection.
-//
-// Если у тебя socket экспортируется иначе,
-// просто поменяй этот import.
 import { socket } from "../../socket";
-
 
 const ratingOptions = [
   {
@@ -57,12 +54,23 @@ const ratingOptions = [
   },
 ];
 
+export default function SupportWidget() {
+  // =====================================================
+  // AUTH
+  // =====================================================
 
-export default function SupportChatWidget() {
   const { user } = useAuthStore();
 
+  const isSupportStaff =
+    user?.role === "admin" ||
+    user?.isSupport === true;
+
+  // =====================================================
+  // STATE
+  // =====================================================
+
   const [unreadSupportCount, setUnreadSupportCount] =
-  useState(0);
+    useState(0);
 
   const [open, setOpen] = useState(false);
 
@@ -91,228 +99,458 @@ export default function SupportChatWidget() {
   const [ratingSent, setRatingSent] =
     useState(false);
 
+  const [ratingComment, setRatingComment] =
+    useState("");
 
-  // ----------------------------------------
+  // =====================================================
+  // Загрузка количества непрочитанных сообщений поддержки
+  // =====================================================
+
+  const loadSupportUnreadCount = useCallback(
+    async () => {
+      try {
+        if (!user?._id || isSupportStaff) {
+          setUnreadSupportCount(0);
+          return;
+        }
+
+        const response =
+          await getConversations();
+
+        const conversations =
+          response.data || [];
+
+        const supportUnread =
+          conversations
+            .filter(
+              (item) =>
+                item.isSupportChat === true
+            )
+            .reduce(
+              (total, item) =>
+                total +
+                Number(
+                  item.unreadCount || 0
+                ),
+              0
+            );
+
+        setUnreadSupportCount(
+          supportUnread
+        );
+      } catch (error) {
+        console.error(
+          "Ошибка загрузки непрочитанных сообщений поддержки:",
+          error
+        );
+      }
+    },
+    [user?._id, isSupportStaff]
+  );
+
+  // =====================================================
   // Загрузка support-чата
-  // ----------------------------------------
+  // =====================================================
 
-  const loadConversation = async () => {
-    try {
-      setLoading(true);
+  const loadConversation =
+    useCallback(async () => {
+      try {
+        setLoading(true);
 
-      const response =
-        await getOrCreateAdminConversation();
+        const response =
+          await getOrCreateAdminConversation();
 
-      const conv = response.data;
+        const conv = response.data;
 
-      setConversation(conv);
+        setConversation(conv);
 
-      setSelectedRating(
-        conv.supportRating || null
-      );
+        setSelectedRating(
+          conv.supportRating || null
+        );
 
-      setRatingSent(
-        Boolean(conv.supportRating)
-      );
+        setRatingComment(
+          conv.supportRatingComment || ""
+        );
 
-      if (conv.status === "closed") {
-        setMessages([]);
-      } else {
+        setRatingSent(
+          Boolean(conv.supportRating)
+        );
+
+        // -------------------------------------------------
+        // Если разговор закрыт
+        // -------------------------------------------------
+
+        if (conv.status === "closed") {
+          setMessages([]);
+
+          await loadSupportUnreadCount();
+
+          return;
+        }
+
+        // -------------------------------------------------
+        // Загружаем сообщения
+        // -------------------------------------------------
+
         const messagesResponse =
           await getMessages(conv._id);
 
-        setMessages(messagesResponse.data || []);
-      }
-    } catch (error) {
-      console.error(
-        "Ошибка загрузки поддержки:",
-        error
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-const loadSupportUnreadCount = async () => {
-  try {
-    if (!user) return;
-
-    const response = await getConversations();
-
-    const conversations = response.data || [];
-
-    const supportUnread = conversations
-      .filter((conversation) => conversation.isSupportChat)
-      .reduce(
-        (total, conversation) =>
-          total + Number(conversation.unreadCount || 0),
-        0
-      );
-
-    setUnreadSupportCount(supportUnread);
-  } catch (error) {
-    console.error(
-      "Ошибка загрузки непрочитанных сообщений поддержки:",
-      error
-    );
-  }
-};
-
-useEffect(() => {
-  if (!user) {
-    setUnreadSupportCount(0);
-    return;
-  }
-
-  loadSupportUnreadCount();
-}, [user]);
-
-  // ----------------------------------------
-  // Открытие
-  // ----------------------------------------
-
- useEffect(() => {
-  if (!open || !user) return;
-
-  setUnreadSupportCount(0);
-
-  loadConversation();
-}, [open, user]);
-
-
-  // ----------------------------------------
-  // Socket
-  // ----------------------------------------
-
-useEffect(() => {
-  if (!socket || !user) return;
-
-  const handleNewMessage = (message) => {
-    const conversationId = String(
-      message.conversationId
-    );
-
-    const currentConversationId =
-      conversation?._id
-        ? String(conversation._id)
-        : null;
-
-    const senderId = String(
-      message.senderId?._id ||
-      message.senderId
-    );
-
-    const isOwnMessage =
-      senderId === String(user._id);
-
-    // Если это не чат поддержки,
-    // ничего не делаем
-    if (
-      currentConversationId &&
-      conversationId !== currentConversationId
-    ) {
-      return;
-    }
-
-    // Сообщение поддержки,
-    // когда виджет закрыт
-    if (!isOwnMessage && !open) {
-      setUnreadSupportCount((count) => count + 1);
-    }
-
-    // Если чат открыт — добавляем сообщение
-    if (
-      currentConversationId &&
-      conversationId === currentConversationId
-    ) {
-      setMessages((prev) => {
-        const exists = prev.some(
-          (item) =>
-            String(item._id) ===
-            String(message._id)
+        setMessages(
+          messagesResponse.data || []
         );
 
-        if (exists) return prev;
+        // -------------------------------------------------
+        // Помечаем сообщения поддержки прочитанными
+        // -------------------------------------------------
 
-        return [...prev, message];
-      });
-    }
-  };
+        try {
+          await markConversationAsRead(
+            conv._id
+          );
+        } catch (readError) {
+          console.error(
+            "Ошибка отметки support-чата как прочитанного:",
+            readError
+          );
+        }
 
-  const handleConversationClosed = ({
-    conversationId,
-  }) => {
-    if (!conversation?._id) return;
+        // -------------------------------------------------
+        // Badge должен исчезнуть сразу
+        // -------------------------------------------------
 
+        setUnreadSupportCount(0);
+      } catch (error) {
+        console.error(
+          "Ошибка загрузки поддержки:",
+          error
+        );
+      } finally {
+        setLoading(false);
+      }
+    }, [
+      loadSupportUnreadCount,
+    ]);
+
+  // =====================================================
+  // Первичная загрузка unread
+  // =====================================================
+
+  useEffect(() => {
     if (
-      String(conversationId) !==
-      String(conversation._id)
+      !user?._id ||
+      isSupportStaff
+    ) {
+      setUnreadSupportCount(0);
+      return;
+    }
+
+    loadSupportUnreadCount();
+  }, [
+    user?._id,
+    isSupportStaff,
+    loadSupportUnreadCount,
+  ]);
+
+  // =====================================================
+  // Открытие виджета
+  // =====================================================
+
+  useEffect(() => {
+    if (
+      !open ||
+      !user?._id ||
+      isSupportStaff
     ) {
       return;
     }
 
-    setConversation((prev) => ({
-      ...prev,
-      status: "closed",
-      closedAt: new Date(),
-    }));
+    loadConversation();
+  }, [
+    open,
+    user?._id,
+    isSupportStaff,
+    loadConversation,
+  ]);
 
-    setMessages([]);
-  };
+  // =====================================================
+  // SOCKET
+  // =====================================================
 
-  socket.on(
-    "newMessage",
-    handleNewMessage
-  );
+  useEffect(() => {
+    if (
+      !socket ||
+      !user?._id ||
+      isSupportStaff
+    ) {
+      return;
+    }
 
-  socket.on(
-    "supportConversationClosed",
-    handleConversationClosed
-  );
+    const handleNewMessage = async (
+      message
+    ) => {
+      if (!message) return;
 
-  return () => {
-    socket.off(
+      const conversationId =
+        message.conversationId
+          ? String(message.conversationId)
+          : null;
+
+      if (!conversationId) {
+        return;
+      }
+
+      const senderId = String(
+        message.senderId?._id ||
+          message.senderId ||
+          ""
+      );
+
+      const currentUserId = String(
+        user._id
+      );
+
+      const isOwnMessage =
+        senderId === currentUserId;
+
+      const currentConversationId =
+        conversation?._id
+          ? String(conversation._id)
+          : null;
+
+      // =================================================
+      // 1. Открытый текущий support-чат
+      // =================================================
+
+      if (
+        open &&
+        currentConversationId &&
+        conversationId ===
+          currentConversationId
+      ) {
+        // Не добавляем собственное сообщение второй раз
+        if (!isOwnMessage) {
+          setMessages((prev) => {
+            const exists = prev.some(
+              (item) =>
+                String(item._id) ===
+                String(message._id)
+            );
+
+            if (exists) {
+              return prev;
+            }
+
+            return [
+              ...prev,
+              message,
+            ];
+          });
+        }
+
+        // ------------------------------------------------
+        // Сообщение сразу считается прочитанным
+        // ------------------------------------------------
+
+        try {
+          await markConversationAsRead(
+            conversationId
+          );
+        } catch (error) {
+          console.error(
+            "Ошибка отметки сообщения поддержки:",
+            error
+          );
+        }
+
+        setUnreadSupportCount(0);
+
+        return;
+      }
+
+      // =================================================
+      // 2. Собственное сообщение
+      // =================================================
+
+      if (isOwnMessage) {
+        return;
+      }
+
+      // =================================================
+      // 3. Получаем актуальный список разговоров
+      // =================================================
+
+      try {
+        const response =
+          await getConversations();
+
+        const conversations =
+          response.data || [];
+
+        // ------------------------------------------------
+        // Ищем именно этот разговор
+        // ------------------------------------------------
+
+        const target =
+          conversations.find(
+            (item) =>
+              String(item._id) ===
+              conversationId
+          );
+
+        // Обычные чаты SupportWidget игнорирует
+        if (
+          !target?.isSupportChat
+        ) {
+          return;
+        }
+
+        // ------------------------------------------------
+        // Считаем только support unread
+        // ------------------------------------------------
+
+        const supportUnread =
+          conversations
+            .filter(
+              (item) =>
+                item.isSupportChat ===
+                true
+            )
+            .reduce(
+              (total, item) =>
+                total +
+                Number(
+                  item.unreadCount || 0
+                ),
+              0
+            );
+
+        setUnreadSupportCount(
+          supportUnread
+        );
+      } catch (error) {
+        console.error(
+          "Ошибка обновления badge поддержки:",
+          error
+        );
+      }
+    };
+
+    // =====================================================
+    // Закрытие support-чата оператором
+    // =====================================================
+
+    const handleConversationClosed = ({
+      conversationId,
+    }) => {
+      if (!conversationId) {
+        return;
+      }
+
+      if (
+        !conversation?._id ||
+        String(conversationId) !==
+          String(conversation._id)
+      ) {
+        return;
+      }
+
+      setConversation((prev) => {
+        if (!prev) return prev;
+
+        return {
+          ...prev,
+          status: "closed",
+          closedAt: new Date(),
+        };
+      });
+
+      setMessages([]);
+
+      setShowCloseConfirm(false);
+
+      loadSupportUnreadCount();
+    };
+
+    socket.on(
       "newMessage",
       handleNewMessage
     );
 
-    socket.off(
+    socket.on(
       "supportConversationClosed",
       handleConversationClosed
     );
-  };
-}, [conversation?._id, open, user]);
 
-  // ----------------------------------------
+    return () => {
+      socket.off(
+        "newMessage",
+        handleNewMessage
+      );
+
+      socket.off(
+        "supportConversationClosed",
+        handleConversationClosed
+      );
+    };
+  }, [
+    user?._id,
+    isSupportStaff,
+    open,
+    conversation?._id,
+    loadSupportUnreadCount,
+  ]);
+
+  // =====================================================
   // Отправка сообщения
-  // ----------------------------------------
+  // =====================================================
 
   const handleSend = async (e) => {
     e?.preventDefault();
 
     const value = text.trim();
 
-    if (!value || sending) return;
+    if (!value || sending) {
+      return;
+    }
 
-    if (!conversation) return;
+    if (!conversation) {
+      return;
+    }
 
-    if (conversation.status === "closed") {
+    if (
+      conversation.status === "closed"
+    ) {
       return;
     }
 
     try {
       setSending(true);
 
-      const response = await sendMessage({
-        conversationId:
-          conversation._id,
-        text: value,
-      });
+      const response =
+        await sendMessage({
+          conversationId:
+            conversation._id,
+          text: value,
+        });
 
-      setMessages((prev) => [
-        ...prev,
-        response.data,
-      ]);
+      setMessages((prev) => {
+        const exists = prev.some(
+          (item) =>
+            String(item._id) ===
+            String(
+              response.data._id
+            )
+        );
+
+        if (exists) {
+          return prev;
+        }
+
+        return [
+          ...prev,
+          response.data,
+        ];
+      });
 
       setText("");
     } catch (error) {
@@ -325,45 +563,70 @@ useEffect(() => {
     }
   };
 
-
-  // ----------------------------------------
+  // =====================================================
   // Завершение разговора
-  // ----------------------------------------
+  // =====================================================
 
-  const handleCloseConversation = async () => {
-    if (!conversation || closing) return;
+  const handleCloseConversation =
+    async () => {
+      if (!conversation) {
+        setShowCloseConfirm(false);
+        return;
+      }
 
-    try {
-      setClosing(true);
+      if (
+        conversation.status !==
+        "active"
+      ) {
+        setShowCloseConfirm(false);
+        return;
+      }
 
-      const response =
-        await closeSupportConversation(
-          conversation._id
+      if (messages.length === 0) {
+        setShowCloseConfirm(false);
+        return;
+      }
+
+      if (closing) {
+        return;
+      }
+
+      try {
+        setClosing(true);
+
+        const response =
+          await closeSupportConversation(
+            conversation._id
+          );
+
+        setConversation(
+          response.data
         );
 
-      setConversation(response.data);
+        setMessages([]);
 
-      setMessages([]);
+        setShowCloseConfirm(false);
 
-      setShowCloseConfirm(false);
+        setSelectedRating(null);
 
-      setSelectedRating(null);
+        setRatingComment("");
 
-      setRatingSent(false);
-    } catch (error) {
-      console.error(
-        "Ошибка завершения разговора:",
-        error
-      );
-    } finally {
-      setClosing(false);
-    }
-  };
+        setRatingSent(false);
 
+        setUnreadSupportCount(0);
+      } catch (error) {
+        console.error(
+          "Ошибка завершения разговора:",
+          error
+        );
+      } finally {
+        setClosing(false);
+      }
+    };
 
-  // ----------------------------------------
-  // Оценка
-  // ----------------------------------------
+  // =====================================================
+  // Оценка + отзыв
+  // =====================================================
 
   const handleRating = async () => {
     if (
@@ -377,10 +640,15 @@ useEffect(() => {
     try {
       setRatingSending(true);
 
-      await rateSupportConversation(
-        conversation._id,
-        selectedRating
-      );
+      const comment =
+        ratingComment.trim();
+
+      const response =
+        await rateSupportConversation(
+          conversation._id,
+          selectedRating,
+          comment
+        );
 
       setRatingSent(true);
 
@@ -388,59 +656,84 @@ useEffect(() => {
         ...prev,
         supportRating:
           selectedRating,
+
+        supportRatingComment:
+          comment,
+
+        supportRatedAt:
+          response?.data
+            ?.conversation
+            ?.supportRatedAt ||
+          new Date(),
       }));
     } catch (error) {
       console.error(
         "Ошибка отправки оценки:",
         error
       );
+
+      alert(
+        error?.response?.data
+          ?.message ||
+          "Не удалось отправить отзыв"
+      );
     } finally {
       setRatingSending(false);
     }
   };
 
-
-  // ----------------------------------------
+  // =====================================================
   // Новый разговор
-  // ----------------------------------------
+  // =====================================================
 
-  const handleNewConversation = async () => {
-    try {
-      setLoading(true);
+  const handleNewConversation =
+    async () => {
+      try {
+        setLoading(true);
 
-      setMessages([]);
+        setMessages([]);
 
-      setSelectedRating(null);
+        setText("");
 
-      setRatingSent(false);
+        setSelectedRating(null);
 
-      const response =
-        await getOrCreateAdminConversation();
+        setRatingComment("");
 
-      setConversation(response.data);
-    } catch (error) {
-      console.error(
-        "Ошибка создания нового разговора:",
-        error
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+        setRatingSent(false);
 
+        setShowCloseConfirm(false);
 
-  // ----------------------------------------
-  // Гость
-  // ----------------------------------------
+        const response =
+          await getOrCreateAdminConversation();
 
-  if (!user) {
+        setConversation(
+          response.data
+        );
+
+        setUnreadSupportCount(0);
+      } catch (error) {
+        console.error(
+          "Ошибка создания нового разговора:",
+          error
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+  // =====================================================
+  // ВАЖНО:
+  // Все hooks уже вызваны выше.
+  // Только теперь можно делать return.
+  // =====================================================
+
+  if (!user || isSupportStaff) {
     return null;
   }
 
-
-  // ----------------------------------------
+  // =====================================================
   // UI
-  // ----------------------------------------
+  // =====================================================
 
   return (
     <>
@@ -506,51 +799,53 @@ useEffect(() => {
               className="
                 w-2.5
                 h-2.5
+
                 rounded-full
+
                 bg-green-500
               "
             />
           </span>
+
           {unreadSupportCount > 0 && (
-  <span
-    className="
-      absolute
-      -top-1
-      -right-1
+            <span
+              className="
+                absolute
+                -top-1
+                -right-1
 
-      min-w-5
-      h-5
-      px-1
+                min-w-5
+                h-5
+                px-1
 
-      rounded-full
+                rounded-full
 
-      bg-red-500
-      border-2
-      border-white
+                bg-red-500
+                border-2
+                border-white
 
-      text-white
-      text-[10px]
-      font-bold
+                text-white
+                text-[10px]
+                font-bold
 
-      flex
-      items-center
-      justify-center
+                flex
+                items-center
+                justify-center
 
-      leading-none
+                leading-none
 
-      animate-pulse
+                animate-pulse
 
-      z-20
-    "
-  >
-    {unreadSupportCount > 99
-      ? "99+"
-      : unreadSupportCount}
-  </span>
-)}
+                z-20
+              "
+            >
+              {unreadSupportCount > 99
+                ? "99+"
+                : unreadSupportCount}
+            </span>
+          )}
         </button>
       )}
-
 
       {/* Окно */}
 
@@ -584,7 +879,6 @@ useEffect(() => {
             border-gray-100
           "
         >
-
           {/* HEADER */}
 
           <div
@@ -600,9 +894,7 @@ useEffect(() => {
               justify-between
             "
           >
-
             <div className="flex items-center gap-3">
-
               <div
                 className="
                   w-11
@@ -617,9 +909,7 @@ useEffect(() => {
                   justify-center
                 "
               >
-                <Headphones
-                  size={23}
-                />
+                <Headphones size={23} />
               </div>
 
               <div>
@@ -654,33 +944,65 @@ useEffect(() => {
                   Мы на связи
                 </div>
               </div>
-
             </div>
 
+            <div className="flex items-center gap-1">
+              {conversation?.status ===
+                "active" &&
+                messages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowCloseConfirm(
+                        true
+                      )
+                    }
+                    className="
+                      px-3
+                      h-9
 
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="
-                w-9
-                h-9
+                      rounded-xl
 
-                rounded-full
+                      bg-white/15
+                      hover:bg-white/25
 
-                hover:bg-white/15
+                      text-white
+                      text-xs
+                      font-semibold
 
-                flex
-                items-center
-                justify-center
+                      transition
 
-                transition
-              "
-            >
-              <X size={21} />
-            </button>
+                      whitespace-nowrap
+                    "
+                  >
+                    Завершить
+                  </button>
+                )}
 
+              <button
+                type="button"
+                onClick={() =>
+                  setOpen(false)
+                }
+                className="
+                  w-9
+                  h-9
+
+                  rounded-full
+
+                  hover:bg-white/15
+
+                  flex
+                  items-center
+                  justify-center
+
+                  transition
+                "
+              >
+                <X size={21} />
+              </button>
+            </div>
           </div>
-
 
           {/* CONTENT */}
 
@@ -695,12 +1017,11 @@ useEffect(() => {
               bg-gray-50
             "
           >
-
             {loading ? (
-
               <div
                 className="
                   flex-1
+
                   flex
                   items-center
                   justify-center
@@ -721,14 +1042,8 @@ useEffect(() => {
                   "
                 />
               </div>
-
             ) : conversation?.status ===
               "closed" ? (
-
-              /* --------------------------------
-                 ЗАКРЫТЫЙ РАЗГОВОР
-              -------------------------------- */
-
               <div
                 className="
                   flex-1
@@ -740,11 +1055,11 @@ useEffect(() => {
 
                   px-6
                   text-center
+
+                  overflow-y-auto
                 "
               >
-
                 {ratingSent ? (
-
                   <>
                     <div
                       className="
@@ -764,9 +1079,7 @@ useEffect(() => {
                     >
                       <Check
                         size={38}
-                        className="
-                          text-green-500
-                        "
+                        className="text-green-500"
                         strokeWidth={2.5}
                       />
                     </div>
@@ -789,8 +1102,9 @@ useEffect(() => {
                         leading-6
                       "
                     >
-                      Спасибо за вашу оценку
-                      качества обслуживания.
+                      Спасибо за вашу
+                      оценку качества
+                      обслуживания.
                     </p>
 
                     <div
@@ -807,6 +1121,37 @@ useEffect(() => {
                         )?.emoji
                       }
                     </div>
+
+                    {ratingComment.trim() && (
+                      <div
+                        className="
+                          mt-5
+                          w-full
+                          max-w-65
+
+                          rounded-2xl
+
+                          bg-gray-50
+
+                          px-4
+                          py-3
+
+                          text-sm
+                          text-gray-600
+                          text-left
+                        "
+                      >
+                        <div className="font-semibold text-gray-800 mb-1">
+                          Ваш отзыв:
+                        </div>
+
+                        <div className="leading-5">
+                          «
+                          {ratingComment.trim()}
+                          »
+                        </div>
+                      </div>
+                    )}
 
                     <button
                       type="button"
@@ -835,9 +1180,7 @@ useEffect(() => {
                       Начать новый разговор
                     </button>
                   </>
-
                 ) : (
-
                   <>
                     <div
                       className="
@@ -857,9 +1200,7 @@ useEffect(() => {
                     >
                       <Check
                         size={38}
-                        className="
-                          text-green-500
-                        "
+                        className="text-green-500"
                         strokeWidth={2.5}
                       />
                     </div>
@@ -883,13 +1224,12 @@ useEffect(() => {
                         leading-6
                       "
                     >
-                      Спасибо, что обратились
-                      в нашу поддержку!
+                      Спасибо, что
+                      обратились в нашу
+                      поддержку!
                     </p>
 
-
-                    <div className="mt-7">
-
+                    <div className="mt-7 w-full max-w-80">
                       <div
                         className="
                           text-sm
@@ -899,6 +1239,8 @@ useEffect(() => {
                       >
                         Как вам обслуживание?
                       </div>
+
+                      {/* Оценка */}
 
                       <div
                         className="
@@ -910,7 +1252,6 @@ useEffect(() => {
                           gap-2
                         "
                       >
-
                         {ratingOptions.map(
                           (item) => {
                             const selected =
@@ -919,7 +1260,9 @@ useEffect(() => {
 
                             return (
                               <button
-                                key={item.value}
+                                key={
+                                  item.value
+                                }
                                 type="button"
                                 onClick={() =>
                                   setSelectedRating(
@@ -953,14 +1296,13 @@ useEffect(() => {
                             );
                           }
                         )}
-
                       </div>
-
 
                       <div
                         className="
                           h-6
                           mt-2
+
                           text-center
                           text-xs
                           font-medium
@@ -976,74 +1318,148 @@ useEffect(() => {
                         }
                       </div>
 
+                      {/* ОТЗЫВ */}
+
+                      <div className="mt-4 text-left">
+                        <label
+                          htmlFor="support-rating-comment"
+                          className="
+                            block
+                            text-sm
+                            font-medium
+                            text-gray-700
+                            mb-2
+                          "
+                        >
+                          Отзыв
+                          <span className="font-normal text-gray-400">
+                            {" "}
+                            — по желанию
+                          </span>
+                        </label>
+
+                        <textarea
+                          id="support-rating-comment"
+                          value={ratingComment}
+                          onChange={(e) =>
+                            setRatingComment(
+                              e.target.value.slice(
+                                0,
+                                1000
+                              )
+                            )
+                          }
+                          placeholder="Расскажите, что вам понравилось или что можно улучшить..."
+                          rows={4}
+                          maxLength={1000}
+                          className="
+                            w-full
+
+                            resize-none
+
+                            rounded-xl
+
+                            border
+                            border-gray-200
+
+                            bg-white
+
+                            px-3
+                            py-3
+
+                            text-sm
+                            text-gray-900
+
+                            placeholder:text-gray-400
+
+                            outline-none
+
+                            focus:border-green-500
+                            focus:ring-2
+                            focus:ring-green-100
+                          "
+                        />
+
+                        <div
+                          className="
+                            mt-1
+                            text-right
+                            text-xs
+                            text-gray-400
+                          "
+                        >
+                          {ratingComment.length}/1000
+                        </div>
+                      </div>
+
+                      {/* Отправить */}
+
+                      <button
+                        type="button"
+                        disabled={
+                          !selectedRating ||
+                          ratingSending
+                        }
+                        onClick={handleRating}
+                        className="
+                          mt-4
+
+                          w-full
+
+                          h-12
+
+                          rounded-xl
+
+                          bg-green-500
+                          hover:bg-green-600
+
+                          disabled:bg-gray-300
+                          disabled:cursor-not-allowed
+
+                          text-white
+                          font-semibold
+
+                          transition
+                        "
+                      >
+                        {ratingSending
+                          ? "Отправляем..."
+                          : "Оставить отзыв"}
+                      </button>
+
+                      {/* Пропустить */}
+
+                      <button
+                        type="button"
+                        disabled={ratingSending}
+                        onClick={() =>
+                          setRatingSent(true)
+                        }
+                        className="
+                          mt-3
+
+                          w-full
+
+                          text-sm
+                          text-gray-400
+
+                          hover:text-gray-600
+
+                          transition
+
+                          disabled:opacity-50
+                        "
+                      >
+                        Пропустить оценку
+                      </button>
                     </div>
-
-
-                    <button
-                      type="button"
-                      disabled={
-                        !selectedRating ||
-                        ratingSending
-                      }
-                      onClick={handleRating}
-                      className="
-                        mt-5
-
-                        w-full
-                        max-w-65
-
-                        h-12
-
-                        rounded-xl
-
-                        bg-green-500
-                        hover:bg-green-600
-
-                        disabled:bg-gray-300
-                        disabled:cursor-not-allowed
-
-                        text-white
-                        font-semibold
-
-                        transition
-                      "
-                    >
-                      {ratingSending
-                        ? "Отправляем..."
-                        : "Оценить обслуживание"}
-                    </button>
-
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRatingSent(true)
-                      }
-                      className="
-                        mt-3
-
-                        text-sm
-                        text-gray-400
-                        hover:text-gray-600
-
-                        transition
-                      "
-                    >
-                      Пропустить оценку
-                    </button>
-
                   </>
                 )}
-
               </div>
-
             ) : (
-
-              /* --------------------------------
-                 АКТИВНЫЙ ЧАТ
-              -------------------------------- */
-
               <>
+                {/* СООБЩЕНИЯ */}
+
                 <div
                   className="
                     flex-1
@@ -1055,9 +1471,6 @@ useEffect(() => {
                     space-y-3
                   "
                 >
-
-                  {/* Приветствие */}
-
                   {messages.length === 0 && (
                     <div
                       className="
@@ -1065,7 +1478,6 @@ useEffect(() => {
                         py-6
                       "
                     >
-
                       <div
                         className="
                           mx-auto
@@ -1084,9 +1496,7 @@ useEffect(() => {
                       >
                         <Headphones
                           size={26}
-                          className="
-                            text-green-500
-                          "
+                          className="text-green-500"
                         />
                       </div>
 
@@ -1109,87 +1519,84 @@ useEffect(() => {
                           text-gray-500
                         "
                       >
-                        Чем мы можем вам помочь?
+                        Чем мы можем вам
+                        помочь?
                       </div>
-
                     </div>
                   )}
 
+                  {messages.map(
+                    (message) => {
+                      const own =
+                        String(
+                          message.senderId?._id ||
+                            message.senderId
+                        ) ===
+                        String(user._id);
 
-                  {messages.map((message) => {
-
-                    const own =
-                      String(
-                        message.senderId?._id ||
-                        message.senderId
-                      ) ===
-                      String(user._id);
-
-                    return (
-                      <div
-                        key={message._id}
-                        className={`
-                          flex
-                          ${
-                            own
-                              ? "justify-end"
-                              : "justify-start"
-                          }
-                        `}
-                      >
-
+                      return (
                         <div
+                          key={message._id}
                           className={`
-                            max-w-[78%]
-
-                            px-4
-                            py-2.5
-
-                            rounded-2xl
-
-                            text-sm
-                            leading-5
+                            flex
 
                             ${
                               own
-                                ? "bg-green-500 text-white rounded-br-md"
-                                : "bg-white text-gray-800 shadow-sm rounded-bl-md"
+                                ? "justify-end"
+                                : "justify-start"
                             }
                           `}
                         >
-                          {message.text}
-
                           <div
                             className={`
-                              mt-1
-                              text-[10px]
+                              max-w-[78%]
+
+                              px-4
+                              py-2.5
+
+                              rounded-2xl
+
+                              text-sm
+                              leading-5
 
                               ${
                                 own
-                                  ? "text-green-100"
-                                  : "text-gray-400"
+                                  ? "bg-green-500 text-white rounded-br-md"
+                                  : "bg-white text-gray-800 shadow-sm rounded-bl-md"
                               }
                             `}
                           >
-                            {new Date(
-                              message.createdAt
-                            ).toLocaleTimeString(
-                              "ru-RU",
-                              {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              }
-                            )}
+                            {message.text}
+
+                            <div
+                              className={`
+                                mt-1
+                                text-[10px]
+
+                                ${
+                                  own
+                                    ? "text-green-100"
+                                    : "text-gray-400"
+                                }
+                              `}
+                            >
+                              {new Date(
+                                message.createdAt
+                              ).toLocaleTimeString(
+                                "ru-RU",
+                                {
+                                  hour: "2-digit",
+                                  minute:
+                                    "2-digit",
+                                }
+                              )}
+                            </div>
                           </div>
-
                         </div>
-
-                      </div>
-                    );
-                  })}
-
+                      );
+                    }
+                  )}
                 </div>
-
 
                 {/* INPUT */}
 
@@ -1202,7 +1609,6 @@ useEffect(() => {
                     p-3
                   "
                 >
-
                   <form
                     onSubmit={handleSend}
                     className="
@@ -1211,11 +1617,12 @@ useEffect(() => {
                       gap-2
                     "
                   >
-
                     <textarea
                       value={text}
                       onChange={(e) =>
-                        setText(e.target.value)
+                        setText(
+                          e.target.value
+                        )
                       }
                       onKeyDown={(e) => {
                         if (
@@ -1261,7 +1668,6 @@ useEffect(() => {
                       className="
                         w-11
                         h-11
-
                         shrink-0
 
                         rounded-full
@@ -1282,44 +1688,13 @@ useEffect(() => {
                     >
                       <Send size={18} />
                     </button>
-
                   </form>
-
-
-                  {/* Завершение */}
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setShowCloseConfirm(true)
-                    }
-                    className="
-                      mt-2
-
-                      w-full
-
-                      text-xs
-                      text-gray-400
-
-                      hover:text-gray-600
-
-                      transition
-                    "
-                  >
-                    Завершить разговор
-                  </button>
-
                 </div>
-
               </>
             )}
-
           </div>
 
-
-          {/* --------------------------------
-              CONFIRM MODAL
-          -------------------------------- */}
+          {/* CONFIRM MODAL */}
 
           {showCloseConfirm && (
             <div
@@ -1337,7 +1712,6 @@ useEffect(() => {
                 p-5
               "
             >
-
               <div
                 className="
                   w-full
@@ -1351,7 +1725,6 @@ useEffect(() => {
                   shadow-2xl
                 "
               >
-
                 <div
                   className="
                     mx-auto
@@ -1370,12 +1743,9 @@ useEffect(() => {
                 >
                   <Check
                     size={27}
-                    className="
-                      text-green-500
-                    "
+                    className="text-green-500"
                   />
                 </div>
-
 
                 <h3
                   className="
@@ -1404,7 +1774,6 @@ useEffect(() => {
                   оценить качество обслуживания.
                 </p>
 
-
                 <div
                   className="
                     mt-5
@@ -1414,11 +1783,12 @@ useEffect(() => {
                     gap-3
                   "
                 >
-
                   <button
                     type="button"
                     onClick={() =>
-                      setShowCloseConfirm(false)
+                      setShowCloseConfirm(
+                        false
+                      )
                     }
                     className="
                       h-11
@@ -1437,13 +1807,16 @@ useEffect(() => {
                     Отмена
                   </button>
 
-
                   <button
                     type="button"
                     onClick={
                       handleCloseConversation
                     }
-                    disabled={closing}
+                    disabled={
+                      closing ||
+                      messages.length ===
+                        0
+                    }
                     className="
                       h-11
 
@@ -1464,14 +1837,10 @@ useEffect(() => {
                       ? "Завершаем..."
                       : "Завершить"}
                   </button>
-
                 </div>
-
               </div>
-
             </div>
           )}
-
         </div>
       )}
     </>

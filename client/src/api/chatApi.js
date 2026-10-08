@@ -81,3 +81,10 @@ export const rateSupportConversation = (
       comment,
     }
   );
+
+  export const markConversationAsRead = (
+  conversationId
+) =>
+  API.patch(
+    `/chat/conversation/${conversationId}/read`
+  );

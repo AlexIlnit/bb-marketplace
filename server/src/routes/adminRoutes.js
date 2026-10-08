@@ -6,6 +6,8 @@ import { createNotification } from "../utils/createNotification.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { changeAdminPassword, toggleAdmin, approveListing } from "../controllers/adminController.js";
 import bcrypt from "bcryptjs";
+import { getSupportRatings } from "../controllers/adminController.js";
+
 
 const router = express.Router();
 
@@ -149,5 +151,7 @@ router.put("/me/password", authMiddleware, adminOnly, async (req, res) => {
 });
 
 router.put("/change-password", authMiddleware, changeAdminPassword);
+
+router.get( "/support/ratings", authMiddleware, adminOnly, getSupportRatings);
 
 export default router;

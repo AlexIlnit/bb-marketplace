@@ -402,3 +402,220 @@ export const toggleAdmin = async (
     });
   }
 };
+
+export const getSupportRatings = async (req, res) => {
+  try {
+    const ratings = await Conversation.aggregate([
+      {
+        $match: {
+          supportAgent: {
+            $ne: null,
+          },
+          supportRating: {
+            $gte: 1,
+            $lte: 5,
+          },
+        },
+      },
+
+      {
+        $lookup: {
+          from: "users",
+          localField: "supportAgent",
+          foreignField: "_id",
+          as: "supportAgent",
+        },
+      },
+
+      {
+        $unwind: "$supportAgent",
+      },
+
+      {
+        $match: {
+          "supportAgent.isSupport": true,
+        },
+      },
+
+      {
+        $group: {
+          _id: "$supportAgent._id",
+
+          operator: {
+            $first: {
+              _id: "$supportAgent._id",
+              name: "$supportAgent.name",
+              email: "$supportAgent.email",
+              avatar: "$supportAgent.avatar",
+            },
+          },
+
+          averageRating: {
+            $avg: "$supportRating",
+          },
+
+          totalRatings: {
+            $sum: 1,
+          },
+
+          fiveStars: {
+            $sum: {
+              $cond: [
+                {
+                  $eq: ["$supportRating", 5],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+
+          fourStars: {
+            $sum: {
+              $cond: [
+                {
+                  $eq: ["$supportRating", 4],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+
+          threeStars: {
+            $sum: {
+              $cond: [
+                {
+                  $eq: ["$supportRating", 3],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+
+          twoStars: {
+            $sum: {
+              $cond: [
+                {
+                  $eq: ["$supportRating", 2],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+
+          oneStar: {
+            $sum: {
+              $cond: [
+                {
+                  $eq: ["$supportRating", 1],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+        },
+      },
+
+      {
+        $sort: {
+          averageRating: -1,
+        },
+      },
+    ]);
+
+    // =====================================================
+    // Последние отзывы
+    // =====================================================
+
+    const reviews = await Conversation.find({
+      supportAgent: {
+        $ne: null,
+      },
+
+      supportRating: {
+        $gte: 1,
+        $lte: 5,
+      },
+    })
+      .populate(
+        "supportAgent",
+        "name email avatar"
+      )
+      .populate(
+        "members",
+        "name email avatar role isSupport"
+      )
+      .sort({
+        supportRatedAt: -1,
+      })
+      .limit(100)
+      .lean();
+
+    const formattedReviews = reviews.map(
+      (conversation) => {
+        const user = conversation.members?.find(
+          (member) =>
+            !member.isSupport &&
+            member.role !== "admin"
+        );
+
+        return {
+          _id: conversation._id,
+
+          rating:
+            conversation.supportRating,
+
+          comment:
+            conversation.supportRatingComment || "",
+
+          ratedAt:
+            conversation.supportRatedAt,
+
+          operator:
+            conversation.supportAgent
+              ? {
+                  _id:
+                    conversation.supportAgent._id,
+
+                  name:
+                    conversation.supportAgent.name,
+
+                  email:
+                    conversation.supportAgent.email,
+
+                  avatar:
+                    conversation.supportAgent.avatar,
+                }
+              : null,
+
+          user: user
+            ? {
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                avatar: user.avatar,
+              }
+            : null,
+        };
+      }
+    );
+
+    res.json({
+      operators: ratings,
+      reviews: formattedReviews,
+    });
+  } catch (err) {
+    console.error(
+      "GET SUPPORT RATINGS ERROR:",
+      err
+    );
+
+    res.status(500).json({
+      message: "Ошибка загрузки рейтинга поддержки",
+    });
+  }
+};

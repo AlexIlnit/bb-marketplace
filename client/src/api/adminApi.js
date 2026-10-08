@@ -28,3 +28,11 @@ export const deleteChat = (id) =>
 
 export const toggleAdmin = (id) =>
   api.patch(`/admin/users/${id}/admin`);
+
+export const getSupportRatings = async () => {
+  const response = await api.get(
+    "/admin/support/ratings"
+  );
+
+  return response.data;
+};
