@@ -1,8 +1,6 @@
 import express from "express";
 import { authMiddleware } from "../middleware/auth.js";
 import { adminOnly } from "../middleware/adminMiddleware.js";
-
-
 import {
   getOrCreateConversation,
   sendMessage,
@@ -11,6 +9,7 @@ import {
   getOrCreateAdminConversation,
   deleteConversation
  } from "../controllers/chatController.js";
+ import { closeSupportConversation, rateSupportConversation} from "../controllers/chatController.js";
 
 const router = express.Router();
 
@@ -29,4 +28,9 @@ router.get("/conversations", authMiddleware, getConversations);
 router.post("/admin-conversation", authMiddleware, getOrCreateAdminConversation);
 
 router.delete("/conversation/:id", authMiddleware, deleteConversation);
+
+router.post("/conversation/:id/close", authMiddleware, closeSupportConversation);
+
+router.post("/conversation/:id/rating", authMiddleware, rateSupportConversation);
+
 export default router;

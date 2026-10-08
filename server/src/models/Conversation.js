@@ -29,6 +29,43 @@ const ConversationSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+     // Состояние разговора
+    status: {
+      type: String,
+      enum: ["active", "closed"],
+      default: "active",
+    },
+
+    closedAt: {
+      type: Date,
+      default: null,
+    },
+
+    closedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    // Оценка обслуживания
+    supportRating: {
+      type: Number,
+      min: 1,
+      max: 5,
+      default: null,
+    },
+
+    supportRatedAt: {
+      type: Date,
+      default: null,
+    },
+
+    supportRatingComment: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "",
+    },
   },
   {
     timestamps: true,

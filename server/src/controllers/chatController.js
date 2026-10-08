@@ -12,14 +12,12 @@ export const getConversations = async (req, res) => {
     const conversations = await Conversation.find({
       members: req.user._id,
     })
-      .populate("members", "name avatar role")
+      .populate("members", "name avatar role isSupport")
       .populate("listing", "title images")
       .sort({ updatedAt: -1 });
 
     const result = await Promise.all(
       conversations.map(async (conversation) => {
-        // У админского чата listing === null,
-        // поэтому Deal для него не существует.
         const deal = conversation.listing
           ? await Deal.findOne({
               conversation: conversation._id,
@@ -32,6 +30,21 @@ export const getConversations = async (req, res) => {
             String(req.user._id)
         );
 
+        const isAdminChat =
+          !conversation.listing &&
+          (
+            otherUser?.role === "admin" ||
+            req.user.role === "admin"
+          );
+
+        // Непрочитанные сообщения именно этого диалога
+        const unreadCount =
+          await Message.countDocuments({
+            conversationId: conversation._id,
+            receiverId: req.user._id,
+            isRead: false,
+          });
+
         return {
           ...conversation.toObject(),
 
@@ -39,21 +52,14 @@ export const getConversations = async (req, res) => {
 
           deal: deal || null,
 
-          // Явно определяем тип чата
-          isAdminChat:
-            !conversation.listing &&
-            (
-              otherUser?.role === "admin" ||
-              req.user.role === "admin"
-            ),
+          isAdminChat,
+
+          unreadCount,
         };
       })
     );
 
-    
-
     res.json(result);
-
   } catch (err) {
     console.error(
       "GET CONVERSATIONS ERROR:",
@@ -109,6 +115,17 @@ export const sendMessage = async (req, res) => {
         message: "Нет доступа к этому диалогу",
       });
     }
+
+    if (
+  !conversation.listing &&
+  conversation.status === "closed"
+) {
+  return res.status(403).json({
+    message:
+      "Разговор завершён. Начните новый разговор.",
+    code: "CHAT_CLOSED",
+  });
+}
 
     // =====================================
     // ПРОВЕРЯЕМ СДЕЛКУ
@@ -422,14 +439,24 @@ export const getOrCreateAdminConversation = async (req, res) => {
     }
 
     let conversation = await Conversation.findOne({
-      members: {
-        $all: [
-          req.user._id,
-          admin._id,
-        ],
-      },
-      listing: null,
-    });
+  members: {
+    $all: [
+      req.user._id,
+      admin._id,
+    ],
+  },
+  listing: null,
+}).sort({
+  updatedAt: -1,
+});
+
+if (
+  conversation &&
+  conversation.status === "closed" &&
+  conversation.supportRating
+) {
+  conversation = null;
+}
 
     if (!conversation) {
       conversation = await Conversation.create({
@@ -500,6 +527,200 @@ export const deleteConversation = async (req, res) => {
     });
   } catch (err) {
     console.error("DELETE CONVERSATION ERROR:", err);
+
+    res.status(500).json({
+      message: err.message,
+    });
+  }
+};
+export const closeSupportConversation = async (req, res) => {
+  try {
+    const conversation = await Conversation.findById(
+      req.params.id
+    );
+
+    if (!conversation) {
+      return res.status(404).json({
+        message: "Диалог не найден",
+      });
+    }
+
+    const isMember = conversation.members.some(
+      (memberId) =>
+        String(memberId) === String(req.user._id)
+    );
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: "Нет доступа к этому диалогу",
+      });
+    }
+
+    // Поддержка — это диалог без объявления
+    if (conversation.listing) {
+      return res.status(400).json({
+        message: "Это не чат поддержки",
+      });
+    }
+
+    if (conversation.status === "closed") {
+      return res.json(conversation);
+    }
+
+    conversation.status = "closed";
+    conversation.closedAt = new Date();
+    conversation.closedBy = req.user._id;
+
+    await conversation.save();
+
+    const io = req.app.get("io");
+    const onlineUsers = req.app.get("onlineUsers");
+
+    if (io && onlineUsers) {
+      const otherMember = conversation.members.find(
+        (memberId) =>
+          String(memberId) !== String(req.user._id)
+      );
+
+      if (otherMember) {
+        const socketId = onlineUsers.get(
+          String(otherMember)
+        );
+
+        if (socketId) {
+          io.to(socketId).emit(
+            "supportConversationClosed",
+            {
+              conversationId: String(
+                conversation._id
+              ),
+            }
+          );
+        }
+      }
+    }
+
+    res.json(conversation);
+  } catch (err) {
+    console.error(
+      "CLOSE SUPPORT CONVERSATION ERROR:",
+      err
+    );
+
+    res.status(500).json({
+      message: err.message,
+    });
+  }
+};
+
+
+export const rateSupportConversation = async (
+  req,
+  res
+) => {
+  try {
+    const { rating, comment } = req.body;
+
+    const numericRating = Number(rating);
+
+    if (
+      !Number.isInteger(numericRating) ||
+      numericRating < 1 ||
+      numericRating > 5
+    ) {
+      return res.status(400).json({
+        message: "Оценка должна быть от 1 до 5",
+      });
+    }
+
+    const conversation = await Conversation.findById(
+      req.params.id
+    );
+
+    if (!conversation) {
+      return res.status(404).json({
+        message: "Диалог не найден",
+      });
+    }
+
+    const isMember = conversation.members.some(
+      (memberId) =>
+        String(memberId) === String(req.user._id)
+    );
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: "Нет доступа к этому диалогу",
+      });
+    }
+
+    if (conversation.listing) {
+      return res.status(400).json({
+        message: "Это не чат поддержки",
+      });
+    }
+
+    if (conversation.status !== "closed") {
+      return res.status(400).json({
+        message:
+          "Сначала необходимо завершить разговор",
+      });
+    }
+
+    if (conversation.supportRating) {
+      return res.status(400).json({
+        message: "Вы уже оценили обслуживание",
+      });
+    }
+
+    conversation.supportRating = numericRating;
+    conversation.supportRatedAt = new Date();
+
+    if (typeof comment === "string") {
+      conversation.supportRatingComment =
+        comment.trim().slice(0, 1000);
+    }
+
+    await conversation.save();
+
+    // Сообщаем оператору об оценке
+    const io = req.app.get("io");
+    const onlineUsers = req.app.get("onlineUsers");
+
+    if (io && onlineUsers) {
+      const otherMember = conversation.members.find(
+        (memberId) =>
+          String(memberId) !== String(req.user._id)
+      );
+
+      if (otherMember) {
+        const socketId = onlineUsers.get(
+          String(otherMember)
+        );
+
+        if (socketId) {
+          io.to(socketId).emit(
+            "supportRatingReceived",
+            {
+              conversationId: String(
+                conversation._id
+              ),
+              rating: numericRating,
+            }
+          );
+        }
+      }
+    }
+
+    res.json({
+      message: "Спасибо за вашу оценку!",
+      conversation,
+    });
+  } catch (err) {
+    console.error(
+      "RATE SUPPORT CONVERSATION ERROR:",
+      err
+    );
 
     res.status(500).json({
       message: err.message,

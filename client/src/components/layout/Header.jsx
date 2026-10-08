@@ -21,7 +21,8 @@ import { cities } from "../../data/cities";
 import { regions } from "../../data/regions";
 import { getListingsCount} from "../../api/listingApi";
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
-import { getUnreadMessagesCount } from "../../api/messageApi";
+import { getConversations } from "../../api/chatApi";
+import { socket } from "../../socket";
 
 export default function Header() {
   const { settings } = useSiteSettingsStore();
@@ -85,7 +86,7 @@ const filteredCities = citiesToShow.filter((city) =>
 
   
 
- useEffect(() => {
+useEffect(() => {
   if (!user) {
     setUnreadMessagesCount(0);
     return;
@@ -95,18 +96,44 @@ const filteredCities = citiesToShow.filter((city) =>
 
   const loadData = async () => {
     try {
-      fetchNotifications();
+      await fetchNotifications();
 
-      const count = await getUnreadMessagesCount();
+      const response = await getConversations();
 
-      if (!cancelled) {
-        setUnreadMessagesCount(count);
-      }
+      if (cancelled) return;
+
+      const conversations =
+        response.data || [];
+
+      // Считаем только обычные чаты.
+      // Чат поддержки сюда НЕ попадает.
+      const normalUnreadCount =
+        conversations
+          .filter(
+            (conversation) =>
+              !conversation.isAdminChat
+          )
+          .reduce(
+            (total, conversation) =>
+              total +
+              Number(
+                conversation.unreadCount || 0
+              ),
+            0
+          );
+
+      setUnreadMessagesCount(
+        normalUnreadCount
+      );
     } catch (error) {
       console.error(
         "Ошибка загрузки данных Header:",
         error
       );
+
+      if (!cancelled) {
+        setUnreadMessagesCount(0);
+      }
     }
   };
 
@@ -117,6 +144,56 @@ const filteredCities = citiesToShow.filter((city) =>
   };
 }, [user]);
 
+
+useEffect(() => {
+  if (!user) return;
+
+  const handleNewMessage = async (message) => {
+    try {
+      const response =
+        await getConversations();
+
+      const conversations =
+        response.data || [];
+
+      const normalUnreadCount =
+        conversations
+          .filter(
+            (conversation) =>
+              !conversation.isAdminChat
+          )
+          .reduce(
+            (total, conversation) =>
+              total +
+              Number(
+                conversation.unreadCount || 0
+              ),
+            0
+          );
+
+      setUnreadMessagesCount(
+        normalUnreadCount
+      );
+    } catch (error) {
+      console.error(
+        "Ошибка обновления счётчика сообщений:",
+        error
+      );
+    }
+  };
+
+  socket.on(
+    "newMessage",
+    handleNewMessage
+  );
+
+  return () => {
+    socket.off(
+      "newMessage",
+      handleNewMessage
+    );
+  };
+}, [user]);
 
   // CLOSE ON OUTSIDE CLICK
   useEffect(() => {

@@ -60,10 +60,24 @@ export const getMessages = (id) =>
 export const sendMessage = ({
   conversationId,
   text,
-  receiverId,
 }) =>
   API.post("/chat/message", {
     conversationId,
     text,
-    receiverId,
   });
+
+export const closeSupportConversation = (id) =>
+  API.post(`/chat/conversation/${id}/close`);
+
+export const rateSupportConversation = (
+  id,
+  rating,
+  comment = ""
+) =>
+  API.post(
+    `/chat/conversation/${id}/rating`,
+    {
+      rating,
+      comment,
+    }
+  );
