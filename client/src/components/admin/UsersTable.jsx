@@ -1,7 +1,10 @@
-import { deleteUser } from "../../api/adminApi";
-import { toggleUserBlock } from "../../api/adminApi";
 import { useState } from "react";
-import { toggleAdmin } from "../../api/adminApi";
+import {
+  deleteUser,
+  toggleUserBlock,
+  toggleAdmin,
+  toggleSupport,
+} from "../../api/adminApi";
 
 export default function UsersTable({ users, reload, setUsers}) {
   const [search, setSearch] = useState("");
@@ -43,6 +46,31 @@ const handleToggleAdmin = async (id) => {
 
   if (selectedUser?._id === id) {
     setSelectedUser(res.data);
+  }
+};
+const handleToggleSupport = async (id) => {
+  try {
+    const res = await toggleSupport(id);
+
+    setUsers((prev) =>
+      prev.map((u) =>
+        u._id === id ? res.data : u
+      )
+    );
+
+    if (selectedUser?._id === id) {
+      setSelectedUser(res.data);
+    }
+  } catch (error) {
+    console.error(
+      "Ошибка изменения статуса оператора:",
+      error
+    );
+
+    alert(
+      error?.response?.data?.message ||
+        "Не удалось изменить статус оператора"
+    );
   }
 };
 
@@ -285,6 +313,21 @@ const handleToggleAdmin = async (id) => {
   {u.role === "admin"
     ? "Снять admin"
     : "Назначить admin"}
+</button>
+<button
+  onClick={(e) => {
+    e.stopPropagation();
+    handleToggleSupport(u._id);
+  }}
+  className={`w-full py-2 rounded-xl text-white ${
+    u.isSupport
+      ? "bg-emerald-700 hover:bg-emerald-800"
+      : "bg-teal-600 hover:bg-teal-700"
+  }`}
+>
+  {u.isSupport
+    ? "Снять оператора"
+    : "Назначить оператором"}
 </button>
 </div>
           </div>

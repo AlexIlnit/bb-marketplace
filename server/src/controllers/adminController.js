@@ -403,219 +403,126 @@ export const toggleAdmin = async (
   }
 };
 
+
 export const getSupportRatings = async (req, res) => {
   try {
-    const ratings = await Conversation.aggregate([
-      {
-        $match: {
-          supportAgent: {
-            $ne: null,
-          },
-          supportRating: {
-            $gte: 1,
-            $lte: 5,
-          },
-        },
-      },
-
-      {
-        $lookup: {
-          from: "users",
-          localField: "supportAgent",
-          foreignField: "_id",
-          as: "supportAgent",
-        },
-      },
-
-      {
-        $unwind: "$supportAgent",
-      },
-
-      {
-        $match: {
-          "supportAgent.isSupport": true,
-        },
-      },
-
-      {
-        $group: {
-          _id: "$supportAgent._id",
-
-          operator: {
-            $first: {
-              _id: "$supportAgent._id",
-              name: "$supportAgent.name",
-              email: "$supportAgent.email",
-              avatar: "$supportAgent.avatar",
-            },
-          },
-
-          averageRating: {
-            $avg: "$supportRating",
-          },
-
-          totalRatings: {
-            $sum: 1,
-          },
-
-          fiveStars: {
-            $sum: {
-              $cond: [
-                {
-                  $eq: ["$supportRating", 5],
-                },
-                1,
-                0,
-              ],
-            },
-          },
-
-          fourStars: {
-            $sum: {
-              $cond: [
-                {
-                  $eq: ["$supportRating", 4],
-                },
-                1,
-                0,
-              ],
-            },
-          },
-
-          threeStars: {
-            $sum: {
-              $cond: [
-                {
-                  $eq: ["$supportRating", 3],
-                },
-                1,
-                0,
-              ],
-            },
-          },
-
-          twoStars: {
-            $sum: {
-              $cond: [
-                {
-                  $eq: ["$supportRating", 2],
-                },
-                1,
-                0,
-              ],
-            },
-          },
-
-          oneStar: {
-            $sum: {
-              $cond: [
-                {
-                  $eq: ["$supportRating", 1],
-                },
-                1,
-                0,
-              ],
-            },
-          },
-        },
-      },
-
-      {
-        $sort: {
-          averageRating: -1,
-        },
-      },
-    ]);
-
-    // =====================================================
-    // Последние отзывы
-    // =====================================================
-
-    const reviews = await Conversation.find({
-      supportAgent: {
-        $ne: null,
-      },
-
-      supportRating: {
-        $gte: 1,
-        $lte: 5,
-      },
+    // Все назначенные операторы, включая тех, у кого пока нет оценок.
+    const operators = await User.find({
+      isSupport: true,
     })
-      .populate(
-        "supportAgent",
-        "name email avatar"
-      )
-      .populate(
-        "members",
-        "name email avatar role isSupport"
-      )
-      .sort({
-        supportRatedAt: -1,
-      })
-      .limit(100)
+      .select("_id name email avatar role isSupport isBlocked")
+      .sort({ name: 1 })
       .lean();
 
-    const formattedReviews = reviews.map(
-      (conversation) => {
-        const user = conversation.members?.find(
-          (member) =>
-            !member.isSupport &&
-            member.role !== "admin"
-        );
+    // Все обращения, которым поставили оценку.
+    const ratedConversations = await Conversation.find({
+      supportAgent: { $ne: null },
+      supportRating: { $gte: 1, $lte: 5 },
+    })
+      .populate("supportAgent", "_id name email avatar")
+      .populate("members", "_id name email avatar")
+      .sort({ supportRatedAt: -1 })
+      .lean();
 
-        return {
-          _id: conversation._id,
+    // Подготавливаем статистику для каждого оператора.
+    const statistics = new Map();
 
-          rating:
-            conversation.supportRating,
+    for (const operator of operators) {
+      statistics.set(String(operator._id), {
+        _id: operator._id,
+        operator,
+        averageRating: 0,
+        totalRatings: 0,
+        fiveStars: 0,
+        fourStars: 0,
+        threeStars: 0,
+        twoStars: 0,
+        oneStar: 0,
+      });
+    }
 
-          comment:
-            conversation.supportRatingComment || "",
+    const reviews = [];
 
-          ratedAt:
-            conversation.supportRatedAt,
+    for (const conversation of ratedConversations) {
+      const operator = conversation.supportAgent;
 
-          operator:
-            conversation.supportAgent
-              ? {
-                  _id:
-                    conversation.supportAgent._id,
+      if (!operator?._id) continue;
 
-                  name:
-                    conversation.supportAgent.name,
+      const operatorId = String(operator._id);
 
-                  email:
-                    conversation.supportAgent.email,
-
-                  avatar:
-                    conversation.supportAgent.avatar,
-                }
-              : null,
-
-          user: user
-            ? {
-                _id: user._id,
-                name: user.name,
-                email: user.email,
-                avatar: user.avatar,
-              }
-            : null,
-        };
+      // Не теряем статистику, если оператор уже снят с назначения.
+      if (!statistics.has(operatorId)) {
+        statistics.set(operatorId, {
+          _id: operator._id,
+          operator,
+          averageRating: 0,
+          totalRatings: 0,
+          fiveStars: 0,
+          fourStars: 0,
+          threeStars: 0,
+          twoStars: 0,
+          oneStar: 0,
+        });
       }
-    );
 
-    res.json({
-      operators: ratings,
-      reviews: formattedReviews,
+      const item = statistics.get(operatorId);
+      const rating = Number(conversation.supportRating);
+
+      item.totalRatings += 1;
+      item.averageRating += rating;
+
+      if (rating === 5) item.fiveStars += 1;
+      if (rating === 4) item.fourStars += 1;
+      if (rating === 3) item.threeStars += 1;
+      if (rating === 2) item.twoStars += 1;
+      if (rating === 1) item.oneStar += 1;
+
+      const user =
+        conversation.members?.find(
+          (member) => String(member._id) !== operatorId
+        ) || null;
+
+      reviews.push({
+        _id: conversation._id,
+        user,
+        operator,
+        rating,
+        comment: conversation.supportRatingComment || "",
+        ratedAt: conversation.supportRatedAt,
+      });
+    }
+
+    // Средний рейтинг.
+    const result = Array.from(statistics.values())
+      .map((item) => ({
+        ...item,
+        averageRating:
+          item.totalRatings > 0
+            ? Number(
+                (item.averageRating / item.totalRatings).toFixed(2)
+              )
+            : 0,
+      }))
+      .sort((a, b) => {
+        if (b.totalRatings !== a.totalRatings) {
+          return b.totalRatings - a.totalRatings;
+        }
+
+        return String(a.operator?.name || "").localeCompare(
+          String(b.operator?.name || ""),
+          "ru"
+        );
+      });
+
+    return res.json({
+      operators: result,
+      reviews: reviews.slice(0, 100),
     });
-  } catch (err) {
-    console.error(
-      "GET SUPPORT RATINGS ERROR:",
-      err
-    );
+  } catch (error) {
+    console.error("GET SUPPORT RATINGS ERROR:", error);
 
-    res.status(500).json({
-      message: "Ошибка загрузки рейтинга поддержки",
+    return res.status(500).json({
+      message: "Не удалось загрузить рейтинг поддержки",
     });
   }
 };

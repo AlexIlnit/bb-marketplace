@@ -29,3 +29,14 @@ export const authMiddleware = async (req, res, next) => {
     return res.status(401).json({ message: "Invalid token" });
   }
 };
+
+// Доступ только для операторов поддержки
+export const supportOnly = (req, res, next) => {
+  if (req.user?.isSupport !== true) {
+    return res.status(403).json({
+      message: "Доступ только для операторов поддержки",
+    });
+  }
+
+  next();
+};

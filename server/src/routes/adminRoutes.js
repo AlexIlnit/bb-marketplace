@@ -7,6 +7,9 @@ import { authMiddleware } from "../middleware/auth.js";
 import { changeAdminPassword, toggleAdmin, approveListing } from "../controllers/adminController.js";
 import bcrypt from "bcryptjs";
 import { getSupportRatings } from "../controllers/adminController.js";
+import { toggleUserSupport } from "../controllers/toggleUserSupport.js";
+import { supportOnly} from "../middleware/auth.js";
+import { getSupportConversations } from "../controllers/chatController.js";
 
 
 const router = express.Router();
@@ -153,5 +156,9 @@ router.put("/me/password", authMiddleware, adminOnly, async (req, res) => {
 router.put("/change-password", authMiddleware, changeAdminPassword);
 
 router.get( "/support/ratings", authMiddleware, adminOnly, getSupportRatings);
+
+router.patch("/users/:id/support", authMiddleware, adminOnly, toggleUserSupport);
+
+router.get("/support/conversations", authMiddleware, supportOnly, getSupportConversations);
 
 export default router;

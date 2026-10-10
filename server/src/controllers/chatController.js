@@ -159,31 +159,42 @@ export const sendMessage = async (req, res) => {
       });
     }
 
+    
     // =====================================
-    // Проверяем участника
+    // Проверяем участника или назначенного оператора
     // =====================================
+
+    const currentUserId = String(req.user._id);
+    const supportAgentId = conversation.supportAgent
+      ? String(conversation.supportAgent)
+      : null;
+
+    const isSupportConversation =
+      !conversation.listing && Boolean(supportAgentId);
 
     const isMember = conversation.members.some(
-      (memberId) =>
-        String(memberId) === String(req.user._id)
+      (memberId) => String(memberId) === currentUserId
     );
 
-    if (!isMember) {
+    const isAssignedSupportAgent =
+      req.user.isSupport === true &&
+      supportAgentId === currentUserId;
+
+    if (!isMember && !isAssignedSupportAgent) {
       return res.status(403).json({
         message: "Нет доступа к этому диалогу",
       });
     }
 
     if (
-  !conversation.listing &&
-  conversation.status === "closed"
-) {
-  return res.status(403).json({
-    message:
-      "Разговор завершён. Начните новый разговор.",
-    code: "CHAT_CLOSED",
-  });
-}
+      !conversation.listing &&
+      conversation.status === "closed"
+    ) {
+      return res.status(403).json({
+        message: "Разговор завершён. Начните новый разговор.",
+        code: "CHAT_CLOSED",
+      });
+    }
 
     // =====================================
     // ПРОВЕРЯЕМ СДЕЛКУ
@@ -195,10 +206,7 @@ export const sendMessage = async (req, res) => {
 
     if (
       deal &&
-      (
-        deal.status === "completed" ||
-        deal.status === "cancelled"
-      )
+      ["completed", "cancelled"].includes(deal.status)
     ) {
       return res.status(403).json({
         message:
@@ -211,20 +219,34 @@ export const sendMessage = async (req, res) => {
     }
 
     // =====================================
-    // Находим второго участника
+    // ОПРЕДЕЛЯЕМ ПОЛУЧАТЕЛЯ
     // =====================================
 
-    const receiverId = conversation.members.find(
-      (memberId) =>
-        String(memberId) !== String(req.user._id)
-    );
+    let receiverId;
 
-    if (!receiverId) {
+    if (isSupportConversation) {
+      if (currentUserId === supportAgentId) {
+        // Оператор отвечает клиенту.
+        receiverId = conversation.members.find(
+          (memberId) =>
+            String(memberId) !== supportAgentId
+        );
+      } else {
+        // Клиент пишет назначенному оператору.
+        receiverId = conversation.supportAgent;
+      }
+    } else {
+      // Обычный чат по объявлению — без изменений.
+      receiverId = conversation.members.find(
+        (memberId) => String(memberId) !== currentUserId
+      );
+    }
+
+    if (!receiverId || String(receiverId) === currentUserId) {
       return res.status(400).json({
         message: "Получатель не найден",
       });
     }
-
     // =====================================
     // Создаём сообщение
     // =====================================
@@ -473,82 +495,42 @@ export const getOrCreateConversation = async (req, res) => {
   }
 };
 
+
 export const getOrCreateAdminConversation = async (req, res) => {
   try {
     const userId = req.user._id;
 
-    /*
-     * Администратор и оператор не должны создавать
-     * support-чат сами с собой.
-     *
-     * Для них используется админская панель обращений.
-     */
-    if (
-      req.user.role === "admin" ||
-      req.user.isSupport === true
-    ) {
+    // Администратор и оператор не создают обращения через виджет.
+    if (req.user.role === "admin" || req.user.isSupport === true) {
       return res.status(403).json({
-        message:
-          "Оператору и администратору нельзя создавать чат поддержки через пользовательский виджет",
+        message: "Сотрудникам поддержки нельзя создавать обращение через пользовательский виджет",
         code: "SUPPORT_STAFF_CANNOT_CREATE_CHAT",
       });
     }
 
-    /*
-     * Ищем свободного оператора.
-     *
-     * В твоей системе оператор:
-     * role = admin
-     * isSupport = true
-     * не заблокирован
-     */
+    // Оператор определяется по isSupport, а не по role.
     const supportAgent = await User.findOne({
-      role: "admin",
       isSupport: true,
       isBlocked: { $ne: true },
-    }).sort({
-      // если появится рейтинг/нагрузка — здесь можно
-      // сделать более сложный выбор оператора
-      createdAt: 1,
-    });
+    }).sort({ createdAt: 1 });
 
     if (!supportAgent) {
       return res.status(503).json({
-        message:
-          "Сейчас нет доступных операторов поддержки",
+        message: "Сейчас нет доступных операторов поддержки",
         code: "NO_SUPPORT_AGENT",
       });
     }
 
-    /*
-     * Ищем последний support-чат пользователя.
-     *
-     * ВАЖНО:
-     * учитываем именно supportAgent.
-     */
     let conversation = await Conversation.findOne({
-      members: {
-        $all: [userId, supportAgent._id],
-      },
+      members: { $all: [userId, supportAgent._id] },
       listing: null,
       supportAgent: supportAgent._id,
     })
-      .populate(
-        "members",
-        "name avatar role isSupport"
-      )
-      .populate(
-        "supportAgent",
-        "name avatar role isSupport"
-      )
-      .sort({
-        updatedAt: -1,
-      });
+      .populate("members", "name avatar role isSupport")
+      .populate("supportAgent", "name avatar role isSupport")
+      .sort({ updatedAt: -1 });
 
-    /*
-     * Если предыдущий чат закрыт И уже оценён —
-     * создаём новый чат.
-     */
+    // Закрытое и оценённое обращение не переиспользуем.
     if (
       conversation &&
       conversation.status === "closed" &&
@@ -557,11 +539,7 @@ export const getOrCreateAdminConversation = async (req, res) => {
       conversation = null;
     }
 
-    /*
-     * Если есть закрытый чат без оценки —
-     * возвращаем его, чтобы пользователь мог оставить
-     * оценку/отзыв.
-     */
+    // Закрытое обращение без оценки оставляем для оценки.
     if (
       conversation &&
       conversation.status === "closed" &&
@@ -570,47 +548,25 @@ export const getOrCreateAdminConversation = async (req, res) => {
       return res.json(conversation);
     }
 
-    /*
-     * Если активного чата нет — создаём.
-     */
     if (!conversation) {
       conversation = await Conversation.create({
-        members: [
-          userId,
-          supportAgent._id,
-        ],
-
+        members: [userId, supportAgent._id],
         listing: null,
-
         supportAgent: supportAgent._id,
-
         supportAgentAssignedAt: new Date(),
-
         status: "active",
-
         lastMessage: "",
         lastSender: null,
       });
 
-      conversation = await Conversation.findById(
-        conversation._id
-      )
-        .populate(
-          "members",
-          "name avatar role isSupport"
-        )
-        .populate(
-          "supportAgent",
-          "name avatar role isSupport"
-        );
+      conversation = await Conversation.findById(conversation._id)
+        .populate("members", "name avatar role isSupport")
+        .populate("supportAgent", "name avatar role isSupport");
     }
 
     return res.json(conversation);
   } catch (err) {
-    console.error(
-      "GET OR CREATE ADMIN CONVERSATION ERROR:",
-      err
-    );
+    console.error("GET OR CREATE ADMIN CONVERSATION ERROR:", err);
 
     return res.status(500).json({
       message: err.message,
@@ -854,6 +810,68 @@ if (!conversation.supportAgent) {
 
     res.status(500).json({
       message: err.message,
+    });
+  }
+};
+export const getSupportConversations = async (req, res) => {
+  try {
+    // Проверяем, что запрос выполняет оператор поддержки
+    if (req.user?.isSupport !== true) {
+      return res.status(403).json({
+        message: "Доступ только для операторов поддержки",
+      });
+    }
+
+    // Получаем обращения, назначенные именно этому оператору.
+    // Не требуем, чтобы оператор обязательно был в members:
+    // это поможет обнаружить старые обращения с некорректным members.
+    const conversations = await Conversation.find({
+      listing: null,
+      supportAgent: req.user._id,
+    })
+      .populate("members", "name email avatar role isSupport")
+      .populate("supportAgent", "name email avatar role isSupport")
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    const result = await Promise.all(
+      conversations.map(async (conversation) => {
+        const [lastMessage, unreadCount] = await Promise.all([
+          Message.findOne({
+            conversationId: conversation._id,
+          })
+            .sort({ createdAt: -1 })
+            .lean(),
+
+          Message.countDocuments({
+            conversationId: conversation._id,
+            receiverId: req.user._id,
+            isRead: false,
+          }),
+        ]);
+
+        const customer =
+          conversation.members?.find(
+            (member) =>
+              String(member._id) !== String(req.user._id)
+          ) || null;
+
+        return {
+          ...conversation,
+          customer,
+          lastMessage,
+          unreadCount,
+          isSupportChat: true,
+        };
+      })
+    );
+
+    return res.json(result);
+  } catch (error) {
+    console.error("GET SUPPORT CONVERSATIONS ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось загрузить обращения поддержки",
     });
   }
 };

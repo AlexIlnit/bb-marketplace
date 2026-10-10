@@ -254,13 +254,16 @@ export default function AdminSupportRatings() {
                   )}
 
                   <span className="text-sm text-gray-500">
-                    {item.totalRatings}{" "}
-                    {item.totalRatings === 1
-                      ? "оценка"
-                      : item.totalRatings < 5
-                      ? "оценки"
-                      : "оценок"}
-                  </span>
+  {item.totalRatings === 0
+    ? "Пока нет оценок"
+    : `${item.totalRatings} ${
+        item.totalRatings === 1
+          ? "оценка"
+          : item.totalRatings < 5
+          ? "оценки"
+          : "оценок"
+      }`}
+</span>
                 </div>
 
                 {/* Распределение */}

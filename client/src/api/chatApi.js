@@ -88,3 +88,6 @@ export const rateSupportConversation = (
   API.patch(
     `/chat/conversation/${conversationId}/read`
   );
+
+  export const getSupportConversations = () =>
+  API.get("/chat/support/conversations");
