@@ -98,6 +98,8 @@ export default function ChatRoom({
 
   const [sending, setSending] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  // Сервер сообщил, что разговор закрыт
+  const [chatClosed, setChatClosed] = useState(false);
 
   const chatRef = useRef(null);
   const typingTimeout = useRef(null);
@@ -164,6 +166,10 @@ const isBuyer =
     }
   };
 
+useEffect(() => {
+  setChatClosed(false);
+  setText("");
+}, [chatId]);
 
   useEffect(() => {
     if (!chatId) return;
@@ -385,9 +391,8 @@ useEffect(() => {
   // SEND MESSAGE
   // =====================================================
 
- const handleSendMessage = async () => {
-  // После завершения сделки отправка запрещена
-  if (isDealClosed) {
+const handleSendMessage = async () => {
+  if (isDealClosed || chatClosed) {
     return;
   }
 
@@ -411,18 +416,14 @@ useEffect(() => {
       receiverId: otherUserId,
     });
 
-    // Сразу показываем отправленное сообщение
     if (data) {
       setMessages((prev) => {
         const exists = prev.some(
           (message) =>
-            String(message._id) ===
-            String(data._id)
+            String(message._id) === String(data._id)
         );
 
-        if (exists) {
-          return prev;
-        }
+        if (exists) return prev;
 
         return [...prev, data];
       });
@@ -430,15 +431,31 @@ useEffect(() => {
 
     setText("");
 
-    // Останавливаем индикатор "печатает"
     socket.emit("typing", {
       receiverId: otherUserId,
       isTyping: false,
     });
   } catch (error) {
+    const errorData = error?.response?.data;
+
+    if (
+      errorData?.code === "CHAT_CLOSED" ||
+      errorData?.code === "DEAL_CLOSED"
+    ) {
+      setChatClosed(true);
+      setText("");
+
+      socket.emit("typing", {
+        receiverId: otherUserId,
+        isTyping: false,
+      });
+
+      return;
+    }
+
     console.error(
       "Ошибка отправки сообщения:",
-      error?.response?.data || error
+      errorData || error
     );
   } finally {
     setSending(false);
@@ -698,10 +715,13 @@ useEffect(() => {
     <div
       className="
         h-full
-        flex
-        flex-col
-        bg-[#f6f7f8]
-        min-w-0
+w-full
+min-w-0
+flex-1
+flex
+flex-col
+overflow-hidden
+bg-[#f6f7f8]
       "
     >
 
@@ -1546,7 +1566,7 @@ useEffect(() => {
     INPUT
 ================================================= */}
 
-{isDealClosed ? (
+{isDealClosed || chatClosed ? (
   <div
     className="
       shrink-0
@@ -1581,10 +1601,12 @@ useEffect(() => {
       />
 
       <span>
-        {deal?.status === "completed"
-          ? "Сделка завершена. Отправка новых сообщений недоступна."
-          : "Сделка отменена. Отправка новых сообщений недоступна."}
-      </span>
+  {chatClosed
+    ? "Этот разговор завершён. Отправка сообщений недоступна. Чтобы продолжить общение, начните новый разговор."
+    : deal?.status === "completed"
+      ? "Сделка завершена. Отправка новых сообщений недоступна."
+      : "Сделка отменена. Отправка новых сообщений недоступна."}
+</span>
     </div>
   </div>
 ) : (
