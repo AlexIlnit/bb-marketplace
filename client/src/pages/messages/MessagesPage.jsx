@@ -20,7 +20,6 @@ export default function MessagesPage() {
 
   const siteName = settings?.siteName?.trim() || "BB";
 
-  // Открытие диалога из профиля, объявления или другого раздела
   useEffect(() => {
     const conversationId = location.state?.conversationId;
 
@@ -30,7 +29,6 @@ export default function MessagesPage() {
     }
   }, [location.state]);
 
-  // Выбор диалога
   const handleSelectChat = (conversation) => {
     if (!conversation?._id) return;
 
@@ -38,7 +36,6 @@ export default function MessagesPage() {
     setSelectedConversation(conversation);
   };
 
-  // Возврат к списку на мобильных устройствах
   const handleBackToList = () => {
     setSelectedChat(null);
     setSelectedConversation(null);
@@ -54,10 +51,39 @@ export default function MessagesPage() {
         />
       </Helmet>
 
-      <section className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col overflow-hidden px-0 sm:px-4 lg:px-6">
-        {/* Заголовок страницы */}
-        <div className="hidden shrink-0 items-center gap-3 py-5 lg:flex">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-green-50 text-green-700">
+      {/* Страница сообщений */}
+      <section className="
+        mx-auto
+        flex
+        min-h-0
+        w-full
+        max-w-7xl
+        flex-1
+        flex-col
+        overflow-hidden
+        px-0
+        sm:px-4
+        lg:px-6
+      ">
+        {/* Заголовок */}
+        <div className="
+          hidden
+          shrink-0
+          items-center
+          gap-3
+          py-5
+          lg:flex
+        ">
+          <div className="
+            flex
+            h-11
+            w-11
+            items-center
+            justify-center
+            rounded-2xl
+            bg-green-50
+            text-green-700
+          ">
             <MessagesSquare size={23} />
           </div>
 
@@ -71,13 +97,32 @@ export default function MessagesPage() {
           </div>
         </div>
 
-        {/* Основная панель */}
-        <div className="relative flex min-h-0 w-full flex-1 overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-gray-200 sm:shadow-sm">
+        {/* Панель чатов */}
+        <div className="
+          relative
+          flex
+          min-h-0
+          w-full
+          flex-1
+          overflow-hidden
+          bg-white
+          sm:rounded-2xl
+          sm:border
+          sm:border-gray-200
+          sm:shadow-sm
+        ">
           {/* Список диалогов */}
           <aside
             className={`
-              h-full min-h-0 min-w-0 w-full overflow-hidden bg-white
-              lg:w-[360px] lg:flex-none xl:w-[400px]
+              h-full
+              min-h-0
+              min-w-0
+              w-full
+              overflow-hidden
+              bg-white
+              lg:w-90
+              lg:flex-none
+              xl:w-100
               ${
                 selectedChat
                   ? "hidden lg:block"
@@ -85,10 +130,35 @@ export default function MessagesPage() {
               }
             `}
           >
-            <div className="flex h-full min-h-0 flex-col">
+            <div className="
+              flex
+              h-full
+              min-h-0
+              flex-col
+              overflow-hidden
+            ">
               {/* Заголовок списка */}
-              <div className="flex shrink-0 items-center gap-3 border-b border-gray-100 px-4 py-4 sm:px-5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-600">
+              <div className="
+                flex
+                flex-none
+                items-center
+                gap-3
+                border-b
+                border-gray-100
+                px-4
+                py-4
+                sm:px-5
+              ">
+                <div className="
+                  flex
+                  h-10
+                  w-10
+                  items-center
+                  justify-center
+                  rounded-xl
+                  bg-gray-100
+                  text-gray-600
+                ">
                   <MessageCircle size={21} />
                 </div>
 
@@ -102,8 +172,14 @@ export default function MessagesPage() {
                 </div>
               </div>
 
-              {/* Список */}
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {/* Прокручивается только список диалогов */}
+              <div className="
+                min-h-0
+                flex-1
+                overflow-x-hidden
+                overflow-y-auto
+                overscroll-contain
+              ">
                 <ConversationsList
                   selectedChat={selectedChat}
                   setSelectedChat={setSelectedChat}
@@ -115,12 +191,17 @@ export default function MessagesPage() {
           </aside>
 
           {/* Разделитель */}
-          <div className="hidden w-px shrink-0 bg-gray-200 lg:block" />
+          <div className="hidden w-px flex-none bg-gray-200 lg:block" />
 
-          {/* Область переписки */}
+          {/* Окно переписки */}
           <main
             className={`
-              h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-gray-50
+              h-full
+              min-h-0
+              min-w-0
+              flex-1
+              overflow-hidden
+              bg-gray-50
               ${
                 selectedChat
                   ? "flex"
@@ -129,7 +210,16 @@ export default function MessagesPage() {
             `}
           >
             {selectedChat ? (
-              <div className="flex h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden">
+              <div className="
+                flex
+                h-full
+                min-h-0
+                max-h-full
+                w-full
+                min-w-0
+                flex-1
+                overflow-hidden
+              ">
                 <ChatRoom
                   key={selectedChat}
                   chatId={selectedChat}
@@ -138,8 +228,32 @@ export default function MessagesPage() {
                 />
               </div>
             ) : (
-              <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-10 text-center">
-                <div className="flex h-20 w-20 items-center justify-center rounded-3xl border border-gray-200 bg-white text-gray-300 shadow-sm">
+              <div className="
+                flex
+                min-h-0
+                flex-1
+                flex-col
+                items-center
+                justify-center
+                overflow-hidden
+                px-6
+                py-10
+                text-center
+              ">
+                <div className="
+                  flex
+                  h-20
+                  w-20
+                  flex-none
+                  items-center
+                  justify-center
+                  rounded-3xl
+                  border
+                  border-gray-200
+                  bg-white
+                  text-gray-300
+                  shadow-sm
+                ">
                   <MessagesSquare size={36} strokeWidth={1.5} />
                 </div>
 

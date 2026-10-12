@@ -749,8 +749,8 @@ export default function SupportWidget() {
             bottom-5
             z-9999
 
-            w-16
-            h-16
+            w-12
+            h-12
 
             rounded-full
 
@@ -773,7 +773,7 @@ export default function SupportWidget() {
           "
         >
           <MessageCircle
-            size={30}
+            size={25}
             strokeWidth={2}
           />
 

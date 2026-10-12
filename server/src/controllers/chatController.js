@@ -875,3 +875,90 @@ export const getSupportConversations = async (req, res) => {
     });
   }
 };
+// =======================================
+// Отметить сообщения диалога как прочитанные
+// =======================================
+
+export const markConversationAsRead = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = String(req.user._id);
+
+    const conversation = await Conversation.findById(id);
+
+    if (!conversation) {
+      return res.status(404).json({
+        message: "Диалог не найден",
+      });
+    }
+
+    // Проверяем участника диалога.
+    // Для поддержки учитываем также назначенного оператора.
+    const isMember = conversation.members.some(
+      (memberId) => String(memberId) === userId
+    );
+
+    const isAssignedSupportAgent =
+      req.user.isSupport === true &&
+      conversation.supportAgent &&
+      String(conversation.supportAgent) === userId;
+
+    const isAdmin = req.user.role === "admin";
+
+    if (!isMember && !isAssignedSupportAgent && !isAdmin) {
+      return res.status(403).json({
+        message: "Нет доступа к этому диалогу",
+      });
+    }
+
+    // Помечаем прочитанными только сообщения,
+    // адресованные текущему пользователю.
+    const result = await Message.updateMany(
+      {
+        conversationId: conversation._id,
+        receiverId: req.user._id,
+        isRead: false,
+      },
+      {
+        $set: { isRead: true },
+      }
+    );
+
+    // Уведомляем отправителя, если сообщения обновились.
+    if (result.modifiedCount > 0) {
+      const senderIds = [
+        ...new Set(
+          conversation.members
+            .map(String)
+            .filter((memberId) => memberId !== userId)
+        ),
+      ];
+
+      const onlineUsers = req.app.get("onlineUsers");
+      const io = req.app.get("io");
+
+      if (onlineUsers && io) {
+        for (const senderId of senderIds) {
+          const socketId = onlineUsers.get(senderId);
+
+          if (socketId) {
+            io.to(socketId).emit("messagesRead", {
+              conversationId: String(conversation._id),
+            });
+          }
+        }
+      }
+    }
+
+    return res.status(200).json({
+      message: "Сообщения отмечены как прочитанные",
+      modifiedCount: result.modifiedCount,
+    });
+  } catch (error) {
+    console.error("MARK CONVERSATION AS READ ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось отметить сообщения как прочитанные",
+    });
+  }
+};

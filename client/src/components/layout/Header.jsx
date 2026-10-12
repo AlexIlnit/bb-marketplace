@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 import { useRef, useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useListingStore } from "../../store/listingStore";
 import MobileMenu from "./MobileMenu";
 import { useAuthStore } from "../../store/authStore";
@@ -76,6 +76,7 @@ const filteredCities = citiesToShow.filter((city) =>
     : selectedCity || "Вся Беларусь";
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { notifications, fetchNotifications, markAsRead  } =
     useNotificationStore();
 
@@ -86,114 +87,92 @@ const filteredCities = citiesToShow.filter((city) =>
 
   
 
+
+
 useEffect(() => {
-  if (!user) {
+  if (!user?._id) {
     setUnreadMessagesCount(0);
     return;
   }
 
   let cancelled = false;
 
-  const loadData = async () => {
-    try {
-      await fetchNotifications();
+ const updateUnreadCount = async () => {
+  try {
+    const response = await getConversations();
 
-      const response = await getConversations();
+    if (cancelled) return;
 
-      if (cancelled) return;
+    const conversations = Array.isArray(response.data)
+  ? response.data
+  : Array.isArray(response.data?.conversations)
+    ? response.data.conversations
+    : [];
 
-      const conversations =
-        response.data || [];
+    const isSupportStaff =
+      user?.role === "admin" ||
+      user?.isSupport === true;
 
-      // Считаем только обычные чаты.
-      // Чат поддержки сюда НЕ попадает.
-      const normalUnreadCount =
-        conversations
-          .filter(
-            (conversation) =>
-              !conversation.isAdminChat
-          )
-          .reduce(
-            (total, conversation) =>
-              total +
-              Number(
-                conversation.unreadCount || 0
-              ),
-            0
+    const totalUnread = conversations.reduce(
+      (total, conversation) => {
+        const isSupportChat =
+          conversation.isSupportChat === true ||
+          conversation.isAdminChat === true ||
+          (
+            !conversation.listing &&
+            Boolean(conversation.supportAgent)
           );
 
-      setUnreadMessagesCount(
-        normalUnreadCount
-      );
-    } catch (error) {
-      console.error(
-        "Ошибка загрузки данных Header:",
-        error
-      );
+        // У обычных пользователей поддержка считается
+        // только на отдельном виджете.
+        if (!isSupportStaff && isSupportChat) {
+          return total;
+        }
 
-      if (!cancelled) {
-        setUnreadMessagesCount(0);
-      }
+        return (
+          total +
+          Math.max(
+            0,
+            Number(conversation.unreadCount) || 0
+          )
+        );
+      },
+      0
+    );
+
+    setUnreadMessagesCount(totalUnread);
+  } catch (error) {
+    if (!cancelled) {
+      console.error(
+        "Ошибка загрузки непрочитанных сообщений:",
+        error.response?.data || error.message
+      );
     }
+  }
+};
+
+  updateUnreadCount();
+
+  const handleNewMessage = () => {
+    updateUnreadCount();
   };
 
-  loadData();
+  const handleMessagesRead = () => {
+    updateUnreadCount();
+  };
+
+  socket.on("newMessage", handleNewMessage);
+  socket.on("messagesRead", handleMessagesRead);
+
+  const intervalId = setInterval(updateUnreadCount, 10000);
 
   return () => {
     cancelled = true;
+    clearInterval(intervalId);
+    socket.off("newMessage", handleNewMessage);
+    socket.off("messagesRead", handleMessagesRead);
   };
-}, [user]);
-
-
-useEffect(() => {
-  if (!user) return;
-
-  const handleNewMessage = async (message) => {
-    try {
-      const response =
-        await getConversations();
-
-      const conversations =
-        response.data || [];
-
-      const normalUnreadCount =
-        conversations
-          .filter(
-            (conversation) =>
-              !conversation.isAdminChat
-          )
-          .reduce(
-            (total, conversation) =>
-              total +
-              Number(
-                conversation.unreadCount || 0
-              ),
-            0
-          );
-
-      setUnreadMessagesCount(
-        normalUnreadCount
-      );
-    } catch (error) {
-      console.error(
-        "Ошибка обновления счётчика сообщений:",
-        error
-      );
-    }
-  };
-
-  socket.on(
-    "newMessage",
-    handleNewMessage
-  );
-
-  return () => {
-    socket.off(
-      "newMessage",
-      handleNewMessage
-    );
-  };
-}, [user]);
+}, [user?._id, user?.role, user?.isSupport]);
 
   // CLOSE ON OUTSIDE CLICK
   useEffect(() => {

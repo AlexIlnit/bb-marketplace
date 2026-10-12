@@ -201,11 +201,15 @@ useEffect(() => {
       return;
     }
 
-    // Чат с администратором не связан со сделкой
-    if (conversation?.isAdminChat) {
-      setDeal(null);
-      return;
-    }
+   // Административные чаты и чаты без объявления
+// не должны создавать сделку.
+if (
+  conversation?.isAdminChat ||
+  !conversation?.listing
+) {
+  setDeal(null);
+  return;
+}
 
     try {
       
@@ -713,17 +717,20 @@ const handleSendMessage = async () => {
 
   return (
     <div
-      className="
-        h-full
-w-full
-min-w-0
-flex-1
-flex
-flex-col
-overflow-hidden
-bg-[#f6f7f8]
-      "
-    >
+    className="
+      relative
+      flex
+      flex-col
+      h-full
+      min-h-0
+      max-h-full
+      w-full
+      min-w-0
+      flex-1
+      overflow-hidden
+      bg-[#f6f7f8]
+    "
+  >
 
       {/* =================================================
           HEADER
@@ -1251,15 +1258,19 @@ bg-[#f6f7f8]
       ================================================= */}
 
       <div
-        ref={chatRef}
-        className="
-          flex-1
-          overflow-y-auto
-          px-3
-          sm:px-6
-          py-5
-        "
-      >
+  ref={chatRef}
+  className="
+    flex-1
+    min-h-0
+    min-w-0
+    overflow-y-auto
+    overflow-x-hidden
+    overscroll-contain
+    px-3
+    sm:px-6
+    py-5
+  "
+>
         {loading ? (
           <div
             className="

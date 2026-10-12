@@ -12,6 +12,7 @@ import {
  } from "../controllers/chatController.js";
  import { closeSupportConversation, rateSupportConversation} from "../controllers/chatController.js";
 import { getSupportConversations} from "../controllers/chatController.js";
+import { markConversationAsRead } from "../controllers/chatController.js";
 
 const router = express.Router();
 
@@ -36,5 +37,7 @@ router.post("/conversation/:id/close", authMiddleware, closeSupportConversation)
 router.post("/conversation/:id/rating", authMiddleware, rateSupportConversation);
 
 router.get( "/support/conversations", authMiddleware, supportOnly, getSupportConversations);
+
+router.patch("/conversation/:id/read", authMiddleware, markConversationAsRead);
 
 export default router;
