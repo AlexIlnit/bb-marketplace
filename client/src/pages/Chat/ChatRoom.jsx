@@ -1668,7 +1668,7 @@ const handleSendMessage = async () => {
           rounded-2xl
           px-4
           py-3
-          text-sm
+          text-base
           outline-none
           focus:border-green-500
           focus:ring-2
