@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { generateToken } from "../utils/jwt.js";
 import { sendVerifyEmail } from "../utils/sendVerifyEmail.js";
 import { sendSms } from "../utils/sendSms.js";
+import SiteSettings from "../models/SiteSettings.js";
 
 
 // REGISTER
@@ -116,17 +117,10 @@ await sendVerifyEmail(
 
 };
 
-
-
-
-
 // LOGIN
 export const login = async (req, res) => {
   try {
-    const {
-      email,
-      password,
-    } = req.body;
+    const { email, password } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({
@@ -134,8 +128,10 @@ export const login = async (req, res) => {
       });
     }
 
+    const normalizedEmail = email.toLowerCase().trim();
+
     const user = await User.findOne({
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
     });
 
     if (!user) {
@@ -161,16 +157,48 @@ export const login = async (req, res) => {
       });
     }
 
+    // Подтверждение email обязательно в обоих режимах
     if (user.emailVerified !== true) {
       return res.status(403).json({
         message: "Подтвердите email перед входом",
       });
     }
 
+    // Читаем настройку сайта из MongoDB.
+    // Если настройка ещё не создана, используем безопасное
+    // для совместимости поведение — SMS включены.
+    const settings = await SiteSettings.findOne();
+
+    const smsLoginEnabled =
+      settings?.smsLoginEnabled !== false;
+
+    // РЕЖИМ 1: вход без SMS — email + пароль
+    if (!smsLoginEnabled) {
+      // Удаляем старый незавершённый код, если он остался.
+      user.loginCodeHash = null;
+      user.loginCodeExpires = null;
+      user.loginCodeAttempts = 0;
+      user.loginCodeSentAt = null;
+
+      await user.save();
+
+      return res.json({
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        avatar: user.avatar,
+        role: user.role,
+        isBlocked: user.isBlocked,
+        token: generateToken(user._id),
+      });
+    }
+
+    // РЕЖИМ 2: вход с подтверждением по SMS
     if (!user.phone) {
       return res.status(400).json({
         message:
-          "Для входа необходимо добавить номер телефона",
+          "Для входа по SMS необходимо добавить номер телефона",
       });
     }
 
@@ -184,37 +212,32 @@ export const login = async (req, res) => {
       .digest("hex");
 
     user.loginCodeHash = loginCodeHash;
-
-    user.loginCodeExpires =
-      new Date(Date.now() + 5 * 60 * 1000);
-
+    user.loginCodeExpires = new Date(
+      Date.now() + 5 * 60 * 1000
+    );
     user.loginCodeAttempts = 0;
-
     user.loginCodeSentAt = new Date();
 
     await user.save();
 
-    await sendSms(
-      user.phone,
-      code
-    );
+    await sendSms(user.phone, code);
 
     return res.json({
       success: true,
       requiresPhoneCode: true,
       email: user.email,
-      message:
-        "Код подтверждения отправлен на телефон",
+      message: "Код подтверждения отправлен на телефон",
     });
-
   } catch (err) {
     console.error("LOGIN ERROR:", err);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: "Ошибка входа",
     });
   }
 };
+
+
 
 export const verifyLoginCode = async (req, res) => {
   try {
@@ -416,6 +439,14 @@ export const resendLoginCode = async (req, res) => {
         message: "Email обязателен",
       });
     }
+
+    const settings = await SiteSettings.findOne();
+
+if (settings?.smsLoginEnabled === false) {
+  return res.status(403).json({
+    message: "Вход по SMS отключён администратором",
+  });
+}
 
     const user = await User.findOne({
       email: email.toLowerCase().trim(),

@@ -15,6 +15,7 @@ import AdminSettings from "./AdminSettings";
 import AdminChats from "./AdminChats";
 import AdminSiteSettings from "./AdminSiteSettings";
 import AdminCategories from "./AdminCategories";
+import AdminTechnicalSettings from "./AdminTechnicalSettings";
 
 import { Helmet } from "react-helmet-async";
 
@@ -212,6 +213,25 @@ export default function AdminDashboard() {
           >
             Настройки сайта
           </button>
+          {/* Технические настройки */}
+
+<button
+  onClick={() => setTab("technicalSettings")}
+  className={`
+    px-4
+    py-3
+    rounded-xl
+    font-medium
+    transition
+    ${
+      tab === "technicalSettings"
+        ? "bg-blue-600 text-white"
+        : "bg-white border hover:bg-gray-50"
+    }
+  `}
+>
+  Технические настройки
+</button>
         </div>
 
         {/* =====================================================
@@ -358,6 +378,12 @@ export default function AdminDashboard() {
         {tab === "siteSettings" && (
           <AdminSiteSettings />
         )}
+
+        {/* TECHNICAL SETTINGS */}
+
+{tab === "technicalSettings" && (
+  <AdminTechnicalSettings />
+)}
       </div>
     </MainLayout>
   );

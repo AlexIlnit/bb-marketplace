@@ -8,12 +8,12 @@ export const getSiteSettings = async (req, res) => {
   try {
     let settings = await SiteSettings.findOne();
 
-    // Если настроек ещё нет — создаём
     if (!settings) {
       settings = await SiteSettings.create({
         siteName: "BB",
         domain: "https://bb.by",
         favicon: "",
+        smsLoginEnabled: true,
       });
     }
 
@@ -29,7 +29,6 @@ export const getSiteSettings = async (req, res) => {
     });
   }
 };
-
 
 // ===============================
 // ОБНОВИТЬ НАСТРОЙКИ
@@ -47,6 +46,7 @@ export const updateSiteSettings = async (req, res) => {
       email,
       logo,
       description,
+      smsLoginEnabled,
     } = req.body;
 
     let settings = await SiteSettings.findOne();
@@ -55,49 +55,51 @@ export const updateSiteSettings = async (req, res) => {
       settings = new SiteSettings();
     }
 
-    // Название
     if (siteName !== undefined) {
       settings.siteName = siteName.trim();
     }
 
-    // Домен
     if (domain !== undefined) {
       settings.domain = domain.trim();
     }
 
-    // Favicon
     if (favicon !== undefined) {
       settings.favicon = favicon.trim();
     }
 
-    // Адрес
     if (address !== undefined) {
       settings.address = address.trim();
     }
 
-    // Телефон
     if (phone !== undefined) {
       settings.phone = phone.trim();
     }
 
-    // Telegram
     if (telegram !== undefined) {
       settings.telegram = telegram.trim();
     }
 
-    // Email
     if (email !== undefined) {
       settings.email = email.trim().toLowerCase();
     }
 
-    // Логотип
     if (logo !== undefined) {
       settings.logo = logo.trim();
     }
 
-    // Описание
     if (description !== undefined) {
       settings.description = description.trim();
+    }
+
+    // Техническая настройка входа по SMS
+    if (smsLoginEnabled !== undefined) {
+      if (typeof smsLoginEnabled !== "boolean") {
+        return res.status(400).json({
+          message: "smsLoginEnabled должен быть true или false",
+        });
+      }
+
+      settings.smsLoginEnabled = smsLoginEnabled;
     }
 
     await settings.save();
