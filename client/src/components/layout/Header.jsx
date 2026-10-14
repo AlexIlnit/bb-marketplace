@@ -23,6 +23,7 @@ import { getListingsCount} from "../../api/listingApi";
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 import { getConversations } from "../../api/chatApi";
 import { socket } from "../../socket";
+import SearchBox from "../search/SearchBox";
 
 export default function Header() {
   const { settings } = useSiteSettingsStore();
@@ -376,8 +377,10 @@ useEffect(() => {
   `}
 >
 
-<div 
+<div
   className="
+    relative
+    z-10
     w-full
     max-w-7xl
     mx-auto
@@ -387,7 +390,7 @@ useEffect(() => {
     items-center
     justify-between
     min-w-0
-    overflow-hidden
+    overflow-visible
   "
 >
 
@@ -484,44 +487,9 @@ useEffect(() => {
 
 
 
-            <div
-className="
-hidden
-lg:flex
-items-center
-bg-gray-100
-border
-border-gray-200
-px-4
-rounded-2xl
-w-90
-h-12
-focus-within:ring-2
-focus-within:ring-blue-500/30
-transition
-"
->
-              <Search
-  aria-hidden="true"
-  size={18}
-  className="cursor-pointer"
-  onClick={() => navigate("/")}
-/>
-<input
-  id="header-search"
-  name="search"
-  type="search"
-  placeholder="Поиск товаров"
-  className="
-    flex-1
-    bg-transparent
-    px-2
-    outline-none"
-  value={search}
-  onChange={(e) => setSearch(e.target.value)}
-/>
-
-            </div>
+            <div className="hidden lg:flex w-full max-w-md min-w-0">
+  <SearchBox />
+</div>
 <button
 onClick={() => setCityModal(true)}
 aria-label="Выбрать город"
@@ -974,34 +942,9 @@ transition
         </header>
         <div className="lg:hidden bg-white border-b px-3 py-3">
 
-    <div className="
-    flex
-    items-center
-    bg-gray-100
-    rounded-xl
-    px-3
-    h-11">
-
-        <Search
-            size={18}
-            className="text-gray-500"
-        />
-
-        <input
-  id="mobile-search"
-  name="search"
-  type="search"
-  placeholder="Поиск товаров"
-  className="
-    flex-1
-    bg-transparent
-    px-2
-    outline-none"
-  value={search}
-  onChange={(e) => setSearch(e.target.value)}
-/>
-
-    </div>
+    <div className="relative z-40 border-b border-slate-200 bg-white px-3 py-2 lg:hidden">
+  <SearchBox />
+</div>
 
 </div>
 
