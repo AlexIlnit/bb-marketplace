@@ -38,8 +38,7 @@ export default function Listing() {
     : false;
 
   useEffect(() => {
-    loadListing();
-  }, [id]);
+  let cancelled = false;
 
   const loadListing = async () => {
     try {
@@ -47,15 +46,28 @@ export default function Listing() {
 
       const { data } = await getListingById(id);
 
+      if (cancelled) return;
+
       setListing(data);
       setCurrentImage(0);
       setShowPhone(false);
     } catch (error) {
-      console.error("Ошибка загрузки объявления:", error);
+      if (!cancelled) {
+        console.error("Ошибка загрузки объявления:", error);
+      }
     } finally {
-      setLoading(false);
+      if (!cancelled) {
+        setLoading(false);
+      }
     }
   };
+
+  loadListing();
+
+  return () => {
+    cancelled = true;
+  };
+}, [id]);
 
   // =========================
   // ЗАГРУЗКА
