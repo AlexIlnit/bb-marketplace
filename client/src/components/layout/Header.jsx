@@ -1119,6 +1119,8 @@ transition
             />
 
             <input
+              id="city-search"
+              name="citySearch"
               autoFocus
               value={citySearch}
               onChange={(e) =>

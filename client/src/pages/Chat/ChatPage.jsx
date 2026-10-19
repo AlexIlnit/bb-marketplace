@@ -61,6 +61,8 @@ export default function ChatPage() {
         {/* Input */}
         <div className="p-3 border-t flex gap-2">
           <input
+            id="chatpageMessage"
+            name="chatpageMessage"
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Напишите сообщение..."

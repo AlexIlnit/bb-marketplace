@@ -95,6 +95,8 @@ export default function SearchBox() {
         />
 
         <input
+  id="header-search"
+  name="search"
   type="search"
   value={value}
   onFocus={() => setShow(true)}

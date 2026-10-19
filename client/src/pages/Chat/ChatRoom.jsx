@@ -1642,6 +1642,8 @@ const handleSendMessage = async () => {
       "
     >
       <textarea
+            id="chatpageMessage"
+            name="chatpageMessage"
         value={text}
         onChange={(event) => {
           setText(event.target.value);

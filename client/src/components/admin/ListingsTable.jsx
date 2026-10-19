@@ -62,6 +62,8 @@ export default function ListingsTable({
       <div className="mb-4">
         <div className="relative">
           <input
+            id="setSearch"
+            name="setSearch"
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
