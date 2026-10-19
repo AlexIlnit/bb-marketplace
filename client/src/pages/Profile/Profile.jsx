@@ -1711,32 +1711,41 @@ setProfileModal(false);
 {profileModal && (
   <div
     className="
-      fixed inset-0
-      bg-black/50
-      backdrop-blur-sm
-      z-50
-      flex
-      items-center
-      justify-center
-      p-3
-      md:p-6
-    "
+  fixed inset-0
+  z-[100]
+  flex
+  items-start
+  justify-center
+  overflow-y-auto
+  overscroll-contain
+  bg-slate-950/60
+  backdrop-blur-sm
+  p-2
+  sm:items-center
+  sm:p-4
+"
     onClick={() => setProfileModal(false)}
   >
 
     <div
       onClick={(e) => e.stopPropagation()}
       className="
-        bg-gray-50
-        w-full
-        max-w-2xl
-        max-h-[94vh]
-        overflow-hidden
-        rounded-3xl
-        shadow-2xl
-        flex
-        flex-col
-      "
+  relative
+  flex
+  w-full
+  max-w-2xl
+  h-[calc(100dvh-1rem)]
+  max-h-[900px]
+  min-h-0
+  flex-col
+  overflow-hidden
+  rounded-2xl
+  bg-gray-50
+  shadow-2xl
+  sm:h-auto
+  sm:max-h-[90dvh]
+  sm:rounded-3xl
+"
     >
 
       {/* ================= HEADER ================= */}

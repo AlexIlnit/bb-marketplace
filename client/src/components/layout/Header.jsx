@@ -358,17 +358,11 @@ useEffect(() => {
     <>
       <header
   className={`
-    w-full
-    bg-white/90
-    backdrop-blur-md
-    border-b
-    shadow-sm
-    sticky
-    top-0
-    z-50
-    transition-transform
-    duration-300
-    ease-out
+    sticky top-0 z-50 w-full
+    border-b border-blue-100/80
+    bg-white/95 backdrop-blur-xl
+    shadow-[0_4px_20px_rgba(15,35,80,0.07)]
+    transition-transform duration-300 ease-out
     ${
       showHeader
         ? "translate-y-0"
@@ -440,20 +434,13 @@ useEffect(() => {
   ) : (
     <div
       className="
-        w-11
-        h-11
-        rounded-2xl
-        bg-linear-to-br
-        from-blue-500
-        to-blue-700
-        flex
-        items-center
-        justify-center
-        shadow-lg
-        shadow-blue-500/30
-        group-hover:scale-105
-        transition
-      "
+  flex h-11 w-11 items-center justify-center
+  rounded-2xl
+  bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
+  shadow-lg shadow-blue-700/25
+  transition duration-200
+  group-hover:scale-105
+"
     >
       <span
         className="
@@ -495,23 +482,15 @@ onClick={() => setCityModal(true)}
 aria-label="Выбрать город"
 title="Выбрать город"
 className="
-group
-flex
-items-center
-gap-3
-px-4
-h-11
-rounded-2xl
-bg-linear-to-r
-from-blue-50
-to-indigo-50
-border
-border-blue-100
-text-blue-700
-hover:border-blue-300
-hover:shadow-md
-transition-all
-duration-200
+  group flex h-11 min-w-0 items-center gap-2
+  rounded-xl border border-blue-100
+  bg-linear-to-r from-blue-50 to-indigo-50/70
+  px-3 text-blue-800
+  transition-all duration-200
+  hover:border-blue-300 hover:bg-blue-100/80
+  hover:shadow-md hover:shadow-blue-900/5
+  focus:outline-none focus:ring-2 focus:ring-blue-500/30
+  sm:gap-3 sm:px-4
 "
 >
 <MapPin
@@ -530,7 +509,7 @@ transition
 Местоположение
 </span> */}
 
-<span className="font-semibold text-sm">
+<span className="max-w-24 truncate text-sm font-bold sm:max-w-40">
 {city || region || "Вся Беларусь"}
 </span>
 
@@ -874,24 +853,17 @@ transition
               <Link to="/create-listing">
   <button
     className="
-group
-flex
-items-center
-justify-center
-gap-2
-h-12
-px-5
-rounded-2xl
-bg-linear-to-r
-from-blue-600
-to-blue-700
-text-white
-font-semibold
-shadow-lg
-shadow-blue-500/30
-hover:shadow-xl
-hover:scale-[1.03]
-transition
+  group flex h-11 items-center justify-center gap-2
+  rounded-xl
+  bg-linear-to-r from-blue-700 to-blue-600
+  px-4 text-white font-bold
+  shadow-lg shadow-blue-700/20
+  transition-all duration-200
+  hover:-translate-y-0.5
+  hover:from-blue-800 hover:to-blue-700
+  hover:shadow-xl hover:shadow-blue-700/25
+  focus:outline-none focus:ring-2
+  focus:ring-blue-500 focus:ring-offset-2
 "
   >
     <span
@@ -942,7 +914,7 @@ transition
         </header>
         <div className="lg:hidden bg-white border-b px-3 py-3">
 
-    <div className="relative z-40 border-b border-slate-200 bg-white px-3 py-2 lg:hidden">
+    <div className="w-full rounded-2xl border border-slate-200 bg-white transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10">
   <SearchBox />
 </div>
 

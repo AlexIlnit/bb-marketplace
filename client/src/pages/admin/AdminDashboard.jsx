@@ -1,9 +1,26 @@
+
 import { useEffect, useState } from "react";
 
 import {
-  getAdminUsers,
-  getAdminListings,
-} from "../../api/adminApi";
+  LayoutDashboard,
+  Package,
+  Users,
+  MessageCircle,
+  Headset,
+  FolderTree,
+  Settings,
+  Globe,
+  Wrench,
+  Sparkles,
+  Clock3,
+  CheckCircle2,
+  XCircle,
+  Layers3,
+  ArrowUpRight,
+  ShieldCheck,
+} from "lucide-react";
+
+import { getAdminUsers, getAdminListings } from "../../api/adminApi";
 
 import ListingsTable from "../../components/admin/ListingsTable";
 import UsersTable from "../../components/admin/UsersTable";
@@ -19,6 +36,92 @@ import AdminTechnicalSettings from "./AdminTechnicalSettings";
 
 import { Helmet } from "react-helmet-async";
 
+const navigation = [
+  {
+    id: "listings",
+    label: "Объявления",
+    icon: Package,
+    description: "Модерация и публикации",
+  },
+  {
+    id: "users",
+    label: "Пользователи",
+    icon: Users,
+    description: "Управление аккаунтами",
+  },
+  {
+    id: "chats",
+    label: "Чаты",
+    icon: MessageCircle,
+    description: "Переписки пользователей",
+  },
+  {
+    id: "support",
+    label: "Поддержка",
+    icon: Headset,
+    description: "Обращения и оценки",
+  },
+  {
+    id: "categories",
+    label: "Категории",
+    icon: FolderTree,
+    description: "Структура каталога",
+  },
+  {
+    id: "settings",
+    label: "Настройки",
+    icon: Settings,
+    description: "Параметры приложения",
+  },
+  {
+    id: "siteSettings",
+    label: "Настройки сайта",
+    icon: Globe,
+    description: "Внешний вид и информация",
+  },
+  {
+    id: "technicalSettings",
+    label: "Технические",
+    icon: Wrench,
+    description: "Системные параметры",
+  },
+];
+
+const statusOptions = [
+  {
+    id: "pending",
+    label: "На модерации",
+    icon: Clock3,
+    activeClass: "border-amber-200 bg-amber-50 text-amber-800",
+    iconClass: "bg-amber-100 text-amber-700",
+    countClass: "bg-amber-100 text-amber-800",
+  },
+  {
+    id: "approved",
+    label: "Одобренные",
+    icon: CheckCircle2,
+    activeClass: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    iconClass: "bg-emerald-100 text-emerald-700",
+    countClass: "bg-emerald-100 text-emerald-800",
+  },
+  {
+    id: "rejected",
+    label: "Отклонённые",
+    icon: XCircle,
+    activeClass: "border-rose-200 bg-rose-50 text-rose-800",
+    iconClass: "bg-rose-100 text-rose-700",
+    countClass: "bg-rose-100 text-rose-800",
+  },
+  {
+    id: "all",
+    label: "Все объявления",
+    icon: Layers3,
+    activeClass: "border-blue-200 bg-blue-50 text-blue-800",
+    iconClass: "bg-blue-100 text-blue-700",
+    countClass: "bg-blue-100 text-blue-800",
+  },
+];
+
 export default function AdminDashboard() {
   const [tab, setTab] = useState("listings");
   const [statusTab, setStatusTab] = useState("pending");
@@ -32,11 +135,18 @@ export default function AdminDashboard() {
 
   const loadData = async () => {
     try {
-      const usersRes = await getAdminUsers();
-      const listingsRes = await getAdminListings();
+      const [usersRes, listingsRes] = await Promise.all([
+        getAdminUsers(),
+        getAdminListings(),
+      ]);
 
-      setUsers(usersRes.data);
-      setListings(listingsRes.data);
+      setUsers(
+        Array.isArray(usersRes.data) ? usersRes.data : []
+      );
+
+      setListings(
+        Array.isArray(listingsRes.data) ? listingsRes.data : []
+      );
     } catch (error) {
       console.error(
         "Ошибка загрузки данных админ-панели:",
@@ -45,345 +155,352 @@ export default function AdminDashboard() {
     }
   };
 
-  const filteredListings = listings.filter((l) => {
-    if (statusTab === "all") {
-      return true;
-    }
-
-    return l.status === statusTab;
+  const filteredListings = listings.filter((listing) => {
+    if (statusTab === "all") return true;
+    return listing.status === statusTab;
   });
+
+  const countByStatus = (status) =>
+    listings.filter((listing) => listing.status === status).length;
+
+  const stats = [
+    {
+      label: "Всего объявлений",
+      value: listings.length,
+      icon: Package,
+      iconClass: "bg-blue-100 text-blue-700",
+    },
+    {
+      label: "На модерации",
+      value: countByStatus("pending"),
+      icon: Clock3,
+      iconClass: "bg-amber-100 text-amber-700",
+    },
+    {
+      label: "Опубликовано",
+      value: countByStatus("approved"),
+      icon: CheckCircle2,
+      iconClass: "bg-emerald-100 text-emerald-700",
+    },
+    {
+      label: "Пользователи",
+      value: users.length,
+      icon: Users,
+      iconClass: "bg-violet-100 text-violet-700",
+    },
+  ];
+
+  const currentPage =
+    navigation.find((item) => item.id === tab) || navigation[0];
 
   return (
     <MainLayout>
       <Helmet>
-        <title>
-          Панель администратора | BB доска объявлений
-        </title>
-
+        <title>Панель администратора | BB — доска объявлений</title>
         <meta
           name="description"
-          content="Панель администратора"
+          content="Управление объявлениями, пользователями, категориями и настройками BB."
         />
       </Helmet>
 
-      <div className="max-w-7xl mx-auto p-3 sm:p-4 md:p-6">
+      <div className="mx-auto w-full max-w-400 min-w-0 px-3 pb-10 pt-4 sm:px-5 sm:pt-6 lg:px-8">
+        {/* Шапка панели */}
+        <section className="relative mb-6 overflow-hidden rounded-[28px] bg-linear-to-br from-[#101d3b] via-blue-950 to-blue-800 px-5 py-7 text-white shadow-xl shadow-blue-950/10 sm:px-8 sm:py-8 lg:px-10">
+          <div className="pointer-events-none absolute -right-12 -top-24 h-72 w-72 rounded-full bg-blue-400/15 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-cyan-400/10 blur-3xl" />
 
-        {/* =====================================================
-            TOP NAV
-        ===================================================== */}
+          <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+            <div className="min-w-0">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-blue-100 backdrop-blur-sm">
+                <ShieldCheck size={15} />
+                Панель управления BB
+              </div>
 
-        <div className="grid grid-cols-2 md:flex gap-3 mb-6">
+              <h1 className="flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">
+                Администрирование
+                <Sparkles
+                  size={25}
+                  className="shrink-0 text-cyan-300"
+                />
+              </h1>
 
-          {/* Объявления */}
-
-          <button
-            onClick={() => setTab("listings")}
-            className={`
-              px-4
-              py-3
-              rounded-xl
-              font-medium
-              transition
-              ${
-                tab === "listings"
-                  ? "bg-blue-600 text-white"
-                  : "bg-white border hover:bg-gray-50"
-              }
-            `}
-          >
-            Объявления
-          </button>
-
-          {/* Пользователи */}
-
-          <button
-            onClick={() => setTab("users")}
-            className={`
-              px-4
-              py-3
-              rounded-xl
-              font-medium
-              transition
-              ${
-                tab === "users"
-                  ? "bg-blue-600 text-white"
-                  : "bg-white border hover:bg-gray-50"
-              }
-            `}
-          >
-            Пользователи
-          </button>
-
-          {/* Чаты */}
-
-          <button
-            onClick={() => setTab("chats")}
-            className={`
-              px-4
-              py-3
-              rounded-xl
-              font-medium
-              transition
-              ${
-                tab === "chats"
-                  ? "bg-blue-600 text-white"
-                  : "bg-white border hover:bg-gray-50"
-              }
-            `}
-          >
-            Чаты
-          </button>
-
-          {/* Поддержка */}
-
-          <button
-            onClick={() => setTab("support")}
-            className={`
-              px-4
-              py-3
-              rounded-xl
-              font-medium
-              transition
-              ${
-                tab === "support"
-                  ? "bg-blue-600 text-white"
-                  : "bg-white border hover:bg-gray-50"
-              }
-            `}
-          >
-            Поддержка
-          </button>
-
-          {/* Категории */}
-
-          <button
-            onClick={() => setTab("categories")}
-            className={`
-              px-4
-              py-3
-              rounded-xl
-              font-medium
-              transition
-              ${
-                tab === "categories"
-                  ? "bg-blue-600 text-white"
-                  : "bg-white border hover:bg-gray-50"
-              }
-            `}
-          >
-            Категории
-          </button>
-
-          {/* Настройки */}
-
-          <button
-            onClick={() => setTab("settings")}
-            className={`
-              px-4
-              py-3
-              rounded-xl
-              font-medium
-              transition
-              ${
-                tab === "settings"
-                  ? "bg-blue-600 text-white"
-                  : "bg-white border hover:bg-gray-50"
-              }
-            `}
-          >
-            Настройки
-          </button>
-
-          {/* Настройки сайта */}
-
-          <button
-            onClick={() => setTab("siteSettings")}
-            className={`
-              px-4
-              py-3
-              rounded-xl
-              font-medium
-              transition
-              ${
-                tab === "siteSettings"
-                  ? "bg-blue-600 text-white"
-                  : "bg-white border hover:bg-gray-50"
-              }
-            `}
-          >
-            Настройки сайта
-          </button>
-          {/* Технические настройки */}
-
-<button
-  onClick={() => setTab("technicalSettings")}
-  className={`
-    px-4
-    py-3
-    rounded-xl
-    font-medium
-    transition
-    ${
-      tab === "technicalSettings"
-        ? "bg-blue-600 text-white"
-        : "bg-white border hover:bg-gray-50"
-    }
-  `}
->
-  Технические настройки
-</button>
-        </div>
-
-        {/* =====================================================
-            LISTINGS
-        ===================================================== */}
-
-        {tab === "listings" && (
-          <>
-            {/* STATUS FILTER */}
-
-            <div className="grid grid-cols-2 md:flex gap-3 mb-6">
-
-              <button
-                onClick={() =>
-                  setStatusTab("pending")
-                }
-                className={`
-                  px-3
-                  py-2
-                  rounded-xl
-                  transition
-                  ${
-                    statusTab === "pending"
-                      ? "bg-yellow-500 text-white"
-                      : "bg-white hover:bg-gray-50"
-                  }
-                `}
-              >
-                На модерации
-              </button>
-
-              <button
-                onClick={() =>
-                  setStatusTab("approved")
-                }
-                className={`
-                  px-3
-                  py-2
-                  rounded-xl
-                  transition
-                  ${
-                    statusTab === "approved"
-                      ? "bg-green-600 text-white"
-                      : "bg-white hover:bg-gray-50"
-                  }
-                `}
-              >
-                Одобренные
-              </button>
-
-              <button
-                onClick={() =>
-                  setStatusTab("rejected")
-                }
-                className={`
-                  px-3
-                  py-2
-                  rounded-xl
-                  transition
-                  ${
-                    statusTab === "rejected"
-                      ? "bg-red-600 text-white"
-                      : "bg-white hover:bg-gray-50"
-                  }
-                `}
-              >
-                Отклонённые
-              </button>
-
-              <button
-                onClick={() =>
-                  setStatusTab("all")
-                }
-                className="
-                  px-3
-                  py-2
-                  rounded-xl
-                  bg-gray-100
-                  hover:bg-gray-200
-                  transition
-                "
-              >
-                Все
-              </button>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">
+                Управляйте объявлениями, пользователями и настройками
+                маркетплейса из одного места.
+              </p>
             </div>
 
-            {/* TABLE */}
+            <div className="flex shrink-0 items-center gap-3 self-start rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md sm:self-auto">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10">
+                <LayoutDashboard size={23} />
+              </div>
+              <div>
+                <p className="text-sm font-bold">BB Admin</p>
+                <p className="mt-0.5 text-xs text-blue-100">
+                  Центр управления
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
 
-            <ListingsTable
-              listings={filteredListings}
-              reload={loadData}
-            />
-          </>
-        )}
+        {/* Сводная статистика */}
+        <section className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          {stats.map((stat) => {
+            const Icon = stat.icon;
 
-        {/* =====================================================
-            USERS
-        ===================================================== */}
+            return (
+              <div
+                key={stat.label}
+                className="group min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${stat.iconClass}`}
+                  >
+                    <Icon size={20} />
+                  </div>
 
-        {tab === "users" && (
-          <UsersTable
-            users={users}
-            setUsers={setUsers}
-            reload={loadData}
-          />
-        )}
+                  <ArrowUpRight
+                    size={17}
+                    className="text-slate-300 transition group-hover:text-blue-600"
+                  />
+                </div>
 
-        {/* =====================================================
-            CHATS
-        ===================================================== */}
+                <p className="mt-4 wrap-break-word text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                  {stat.value.toLocaleString("ru-RU")}
+                </p>
 
-        {tab === "chats" && (
-          <AdminChats />
-        )}
+                <p className="mt-1 text-xs font-medium leading-5 text-slate-500 sm:text-sm">
+                  {stat.label}
+                </p>
+              </div>
+            );
+          })}
+        </section>
 
-        {/* =====================================================
-            SUPPORT RATINGS
-        ===================================================== */}
+        {/* Основная навигация */}
+        <section className="mb-6 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-4">
+          <div className="mb-3 flex items-center justify-between px-1">
+            <h2 className="text-sm font-bold text-slate-800">
+              Разделы панели
+            </h2>
+            <span className="text-xs text-slate-400">
+              {navigation.length} разделов
+            </span>
+          </div>
 
-        {tab === "support" && (
-          <AdminSupportRatings />
-        )}
+          <nav
+            aria-label="Разделы админ-панели"
+            className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
+          >
+            {navigation.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
 
-        {/* =====================================================
-            CATEGORIES
-        ===================================================== */}
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  aria-pressed={active}
+                  className={`group flex min-h-19 min-w-0 items-center gap-3 rounded-xl border p-3 text-left transition duration-200 active:scale-[0.98] sm:p-3.5 ${
+                    active
+                      ? "border-blue-700 bg-linear-to-r from-blue-700 to-blue-600 text-white shadow-md shadow-blue-700/15"
+                      : "border-transparent bg-slate-50 text-slate-700 hover:border-blue-100 hover:bg-blue-50"
+                  }`}
+                >
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
+                      active
+                        ? "bg-white/15 text-white"
+                        : "bg-white text-slate-500 shadow-sm group-hover:text-blue-700"
+                    }`}
+                  >
+                    <Icon size={20} />
+                  </span>
 
-        {tab === "categories" && (
-          <AdminCategories />
-        )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block wrap-break-word text-xs font-bold leading-5 sm:text-sm">
+                      {item.label}
+                    </span>
+                    <span
+                      className={`mt-0.5 hidden text-[10px] leading-4 sm:block ${
+                        active ? "text-blue-100" : "text-slate-400"
+                      }`}
+                    >
+                      {item.description}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        </section>
 
-        {/* =====================================================
-            SETTINGS
-        ===================================================== */}
+        {/* Контент выбранного раздела */}
+        <section className="min-w-0">
+          {/* Заголовок текущего раздела */}
+          <div className="mb-5 flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
+              <currentPage.icon size={22} />
+            </div>
 
-        {tab === "settings" && (
-          <AdminSettings />
-        )}
+            <div className="min-w-0">
+              <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+                {currentPage.label}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
+                {currentPage.description}
+              </p>
+            </div>
+          </div>
 
-        {/* =====================================================
-            SITE SETTINGS
-        ===================================================== */}
+          {/* Объявления */}
+          {tab === "listings" && (
+            <div className="min-w-0">
+              <div className="mb-5 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-4">
+                <div className="mb-3 px-1">
+                  <h3 className="text-sm font-bold text-slate-800">
+                    Фильтр по статусу
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Выберите объявления для просмотра и модерации.
+                  </p>
+                </div>
 
-        {tab === "siteSettings" && (
-          <AdminSiteSettings />
-        )}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {statusOptions.map((option) => {
+                    const Icon = option.icon;
+                    const active = statusTab === option.id;
 
-        {/* TECHNICAL SETTINGS */}
+                    const count =
+                      option.id === "all"
+                        ? listings.length
+                        : countByStatus(option.id);
 
-{tab === "technicalSettings" && (
-  <AdminTechnicalSettings />
-)}
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setStatusTab(option.id)}
+                        aria-pressed={active}
+                        className={`flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition active:scale-[0.98] ${
+                          active
+                            ? option.activeClass
+                            : "border-slate-100 bg-slate-50 text-slate-600 hover:border-slate-200 hover:bg-white"
+                        }`}
+                      >
+                        <Icon size={18} className="shrink-0" />
+
+                        <span className="min-w-0 flex-1 text-xs font-semibold leading-4 sm:text-sm">
+                          {option.label}
+                        </span>
+
+                        <span
+                          className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded-lg px-1.5 text-xs font-bold ${
+                            active
+                              ? option.countClass
+                              : "bg-white text-slate-500"
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-4 sm:px-5">
+                  <div>
+                    <h3 className="font-bold text-slate-900">
+                      Список объявлений
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Найдено: {filteredListings.length}
+                    </p>
+                  </div>
+
+                  <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+                    {statusOptions.find(
+                      (option) => option.id === statusTab
+                    )?.label}
+                  </span>
+                </div>
+
+                <div className="min-w-0 p-2 sm:p-4">
+                  <ListingsTable
+                    listings={filteredListings}
+                    reload={loadData}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Пользователи */}
+          {tab === "users" && (
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-5">
+              <UsersTable
+                users={users}
+                setUsers={setUsers}
+                reload={loadData}
+              />
+            </div>
+          )}
+
+          {/* Чаты */}
+          {tab === "chats" && (
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-5">
+              <AdminChats />
+            </div>
+          )}
+
+          {/* Поддержка */}
+          {tab === "support" && (
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-5">
+              <AdminSupportRatings />
+            </div>
+          )}
+
+          {/* Категории */}
+          {tab === "categories" && (
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-5">
+              <AdminCategories />
+            </div>
+          )}
+
+          {/* Настройки */}
+          {tab === "settings" && (
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-5">
+              <AdminSettings />
+            </div>
+          )}
+
+          {/* Настройки сайта */}
+          {tab === "siteSettings" && (
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-5">
+              <AdminSiteSettings />
+            </div>
+          )}
+
+          {/* Технические настройки */}
+          {tab === "technicalSettings" && (
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-5">
+              <AdminTechnicalSettings />
+            </div>
+          )}
+        </section>
+
+        {/* Нижняя подпись */}
+        <footer className="mt-8 flex flex-wrap items-center justify-center gap-2 border-t border-slate-200/80 py-5 text-center text-xs text-slate-400">
+          <ShieldCheck size={15} />
+          <span>BB Admin</span>
+          <span>·</span>
+          <span>Панель управления маркетплейсом</span>
+        </footer>
       </div>
     </MainLayout>
   );

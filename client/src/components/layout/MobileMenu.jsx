@@ -1,3 +1,4 @@
+
 import {
   X,
   Heart,
@@ -5,7 +6,10 @@ import {
   LogOut,
   PlusCircle,
   MessageCircle,
-  Shield
+  Shield,
+  House,
+  ChevronRight,
+  Store,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
@@ -22,109 +26,233 @@ export default function MobileMenu({ open, onClose, user }) {
     navigate("/");
   };
 
-  return (
-    <div className="fixed inset-0 bg-black/50 z-50">
-      <div className="bg-white w-72 h-full p-4">
+  const menuItems = [
+    {
+      to: "/",
+      label: "Главная",
+      icon: House,
+    },
+    {
+      to: "/favorites",
+      label: "Избранное",
+      icon: Heart,
+    },
+    {
+      to: "/messages",
+      label: "Сообщения",
+      icon: MessageCircle,
+    },
+  ];
 
-        {/* HEADER */}
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="font-bold text-lg">Меню</h2>
-          <button onClick={onClose}>
-            <X />
-          </button>
+  const linkClass =
+    "group flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-slate-700 transition-all duration-200 hover:bg-blue-50 hover:text-blue-700 active:scale-[0.98]";
+
+  const iconClass =
+    "shrink-0 text-slate-400 transition-colors duration-200 group-hover:text-blue-600";
+
+  return (
+    <div
+      className="fixed inset-0 z-100 bg-slate-950/55 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Мобильное меню"
+        className="flex h-full w-[min(340px,88vw)] flex-col overflow-hidden border-r border-white/20 bg-white shadow-2xl shadow-slate-950/20 animate-in slide-in-from-left duration-200"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Верхняя часть */}
+        <div className="relative shrink-0 overflow-hidden bg-linear-to-br from-[#101d3b] via-blue-950 to-blue-800 px-5 pb-5 pt-5 text-white">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-blue-400/20 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-16 left-20 h-32 w-32 rounded-full bg-cyan-400/15 blur-2xl" />
+
+          <div className="relative flex items-center justify-between">
+            <Link
+              to="/"
+              onClick={onClose}
+              className="flex items-center gap-3"
+              aria-label="BB — главная"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/15 bg-white/10 shadow-lg backdrop-blur-sm">
+                <Store size={24} strokeWidth={2.2} />
+              </span>
+
+              <span>
+                <span className="block text-xl font-extrabold tracking-tight">
+                  BB
+                </span>
+                <span className="block text-[11px] font-medium text-blue-100">
+                  Покупай. Продавай. Находи.
+                </span>
+              </span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Закрыть меню"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white transition hover:bg-white/20 active:scale-95"
+            >
+              <X size={21} />
+            </button>
+          </div>
+
+          {user ? (
+            <Link
+              to="/profile"
+              onClick={onClose}
+              className="relative mt-5 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 p-3 transition hover:bg-white/15"
+            >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/20 bg-white/15">
+                {user.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <User size={22} />
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold">
+                  {user.name || "Мой профиль"}
+                </p>
+                <p className="mt-0.5 text-xs text-blue-100">
+                  {user.role === "admin" ? "Администратор" : "Личный кабинет"}
+                </p>
+              </div>
+
+              <ChevronRight size={18} className="shrink-0 text-blue-100" />
+            </Link>
+          ) : (
+            <div className="relative mt-5">
+              <p className="text-lg font-bold">Добро пожаловать!</p>
+              <p className="mt-1 text-sm leading-5 text-blue-100">
+                Находите нужное и продавайте легко.
+              </p>
+            </div>
+          )}
         </div>
 
-        <nav className="flex flex-col gap-3">
+        {/* Навигация */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5">
+          <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+            Навигация
+          </p>
 
-          {/* HOME */}
-          <Link
-            to="/"
-            onClick={onClose}
-            className="flex items-center gap-2"
-          >
-            🏠 Главная
-          </Link>
+          <nav className="flex flex-col gap-1">
+            {menuItems.map(({ to, label, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                onClick={onClose}
+                className={linkClass}
+              >
+                <Icon size={19} className={iconClass} />
+                <span className="flex-1">{label}</span>
+                <ChevronRight
+                  size={16}
+                  className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-500"
+                />
+              </Link>
+            ))}
+          </nav>
 
-          {/* FAVORITES */}
-          <Link
-            to="/favorites"
-            onClick={onClose}
-            className="flex items-center gap-2"
-          >
-            <Heart 
-            size={18}
-            aria-hidden="true" />
-            Избранное
-          </Link>
-          {/* messages */}
-          <Link
-            to="/messages"
-            onClick={onClose}
-            className="flex items-center gap-2"
-          >
-            <MessageCircle size={18} />
-            Сообщения
-          </Link>
-          
-
-          {/* CREATE LISTING (как desktop) */}
           {user && (
-            <Link
-              to="/create-listing"
-              onClick={onClose}
-              className="flex items-center gap-2"
-            >
-              <PlusCircle size={18} />
-              Подать объявление
-            </Link>
-          )}
+            <>
+              <div className="my-5 border-t border-slate-100" />
 
-          {/* ADMIN */}
-          {user?.role === "admin" && (
-            <Link
-              to="/admin"
-              onClick={onClose}
-              className="flex items-center gap-2"
-            >
-              <Shield size={18} />
-              Админ панель
-            </Link>
-          )}
-
-          {/* AUTH SECTION (как desktop) */}
-          {user ? (
-            <div className="flex items-center justify-between mt-4 pt-4 border-t">
+              <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                Мои возможности
+              </p>
 
               <Link
-                to="/profile"
+                to="/create-listing"
                 onClick={onClose}
-                className="flex items-center gap-2"
+                className="group relative flex min-h-14.5 items-center gap-3 overflow-hidden rounded-2xl bg-linear-to-r from-blue-700 via-blue-600 to-indigo-600 px-4 text-white shadow-lg shadow-blue-700/20 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-blue-700/25 active:translate-y-0"
               >
-                <User size={18} />
-                {user.name}
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15">
+                  <PlusCircle size={21} />
+                </span>
+
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold">
+                    Подать объявление
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-blue-100">
+                    Разместите товар или услугу
+                  </span>
+                </span>
+
+                <ChevronRight size={18} className="shrink-0 text-white/80" />
               </Link>
 
-              <button
-                onClick={handleLogout}
-                className="text-red-500"
-              >
-                <LogOut size={18} />
-              </button>
-
-            </div>
-          ) : (
-            <Link
-              to="/login"
-              onClick={onClose}
-              className="flex items-center gap-2 mt-4 pt-4 border-t"
-            >
-              <User size={18} />
-              Войти
-            </Link>
+              {user.role === "admin" && (
+                <Link
+                  to="/admin"
+                  onClick={onClose}
+                  className={`${linkClass} mt-2`}
+                >
+                  <Shield size={19} className={iconClass} />
+                  <span className="flex-1">Админ-панель</span>
+                  <ChevronRight
+                    size={16}
+                    className="text-slate-300 transition group-hover:text-blue-500"
+                  />
+                </Link>
+              )}
+            </>
           )}
 
-        </nav>
-      </div>
+          {!user && (
+            <div className="mt-5 rounded-2xl border border-blue-100 bg-linear-to-br from-blue-50 to-indigo-50 p-4">
+              <p className="text-sm font-bold text-slate-800">
+                Присоединяйтесь к BB
+              </p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">
+                Войдите, чтобы сохранять объявления и общаться с продавцами.
+              </p>
+
+              <Link
+                to="/login"
+                onClick={onClose}
+                className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-blue-700 to-blue-600 px-4 text-sm font-bold text-white shadow-md shadow-blue-700/15 transition hover:brightness-110 active:scale-[0.98]"
+              >
+                <User size={17} />
+                Войти в аккаунт
+              </Link>
+            </div>
+          )}
+        </div>
+
+        {/* Нижняя часть */}
+        {user && (
+          <div className="shrink-0 border-t border-slate-100 bg-slate-50/80 p-4">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="group flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-slate-500 transition hover:bg-red-50 hover:text-red-600 active:scale-[0.99]"
+            >
+              <LogOut
+                size={19}
+                className="text-slate-400 transition group-hover:text-red-500"
+              />
+              Выйти из аккаунта
+            </button>
+          </div>
+        )}
+
+        {!user && (
+          <div className="shrink-0 border-t border-slate-100 px-5 py-3 text-center">
+            <p className="text-[11px] text-slate-400">
+              BB — всё нужное рядом
+            </p>
+          </div>
+        )}
+      </aside>
     </div>
   );
 }

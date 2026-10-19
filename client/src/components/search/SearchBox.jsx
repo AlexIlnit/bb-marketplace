@@ -86,7 +86,7 @@ export default function SearchBox() {
     <form
       ref={boxRef}
       onSubmit={handleSubmit}
-      className="relative z-100 w-full min-w-0"
+      className="relative z-50 w-full min-w-0"
     >
       <div className="flex h-11 min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 transition focus-within:border-blue-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/20">
         <Search
