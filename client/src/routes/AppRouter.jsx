@@ -84,6 +84,14 @@ export default function AppRouter() {
             </ProtectedRoute>
           }
         />
+        <Route
+  path="/edit-listing/:id"
+  element={
+    <ProtectedRoute>
+      <CreateListing />
+    </ProtectedRoute>
+  }
+/>
 
         <Route
           path="/profile"

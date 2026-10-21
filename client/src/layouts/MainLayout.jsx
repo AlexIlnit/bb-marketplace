@@ -8,7 +8,7 @@ import SupportWidget from "../components/support/SupportWidget";
 
 export default function MainLayout({ children }) {
   return (
-    <div className="w-full max-w-full min-w-0 overflow-x-hidden">
+    <div className="w-full min-w-0">
       <Header />
 
       <main
@@ -19,7 +19,6 @@ export default function MainLayout({ children }) {
           mx-auto
           px-3
           sm:px-4
-          overflow-x-hidden
         "
       >
         {children}

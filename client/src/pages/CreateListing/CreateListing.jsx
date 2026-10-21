@@ -1,15 +1,18 @@
 import { useEffect, useState, useRef } from "react";
-import { createListing } from "../../api/listingApi";
-import { useNavigate } from "react-router-dom";
+import {
+  createListing,
+  getListingById,
+  updateListing,
+} from "../../api/listingApi";
+import { useNavigate, useParams, Link } from "react-router-dom";
 import { useCategoryStore } from "../../store/categoryStore";
 import MainLayout from "../../layouts/MainLayout";
 import { useAuthStore } from "../../store/authStore";
 import { regions } from "../../data/regions";
-import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { categoryCharacteristics } from "../../data/categoryCharacteristics";
 import { carData } from "../../data/carData";
-import { truckData  } from "../../data/truckData";
+import { truckData } from "../../data/truckData";
 import { motoData } from "../../data/motoData";
 import { phoneData } from "../../data/phoneData";
 import { tabletData } from "../../data/tabletData";
@@ -22,6 +25,10 @@ import { homeApplianceData } from "../../data/homeApplianceData";
 
 
 export default function CreateListing() {
+
+  const { id } = useParams();
+  const isEditing = Boolean(id);
+
 
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
@@ -58,7 +65,19 @@ const characteristicConfig = selectedCategory?.slug
   ? categoryCharacteristics[selectedCategory.slug]
   : null;
 
-
+const hasCharacteristics = Boolean(characteristicConfig);
+const sectionIndexes = {
+  title: 0,
+  category: 1,
+  characteristics: 2,
+  condition: hasCharacteristics ? 3 : 2,
+  description: hasCharacteristics ? 4 : 3,
+  photos: hasCharacteristics ? 5 : 4,
+  price: hasCharacteristics ? 6 : 5,
+  location: hasCharacteristics ? 7 : 6,
+  seller: hasCharacteristics ? 8 : 7,
+  contact: hasCharacteristics ? 9 : 8,
+};
 // =====================================================
 // АВТОМОБИЛИ / ГРУЗОВИКИ
 // =====================================================
@@ -244,6 +263,9 @@ const [loading, setLoading] = useState(false);
   const [images, setImages] = useState([]);
   const [previews, setPreviews] = useState([]);
 
+  const [existingImages, setExistingImages] = useState([]);
+  const [loadingListing, setLoadingListing] = useState(false);
+
   const [noPhotos, setNoPhotos] = useState(false);
 
   const [activeStep, setActiveStep] = useState(1);
@@ -254,64 +276,178 @@ const [loading, setLoading] = useState(false);
   
   
 
-  const stepRefs = Array.from({ length: 10 }, () => useRef(null)); 
+  const stepRefs = useRef([]);
+
+const setStepRef = (index) => (element) => {
+  stepRefs.current[index] = element;
+};
 
   const [loadingImage, setLoadingImage] = useState(null);
 
- const handleImageSelect = (e, index) => {
+const MAX_IMAGES = 5;
+
+const handleImageSelect = (e) => {
   const file = e.target.files?.[0];
+
+  // Разрешаем повторно выбрать тот же файл.
+  e.target.value = "";
+
   if (!file) return;
 
-  setLoadingImage(index);
+  if (existingImages.length + images.length >= MAX_IMAGES) {
+    alert("Можно добавить не более 5 фотографий.");
+    return;
+  }
+
+  if (!file.type.startsWith("image/")) {
+    alert("Выберите файл изображения.");
+    return;
+  }
+
   setNoPhotos(false);
+  setImages((prev) => [...prev, file]);
 
-  const newImages = [...images];
-  newImages[index] = file;
-  setImages(newImages);
+  setPreviews((prev) => [
+    ...prev,
+    {
+      file,
+      url: URL.createObjectURL(file),
+    },
+  ]);
+};
 
-  const newPreviews = [...previews];
-  newPreviews[index] = {
-    file,
-    url: URL.createObjectURL(file),
-  };
-  setPreviews(newPreviews);
 
-  setLoadingImage(null);
+const sectionNumbers = {
+  title: 1,
+  category: 2,
+  characteristics: 3,
+  condition: hasCharacteristics ? 4 : 3,
+  description: hasCharacteristics ? 5 : 4,
+  photos: hasCharacteristics ? 6 : 5,
+  price: hasCharacteristics ? 7 : 6,
+  location: hasCharacteristics ? 8 : 7,
+  seller: hasCharacteristics ? 9 : 8,
+  contact: hasCharacteristics ? 10 : 9,
 };
 
 const removeImage = (index) => {
-  setImages((prev) => {
-    const updated = prev.filter((_, i) => i !== index);
-
-    if (updated.length === 0) {
-      setNoPhotos(false);
-    }
-
-    return updated;
-  });
+  setImages((prev) => prev.filter((_, i) => i !== index));
 
   setPreviews((prev) => {
-    const updated = [...prev];
+    const preview = prev[index];
 
-    if (updated[index]?.url) {
-      URL.revokeObjectURL(updated[index].url);
+    if (preview?.url) {
+      URL.revokeObjectURL(preview.url);
     }
 
-    updated.splice(index, 1);
-
-    return updated;
+    return prev.filter((_, i) => i !== index);
   });
 };
+
+const removeExistingImage = (index) => {
+  setExistingImages((prev) =>
+    prev.filter((_, i) => i !== index)
+  );
+};
+
+const previewsRef = useRef([]);
+
+useEffect(() => {
+  previewsRef.current = previews;
+}, [previews]);
+
 useEffect(() => {
   return () => {
-    previews.forEach((p) => URL.revokeObjectURL(p.url));
+    previewsRef.current.forEach((preview) => {
+      URL.revokeObjectURL(preview.url);
+    });
   };
-}, [previews]);
+}, []);
 
   useEffect(() => {
     fetchCategories();
   }, []);
 
+useEffect(() => {
+  if (!isEditing) return;
+
+  let cancelled = false;
+
+  const loadListing = async () => {
+    setLoadingListing(true);
+
+    try {
+      const response = await getListingById(id);
+      const listing = response.data?.listing ?? response.data;
+
+      if (!listing || cancelled) return;
+
+      const categoryId =
+        typeof listing.category === "object"
+          ? listing.category?._id
+          : listing.category;
+
+      const price = Number(listing.price ?? 0);
+
+      let loadedCharacteristics = listing.characteristics ?? {};
+
+      if (typeof loadedCharacteristics === "string") {
+        try {
+          loadedCharacteristics = JSON.parse(loadedCharacteristics);
+        } catch {
+          loadedCharacteristics = {};
+        }
+      }
+
+      setForm({
+        title: listing.title ?? "",
+        description: listing.description ?? "",
+        price: String(price),
+        region: listing.region ?? "",
+        city: listing.city ?? "",
+        category: categoryId ? String(categoryId) : "",
+        condition: listing.condition ?? "used",
+        sellerType: listing.sellerType ?? "private",
+        showPhone: listing.showPhone !== false,
+        allowChat: listing.allowChat !== false,
+      });
+
+      setRegion(listing.region ?? "");
+      setCity(listing.city ?? "");
+      setCharacteristics(loadedCharacteristics);
+      setIsFree(price === 0);
+
+      setExistingImages(
+        Array.isArray(listing.images) ? listing.images : []
+      );
+
+      setImages([]);
+      setPreviews([]);
+      setNoPhotos(false);
+    } catch (error) {
+      console.error("Ошибка загрузки объявления:", error);
+
+      if (!cancelled) {
+        alert(
+          error?.response?.data?.message ||
+            "Не удалось загрузить объявление для редактирования."
+        );
+
+        navigate("/profile");
+      }
+    } finally {
+      if (!cancelled) {
+        setLoadingListing(false);
+      }
+    }
+  };
+
+  loadListing();
+
+  return () => {
+    cancelled = true;
+  };
+}, [id, isEditing, navigate]);
   
 
   const handleChange = (e) => {
@@ -467,7 +603,7 @@ const closeCategoryModal = () => {
   setCategoryPath([]);
 };
 
- const submit = async (e) => {
+const submit = async (e) => {
   e.preventDefault();
 
   if (!user?.phone) {
@@ -492,23 +628,49 @@ const closeCategoryModal = () => {
     return;
   }
 
+  if (characteristicConfig) {
+  const missingField = characteristicConfig.fields.find((field) => {
+    if (!field.required) return false;
+
+    const value = characteristics[field.name];
+
+    return (
+      value === undefined ||
+      value === null ||
+      String(value).trim() === ""
+    );
+  });
+
+  if (missingField) {
+    alert(`Заполните обязательное поле: ${missingField.label}.`);
+    return;
+  }
+}
+
   if (!form.description.trim()) {
     alert("Введите описание объявления.");
     return;
   }
 
-  if (!form.price || Number(form.price) < 0) {
+  if (form.price === "" || Number(form.price) < 0) {
     alert("Укажите корректную цену.");
     return;
   }
 
-  if (!region) {
-    alert("Выберите область.");
+  if (!region || !city) {
+    alert("Выберите область и город.");
     return;
   }
 
-  if (!city) {
-    alert("Выберите город.");
+  const totalImages = existingImages.length + images.length;
+
+  if (isEditing && totalImages === 0) {
+    alert("Оставьте хотя бы одну фотографию объявления.");
+    return;
+  }
+
+  if (totalImages > MAX_IMAGES) {
+    alert("Можно использовать не более 5 фотографий.");
     return;
   }
 
@@ -519,42 +681,66 @@ const closeCategoryModal = () => {
 
     formData.append("title", form.title.trim());
     formData.append("description", form.description.trim());
-    formData.append("price",isFree ? "0" : String(Number(form.price)));
+    formData.append(
+      "price",
+      isFree ? "0" : String(Number(form.price))
+    );
     formData.append("region", region);
     formData.append("city", city);
     formData.append("category", form.category);
     formData.append("condition", form.condition || "used");
     formData.append("sellerType", form.sellerType || "private");
-
     formData.append("showPhone", String(form.showPhone));
     formData.append("allowChat", String(form.allowChat));
 
     formData.append(
-  "characteristics",
-  JSON.stringify(characteristics)
-);
+      "characteristics",
+      JSON.stringify(characteristics)
+    );
 
+    // Передаём оставшиеся старые фотографии только при редактировании.
+    if (isEditing) {
+      formData.append(
+        "existingImages",
+        JSON.stringify(existingImages)
+      );
+    }
+
+    // Новые фотографии сервер загрузит отдельно.
     images.forEach((file) => {
-      if (file) {
-        formData.append("images", file);
-      }
+      formData.append("images", file);
     });
 
-    await createListing(formData);
+    if (isEditing) {
+      await updateListing(id, formData);
 
-    navigate("/");
+      alert(
+        "Изменения сохранены. Объявление отправлено на повторную модерацию."
+      );
+
+      navigate("/profile");
+    } else {
+      await createListing(formData);
+      navigate("/");
+    }
   } catch (error) {
-    console.error("Ошибка создания объявления:", error);
+    console.error(
+      isEditing
+        ? "Ошибка редактирования объявления:"
+        : "Ошибка создания объявления:",
+      error
+    );
 
     alert(
       error?.response?.data?.message ||
-      "Не удалось создать объявление. Попробуйте ещё раз."
+        (isEditing
+          ? "Не удалось сохранить изменения. Попробуйте ещё раз."
+          : "Не удалось создать объявление. Попробуйте ещё раз.")
     );
   } finally {
     setLoading(false);
   }
 };
-const MAX_IMAGES = 5;
 
 const availableCities =
   region === "Все города"
@@ -611,7 +797,10 @@ const isStepCompleted = (step) => {
         return form.description.trim().length > 0;
 
       case 6:
-        return images.length > 0 || noPhotos;
+        return (
+          existingImages.length + images.length > 0 ||
+          (!isEditing && noPhotos)
+              );
 
       case 7:
         return form.price !== "" && Number(form.price) >= 0;
@@ -645,7 +834,10 @@ const isStepCompleted = (step) => {
       return form.description.trim().length > 0;
 
     case 5:
-      return images.length > 0 || noPhotos;
+      return (
+        existingImages.length + images.length > 0 ||
+            (!isEditing && noPhotos)
+            );
 
     case 6:
       return form.price !== "" && Number(form.price) >= 0;
@@ -666,8 +858,8 @@ const isStepCompleted = (step) => {
 useEffect(() => {
   const observers = [];
 
-  stepRefs.forEach((ref, index) => {
-    if (!ref.current) return;
+  stepRefs.current.forEach((element, index) => {
+    if (!element) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -676,28 +868,50 @@ useEffect(() => {
         }
       },
       {
-        root: null,
         rootMargin: "-20% 0px -60% 0px",
         threshold: 0,
       }
     );
 
-    observer.observe(ref.current);
+    observer.observe(element);
     observers.push(observer);
   });
 
   return () => {
     observers.forEach((observer) => observer.disconnect());
   };
-}, []);
+}, [hasCharacteristics, characteristicConfig]);
+
+if (loadingListing) {
+  return (
+    <MainLayout>
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4">
+        <div className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+        <p className="text-gray-600">
+          Загружаем объявление для редактирования...
+        </p>
+      </div>
+    </MainLayout>
+  );
+}
+
 
   return (
   <MainLayout>
-    <Helmet>
-  <title>{`Подать объявление | ${user?.name}`}</title>
+   <Helmet>
+  <title>
+    {isEditing
+      ? `Редактировать объявление | ${user?.name ?? "BB"}`
+      : `Подать объявление | ${user?.name ?? "BB"}`}
+  </title>
+
   <meta
     name="description"
-    content={`Объявление подает пользователь:  ${user?.name} `}
+    content={
+      isEditing
+        ? "Редактирование объявления на BB."
+        : `Объявление подает пользователь: ${user?.name ?? ""}`
+    }
   />
 </Helmet>
     <div className="min-h-screen bg-gray-50">
@@ -720,19 +934,21 @@ useEffect(() => {
             <span>›</span>
 
             <span className="text-gray-900">
-              Новое объявление
+              {isEditing ? "Редактирование объявления" : "Новое объявление"}
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-4">
             <div>
               <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight">
-                Подать объявление
-              </h1>
+  {isEditing ? "Редактировать объявление" : "Подать объявление"}
+</h1>
 
-              <p className="mt-2 text-gray-500">
-                Заполните информацию о товаре или услуге — это займёт всего несколько минут
-              </p>
+<p className="mt-2 text-gray-500">
+  {isEditing
+    ? "Измените данные объявления и сохраните результат."
+    : "Заполните информацию о товаре или услуге — это займёт всего несколько минут"}
+</p>
             </div>
 
             <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-blue-50 items-center justify-center">
@@ -746,7 +962,7 @@ useEffect(() => {
       {/* Форма + прогресс */}
 <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
 
-  <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-8 items-start">
+  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-8 items-start">
 
     {/* ================= ФОРМА ================= */}
 
@@ -757,7 +973,7 @@ useEffect(() => {
 
           {/* 1. НАЗВАНИЕ */}
           <section 
-          ref={stepRefs[0]}
+          ref={setStepRef(sectionIndexes.title)}
           className="bg-white border border-gray-200 rounded-3xl shadow-sm overflow-hidden">
             <div className="p-5 sm:p-7">
 
@@ -777,7 +993,7 @@ useEffect(() => {
                   shadow-lg
                   shadow-blue-500/20
                 ">
-                  1
+                  {sectionNumbers.title}
                 </div>
 
                 <div>
@@ -834,7 +1050,7 @@ useEffect(() => {
 
           {/* 2. КАТЕГОРИЯ */}
           <section 
-          ref={stepRefs[1]}
+          ref={setStepRef(sectionIndexes.category)}
           className="bg-white border border-gray-200 rounded-3xl shadow-sm">
             <div className="p-5 sm:p-7">
 
@@ -852,7 +1068,7 @@ useEffect(() => {
                   justify-center
                   font-bold
                 ">
-                  2
+                  {sectionNumbers.category}
                 </div>
 
                 <div>
@@ -919,7 +1135,7 @@ useEffect(() => {
 
 {characteristicConfig && (
   <section
-    ref={stepRefs[2]}
+    ref={setStepRef(sectionIndexes.characteristics)}
     className="
       bg-white
       border
@@ -946,7 +1162,7 @@ useEffect(() => {
             font-bold
           "
         >
-          3
+          {sectionNumbers.characteristics}
         </div>
 
         <div>
@@ -1235,7 +1451,7 @@ if (isVehicleModel) {
 )}
           {/* 4. СОСТОЯНИЕ И ПРОДАВЕЦ */}
 <section 
-ref={stepRefs[3]}
+ref={setStepRef(sectionIndexes.condition)}
 className="bg-white border border-gray-200 rounded-3xl shadow-sm">
   <div className="p-5 sm:p-7">
 
@@ -1253,7 +1469,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
         justify-center
         font-bold
       ">
-        4
+        {sectionNumbers.condition}
       </div>
 
       <div>
@@ -1354,7 +1570,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
           {/* 5. ОПИСАНИЕ */}
           <section 
-          ref={stepRefs[4]}
+          ref={setStepRef(sectionIndexes.description)}
           className="bg-white border border-gray-200 rounded-3xl shadow-sm">
             <div className="p-5 sm:p-7">
 
@@ -1372,7 +1588,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
                   justify-center
                   font-bold
                 ">
-                  5
+                  {sectionNumbers.description}
                 </div>
 
                 <div>
@@ -1428,7 +1644,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
           {/* 6. ФОТО */}
           <section 
-          ref={stepRefs[5]}
+          ref={setStepRef(sectionIndexes.photos)}
           className="bg-white border border-gray-200 rounded-3xl shadow-sm">
             <div className="p-5 sm:p-7">
 
@@ -1446,7 +1662,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
                   justify-center
                   font-bold
                 ">
-                  6
+                  {sectionNumbers.photos}
                 </div>
 
                 <div>
@@ -1462,187 +1678,155 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
               </div>
 
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+              
+<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+  {/* Уже загруженные фотографии */}
+  {existingImages.map((image, index) => {
+    const imageUrl =
+      typeof image === "string" ? image : image?.url;
 
-                {Array.from({ length: MAX_IMAGES }).map((_, index) => (
+    return (
+      <div
+        key={`existing-${imageUrl || index}`}
+        className="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 group"
+      >
+        <img
+          src={imageUrl}
+          alt={`Фотография ${index + 1}`}
+          className="w-full h-full object-cover"
+        />
 
-                  <div
-                    key={index}
-                    className={`
-                      relative
-                      aspect-square
-                      rounded-2xl
-                      overflow-hidden
-                      transition-all
-                      ${
-                        previews[index]
-                          ? "bg-gray-100"
-                          : "border-2 border-dashed border-gray-300 hover:border-blue-400 hover:bg-blue-50/50"
-                      }
-                    `}
-                  >
+        {index === 0 && (
+          <span className="absolute top-2 left-2 px-2 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">
+            ГЛАВНОЕ
+          </span>
+        )}
 
-                    {previews[index] ? (
+        <button
+          type="button"
+          onClick={() => removeExistingImage(index)}
+          aria-label="Удалить фотографию"
+          className="absolute top-2 right-2 w-8 h-8 rounded-xl bg-black/60 text-white flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition hover:bg-red-500"
+        >
+          ×
+        </button>
+      </div>
+    );
+  })}
 
-                      <div className="relative w-full h-full group">
+  {/* Новые фотографии */}
+  {previews.map((preview, index) => {
+    const isMain = existingImages.length === 0 && index === 0;
 
-                        <img
-                          src={previews[index].url}
-                          alt={`Фото ${index + 1}`}
-                          className="
-                            w-full
-                            h-full
-                            object-cover
-                            transition
-                            duration-300
-                            group-hover:scale-105
-                          "
-                        />
+    return (
+      <div
+        key={preview.url}
+        className="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 group"
+      >
+        <img
+          src={preview.url}
+          alt={`Новое фото ${index + 1}`}
+          className="w-full h-full object-cover"
+        />
 
-                        {index === 0 && (
-                          <span className="
-                            absolute
-                            top-2
-                            left-2
-                            px-2
-                            py-1
-                            rounded-lg
-                            bg-blue-600
-                            text-white
-                            text-[10px]
-                            font-bold
-                          ">
-                            ГЛАВНОЕ
-                          </span>
-                        )}
+        {isMain && (
+          <span className="absolute top-2 left-2 px-2 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">
+            ГЛАВНОЕ
+          </span>
+        )}
 
-                        <button
-                          type="button"
-                          onClick={() => removeImage(index)}
-                          className="
-                            absolute
-                            top-2
-                            right-2
-                            w-8
-                            h-8
-                            rounded-xl
-                            bg-black/60
-                            backdrop-blur
-                            text-white
-                            flex
-                            items-center
-                            justify-center
-                            opacity-0
-                            group-hover:opacity-100
-                            transition
-                            hover:bg-red-500
-                          "
-                        >
-                          ×
-                        </button>
+        <button
+          type="button"
+          onClick={() => removeImage(index)}
+          aria-label="Удалить фотографию"
+          className="absolute top-2 right-2 w-8 h-8 rounded-xl bg-black/60 text-white flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition hover:bg-red-500"
+        >
+          ×
+        </button>
+      </div>
+    );
+  })}
 
-                      </div>
+  {/* Пустые ячейки для добавления фото */}
+  {Array.from({
+    length: Math.max(
+      0,
+      MAX_IMAGES - existingImages.length - previews.length
+    ),
+  }).map((_, index) => (
+    <label
+      key={`empty-${index}`}
+      className="aspect-square rounded-2xl border-2 border-dashed border-gray-300 hover:border-blue-400 hover:bg-blue-50/50 flex flex-col items-center justify-center cursor-pointer gap-2 transition"
+    >
+      <div className="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center text-2xl text-gray-400">
+        +
+      </div>
 
-                    ) : (
+      <span className="text-xs font-medium text-gray-500">
+        Добавить
+      </span>
 
-                      <label className="
-                        w-full
-                        h-full
-                        flex
-                        flex-col
-                        items-center
-                        justify-center
-                        cursor-pointer
-                        gap-2
-                      ">
+      <input
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleImageSelect}
+      />
+    </label>
+  ))}
+</div>
 
-                        <div className="
-                          w-11
-                          h-11
-                          rounded-xl
-                          bg-gray-100
-                          flex
-                          items-center
-                          justify-center
-                          text-2xl
-                          text-gray-400
-                        ">
-                          +
-                        </div>
+              {!isEditing && (
+  <div className="mt-4 flex justify-center">
+    <button
+      type="button"
+      onClick={() => {
+  setNoPhotos((prev) => {
+    const next = !prev;
 
-                        <span className="text-xs font-medium text-gray-500">
-                          Добавить
-                        </span>
+    if (next) {
+      previewsRef.current.forEach((preview) => {
+        URL.revokeObjectURL(preview.url);
+      });
 
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) =>
-                            handleImageSelect(e, index)
-                          }
-                        />
-
-                      </label>
-
-                    )}
-
-                  </div>
-
-                ))}
-
-              </div>
-              <div className="mt-4 flex justify-center">
-  <button
-    type="button"
-    onClick={() => {
-      setNoPhotos(true);
+      previewsRef.current = [];
       setImages([]);
       setPreviews([]);
-    }}
-    className={`
-      inline-flex
-      items-center
-      gap-2
-      px-4
-      h-11
-      rounded-xl
-      border-2
-      border-dashed
-      transition-all
-      duration-200
-      text-sm
-      font-medium
+    }
 
-      ${
-        noPhotos
-          ? "border-blue-500 bg-blue-50 text-blue-600"
-          : "border-gray-300 bg-gray-50 text-gray-500 hover:border-blue-400 hover:bg-blue-50/50 hover:text-blue-600"
-      }
-    `}
-  >
-    <span
+    return next;
+  });
+}}
       className={`
-        w-6
-        h-6
-        rounded-lg
-        flex
-        items-center
-        justify-center
-        text-sm
+        inline-flex items-center gap-2 px-4 h-11 rounded-xl
+        border-2 border-dashed transition-all duration-200
+        text-sm font-medium
         ${
           noPhotos
-            ? "bg-blue-100 text-blue-600"
-            : "bg-gray-100 text-gray-400"
+            ? "border-blue-500 bg-blue-50 text-blue-600"
+            : "border-gray-300 bg-gray-50 text-gray-500 hover:border-blue-400 hover:bg-blue-50/50 hover:text-blue-600"
         }
       `}
     >
-      ✓
-    </span>
+      <span
+        className={`
+          w-6 h-6 rounded-lg flex items-center justify-center text-sm
+          ${
+            noPhotos
+              ? "bg-blue-100 text-blue-600"
+              : "bg-gray-100 text-gray-400"
+          }
+        `}
+      >
+        ✓
+      </span>
 
-    {noPhotos ? "Без фотографий выбрано" : "Добавить без фотографий"}
-  </button>
-</div>
+      {noPhotos
+        ? "Без фотографий выбрано"
+        : "Добавить без фотографий"}
+    </button>
+  </div>
+)}
 
 
               <div className="
@@ -1673,7 +1857,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
 {/* 7. ЦЕНА */}
 <section
-  ref={stepRefs[6]}
+  ref={setStepRef(sectionIndexes.price)}
   className="bg-white border border-gray-200 rounded-3xl shadow-sm"
 >
   <div className="p-5 sm:p-7">
@@ -1694,7 +1878,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
           font-bold
         "
       >
-        7
+        {sectionNumbers.price}
       </div>
 
       <div>
@@ -1844,7 +2028,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
           {/* 8. МЕСТОПОЛОЖЕНИЕ */}
           <section 
-          ref={stepRefs[7]}
+          ref={setStepRef(sectionIndexes.location)}
           className="bg-white border border-gray-200 rounded-3xl shadow-sm">
             <div className="p-5 sm:p-7">
 
@@ -1862,7 +2046,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
                   justify-center
                   font-bold
                 ">
-                  8
+                  {sectionNumbers.location}
                 </div>
 
                 <div>
@@ -1888,9 +2072,17 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
                   <select
                     value={region}
                     onChange={(e) => {
-                      setRegion(e.target.value);
-                      setCity("");
-                    }}
+  const nextRegion = e.target.value;
+
+  setRegion(nextRegion);
+  setCity("");
+
+  setForm((prev) => ({
+    ...prev,
+    region: nextRegion,
+    city: "",
+  }));
+}}
                     required
                     className="
                       w-full
@@ -1931,7 +2123,16 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
                   <select
                     value={city}
-                    onChange={(e) => setCity(e.target.value)}
+                    onChange={(e) => {
+  const nextCity = e.target.value;
+
+  setCity(nextCity);
+
+  setForm((prev) => ({
+    ...prev,
+    city: nextCity,
+  }));
+}}
                     disabled={!region}
                     required
                     className="
@@ -1977,7 +2178,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
           {/* 9. ПРОДАВЕЦ */}
           <section 
-          ref={stepRefs[8]}
+          ref={setStepRef(sectionIndexes.seller)}
           className="bg-white border border-gray-200 rounded-3xl shadow-sm">
             <div className="p-5 sm:p-7">
 
@@ -1995,7 +2196,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
                   justify-center
                   font-bold
                 ">
-                  9
+                  {sectionNumbers.seller}
                 </div>
 
                 <div>
@@ -2067,7 +2268,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
       {/* 10. СПОСОБЫ СВЯЗИ */}
 <section
-  ref={stepRefs[9]}
+  ref={setStepRef(sectionIndexes.contact)}
   className="bg-white border border-gray-200 rounded-3xl shadow-sm"
 >
   <div className="p-5 sm:p-7">
@@ -2088,7 +2289,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
           font-bold
         "
       >
-        10
+        {sectionNumbers.contact}
       </div>
 
       <div>
@@ -2379,37 +2580,18 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
     "
   >
     {loading ? (
-      <>
-        <span
-          className="
-            w-5
-            h-5
-            border-2
-            border-white/40
-            border-t-white
-            rounded-full
-            animate-spin
-          "
-        />
-
-        Публикация...
-      </>
-    ) : (
-      <>
-        <span
-          className="
-            text-2xl
-            transition-transform
-            duration-300
-            group-hover:scale-125
-          "
-        >
-          +
-        </span>
-
-        Подать объявление
-      </>
-    )}
+  <>
+    <span className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+    {isEditing ? "Сохранение..." : "Публикация..."}
+  </>
+) : (
+  <>
+    <span className="text-2xl transition-transform duration-300 group-hover:scale-125">
+      {isEditing ? "✓" : "+"}
+    </span>
+    {isEditing ? "Сохранить изменения" : "Подать объявление"}
+  </>
+)}
   </button>
 </div>
 
@@ -2428,7 +2610,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
         {/* ================= ПРОГРЕСС ================= */}
 
-      <aside className="hidden lg:block sticky top-15 self-start h-fit">
+      <aside className="hidden lg:block sticky top-24 self-start">
   <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-4">
 
     <div className="mb-4">
@@ -2458,12 +2640,16 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
           <button
             key={step}
             type="button"
-            onClick={() => {
-              stepRefs[index].current?.scrollIntoView({
-                behavior: "smooth",
-                block: "center",
-              });
-            }}
+             onClick={() => {
+    const section = stepRefs.current[index];
+
+    section?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+
+    setActiveStep(number);
+  }}
             className={`
               w-full
               flex

@@ -1,10 +1,10 @@
-import { useEffect, useState, Fragment } from "react";
+import { useEffect, useState } from "react";
 import { getMyListings } from "../../api/userApi";
 import { useAuthStore } from "../../store/authStore";
 import ListingCard from "../../components/listing/ListingCard";
 import { Link, useNavigate, useSearchParams} from "react-router-dom";
 import MainLayout from "../../layouts/MainLayout";
-import { updateListing, deleteListing } from "../../api/listingApi";
+import { deleteListing } from "../../api/listingApi";
 import { useCategoryStore } from "../../store/categoryStore";
 import { uploadImage } from "../../api/uploadApi";
 import { getMe } from "../../api/userApi";
@@ -14,7 +14,7 @@ import { LogOut } from "lucide-react";
 import { updateProfile } from "../../api/userApi";
 import { promoteListing } from "../../api/listingApi";
 import { getSellerRatings, replyToRating } from "../../api/ratingApi";
-import EditListingModal from "../../components/listing/EditListingModal";
+
 
 
 export default function Profile() {
@@ -55,7 +55,6 @@ const [replyRatingId, setReplyRatingId] = useState(null);
 const [replyText, setReplyText] = useState("");
 const [replyLoading, setReplyLoading] = useState(false);
 
-const [editingListing, setEditingListing] = useState(null);
 
 const formatPhone = (value) => {
   let digits = value.replace(/\D/g, "");
@@ -268,33 +267,7 @@ useEffect(() => {
   }, 150);
 }, [ratings, searchParams]);
 
- const openEditModal = (listing) => {
-  setEditItem(listing);
 
-  setForm({
-    title: listing.title || "",
-    price: listing.price || "",
-    city: listing.city || "",
-    description: listing.description || "",
-    category: listing.category || "",
-  });
-
-  setImageUrl(listing.images?.[0] || "");
-};
-const handleUpload = async () => {
-  if (!imageFile) return;
-
-  setUploading(true);
-
-  try {
-    const { data } = await uploadImage(imageFile);
-    setImageUrl(data.url);
-  } catch (err) {
-    console.error(err);
-  } finally {
-    setUploading(false);
-  }
-};
 
   useEffect(() => {
   loadListings();
@@ -392,33 +365,6 @@ const handleDelete = async (id) => {
     setListings((prev) =>
       prev.filter((item) => item._id !== id)
     );
-  } catch (err) {
-    console.error(err);
-  }
-};
-const handleUpdate = async () => {
-  try {
-    await updateListing(editItem._id, {
-      ...form,
-      price: Number(form.price),
-      images: imageUrl ? [imageUrl] : [],
-      status: "pending" // ← ВАЖНО
-    });
-
-    setListings((prev) =>
-      prev.map((item) =>
-        item._id === editItem._id
-          ? {
-              ...item,
-              ...form,
-              status: "pending",
-              images: imageUrl ? [imageUrl] : item.images
-            }
-          : item
-      )
-    );
-
-    setEditItem(null);
   } catch (err) {
     console.error(err);
   }
@@ -1170,7 +1116,7 @@ setProfileModal(false);
 
                 <button
   type="button"
-  onClick={() => setEditingListing(listing)}
+  onClick={() => navigate(`/edit-listing/${listing._id}`)}
   className="
     py-2
     rounded-xl
@@ -1189,7 +1135,7 @@ setProfileModal(false);
 
                 <button
   type="button"
-  onClick={() => setEditingListing(listing)}
+  onClick={() => navigate(`/edit-listing/${listing._id}`)}
   className="
     py-2
     rounded-xl
@@ -1560,22 +1506,6 @@ setProfileModal(false);
 
   </div>
 )}
-
-
-  
-<EditListingModal
-  listing={editingListing}
-  onClose={() => setEditingListing(null)}
-  onSaved={(updatedListing) => {
-    setListings((prev) =>
-      prev.map((item) =>
-        item._id === updatedListing._id
-          ? updatedListing
-          : item
-      )
-    );
-  }}
-/> 
 
 {deleteItem && (
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -2598,23 +2528,7 @@ setProfileModal(false);
 
   </div>
 )}
-{editingListing && (
-  <EditListingModal
-    listing={editingListing}
-    onClose={() => setEditingListing(null)}
-    onUpdated={(updatedListing) => {
-      setListings((prev) =>
-        prev.map((item) =>
-          item._id === updatedListing._id
-            ? updatedListing
-            : item
-        )
-      );
 
-      setEditingListing(null);
-    }}
-  />
-)}
 
     </MainLayout>
     
