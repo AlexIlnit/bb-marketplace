@@ -3,6 +3,7 @@ import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
+import { createNotification } from "../utils/createNotification.js";
 
 /* =====================================================
    GET ALL USERS — ADMIN
@@ -142,40 +143,47 @@ export const getAdminListings = async (req, res) => {
    APPROVE LISTING
 ===================================================== */
 
+
 export const approveListing = async (req, res) => {
   try {
-    const listing = await Listing.findOne({
-      _id: req.params.id,
-      status: "pending",
-    });
+    const listing = await Listing.findById(req.params.id);
 
     if (!listing) {
       return res.status(404).json({
-        message:
-          "Объявление не найдено или уже обработано",
+        message: "Объявление не найдено",
       });
     }
 
-    const user = await User.findById(
-      listing.user
-    );
+    const wasAlreadyApproved = listing.status === "approved";
+
+    listing.status = "approved";
+    await listing.save();
+
+    let user = await User.findById(listing.user);
 
     if (!user) {
       return res.status(404).json({
-        message:
-          "Владелец объявления не найден",
+        message: "Владелец объявления не найден",
       });
     }
 
-    listing.status = "approved";
+    // Начисляем балл только при первом переходе
+    // объявления в статус approved.
+    if (!wasAlreadyApproved) {
+      user.points = (user.points || 0) + 1;
+      await user.save();
+    }
 
-    await listing.save();
+    // Уведомление отправляем при повторной публикации тоже.
+    await createNotification(
+      listing.user,
+      "Ваше объявление опубликовано ✅",
+      "success",
+      `/listing/${listing._id}`
+    );
 
-    user.points += 1;
-
-    await user.save();
-
-    res.json({
+    return res.json({
+      success: true,
       listing,
       user: {
         _id: user._id,
@@ -183,19 +191,17 @@ export const approveListing = async (req, res) => {
         email: user.email,
         points: user.points,
       },
-      pointsAdded: 1,
+      pointsAdded: wasAlreadyApproved ? 0 : 1,
     });
   } catch (err) {
-    console.error(
-      "APPROVE LISTING ERROR:",
-      err
-    );
+    console.error("APPROVE LISTING ERROR:", err);
 
-    res.status(500).json({
-      message: err.message,
+    return res.status(500).json({
+      message: "Не удалось одобрить объявление",
     });
   }
 };
+
 
 
 /* =====================================================

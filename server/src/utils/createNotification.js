@@ -7,13 +7,28 @@ export const createNotification = async (
   link = null
 ) => {
   try {
-    await Notification.create({
+    const notification = await Notification.create({
       user: userId,
       message,
       type,
       link,
     });
+
+    console.log("NOTIFICATION CREATED:", {
+      id: notification._id,
+      user: String(userId),
+      message,
+      type,
+    });
+
+    return notification;
   } catch (err) {
-    console.error("Notification error:", err);
+    console.error("NOTIFICATION CREATE ERROR:", {
+      userId: String(userId),
+      message,
+      error: err.message,
+    });
+
+    throw err;
   }
 };

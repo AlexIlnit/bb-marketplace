@@ -202,7 +202,7 @@ export default function Notifications() {
                             {style.label}
                           </span>
 
-                          {n.read === false && (
+                          {n.isRead === false && (
                             <span className="flex items-center gap-1.5 text-xs font-semibold text-blue-600">
                               <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
                               Новое

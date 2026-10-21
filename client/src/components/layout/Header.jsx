@@ -78,10 +78,23 @@ const filteredCities = citiesToShow.filter((city) =>
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { notifications, fetchNotifications, markAsRead  } =
-    useNotificationStore();
-
   const user = useAuthStore((s) => s.user);
+  const { notifications, fetchNotifications, markAsRead } =
+    useNotificationStore();
+  
+    useEffect(() => {
+  if (!user?._id) return;
+
+  fetchNotifications();
+
+  const intervalId = setInterval(() => {
+    fetchNotifications();
+  }, 15000);
+
+  return () => clearInterval(intervalId);
+}, [user?._id, fetchNotifications]);
+
+  
   const logout = useAuthStore((s) => s.logout);
 
   const dropdownRef = useRef();
@@ -665,7 +678,14 @@ hover:bg-blue-50
 transition
 " ref={dropdownRef}>
                 <button
-  onClick={() => setOpenNotif(!openNotif)}
+  onClick={async () => {
+  const willOpen = !openNotif;
+  setOpenNotif(willOpen);
+
+  if (willOpen) {
+    await fetchNotifications();
+  }
+}}
   aria-label="Уведомления"
   aria-expanded={openNotif}
   aria-haspopup="menu"
