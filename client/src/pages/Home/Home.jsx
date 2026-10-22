@@ -1021,40 +1021,62 @@ return (
 <div className="w-full max-w-full min-w-0 overflow-x-hidden">
     {/* Фирменный первый экран BB */}
     
-{/* Фирменный светлый первый экран BB */}
 
-<section className="relative isolate mt-3 mb-8 overflow-hidden rounded-3xl bg-[#101d3b] text-white shadow-2xl shadow-blue-950/20 sm:rounded-4xl">
 
-  {/* Контрастный фон */}
-  <div className="absolute inset-0 -z-10 bg-linear-to-br from-[#101d3b] via-[#142d60] to-[#164bb0]" />
-  <div className="absolute -right-20 -top-28 -z-10 h-96 w-96 rounded-full bg-blue-500/30 blur-[90px]" />
-  <div className="absolute -bottom-32 left-1/4 -z-10 h-80 w-80 rounded-full bg-indigo-500/25 blur-[90px]" />
-  <div className="absolute inset-0 -z-10 opacity-[0.10] [background-image:linear-linear(rgba(255,255,255,.25)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.25)_1px,transparent_1px)] background-size:[32px_32px]" />
 
-  <div className="relative grid items-center gap-6 px-5 py-7 sm:px-8 sm:py-9 lg:grid-cols-[1.15fr_.85fr] lg:gap-8 lg:px-10 lg:py-7 xl:px-12 xl:py-8">
+<section className="bb-hero relative isolate mt-2 mb-5 overflow-hidden rounded-3xl text-white shadow-2xl shadow-blue-950/30 sm:rounded-4xl">
 
-    {/* Левая часть */}
-    <div className="max-w-2xl">
+  {/* Фоновое освещение */}
+  <div className="pointer-events-none absolute inset-0 -z-20 bg-[#031238]" />
+  <div className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_72%_38%,#075be0_0%,#082e7d_27%,transparent_56%),radial-gradient(ellipse_at_24%_100%,#153ec1_0%,transparent_42%),linear-gradient(120deg,#03102f_0%,#071c4c_52%,#08265f_100%)]" />
 
-      <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-400/10 px-3.5 py-2 text-xs font-bold tracking-wide text-emerald-300 sm:text-sm">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,.8)]" />
+  {/* Неоновые световые пятна */}
+  <div className="pointer-events-none absolute -right-24 top-0 -z-10 h-105 w-105 rounded-full bg-blue-500/25 blur-[110px]" />
+  <div className="pointer-events-none absolute bottom-45 left-[15%] -z-10 h-90 w-125 rounded-full bg-blue-600/35 blur-[100px]" />
+  <div className="pointer-events-none absolute right-[25%] top-[35%] -z-10 h-48 w-48 rounded-full bg-cyan-400/20 blur-[80px]" />
+
+  {/* Тонкая технологичная сетка */}
+  <div className="pointer-events-none absolute inset-0 -z-10 opacity-[0.13] " 
+  style={{
+  backgroundImage: `
+    linear-gradient(rgba(89,166,255,0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(89,166,255,0.35) 1px, transparent 1px)
+  `,
+  backgroundSize: "64px 64px",
+}} />
+
+  {/* Внутренняя рамка */}
+  <div className="pointer-events-none absolute inset-px -z-10 rounded-[27px] border border-blue-400/25 sm:rounded-[35px]" />
+
+  
+<div className="relative grid min-h-0 items-center gap-2 px-4 py-5 sm:gap-4 sm:px-7 sm:py-7 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)] lg:gap-3 lg:px-8 lg:py-5 xl:px-10 xl:py-4">
+
+
+    {/* ЛЕВАЯ ЧАСТЬ */}
+    <div className="relative z-10 mx-auto w-full max-w-165 lg:mx-0 lg:-translate-y-2">
+
+      <div className="mb-7 inline-flex items-center gap-2.5 rounded-full border border-teal-400/50 bg-[#001c3c]/70 px-4 py-2.5 text-[11px] font-extrabold tracking-wide text-teal-300 shadow-[0_0_24px_rgba(0,220,190,0.06)] backdrop-blur-md sm:text-sm">
+        <span className="relative flex h-3 w-3">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+          <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.9)]" />
+        </span>
         ТВОЯ ТЕРРИТОРИЯ ВЫГОДНЫХ ПОКУПОК
       </div>
 
-      <h1 className="max-w-2xl text-3xl font-black leading-[1.08] tracking-tight text-white sm:text-4xl md:text-5xl lg:text-[3.65rem]">
+      <h1 className="max-w-172.5 text-[clamp(2.7rem,5vw,5.4rem)] font-black leading-[0.99] tracking-[-0.055em] text-white">
         Ищи своё.
-        <span className="mt-2 block bg-linear-to-r from-cyan-300 via-sky-300 to-blue-200 bg-clip-text text-transparent">
+        <span className="mt-2 block bg-linear-to-r from-[#a6f5ff] via-[#53d7ff] to-[#48a5ff] bg-clip-text pb-2 text-transparent">
           Находи больше.
         </span>
       </h1>
 
-      <p className="mt-5 max-w-xl text-sm leading-6 text-blue-100/85 sm:text-base sm:leading-7">
+      <p className="mt-6 max-w-150 text-[15px] leading-[1.8] text-blue-100/90 sm:text-lg">
         Покупайте выгодно, продавайте легко и находите то, что нужно.
         Тысячи возможностей для новых находок вместе с {siteName}.
       </p>
 
-      {/* Кнопки */}
-      <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+      {/* КНОПКИ */}
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
 
         <button
           type="button"
@@ -1064,134 +1086,195 @@ return (
               block: "start",
             })
           }
-          className="group inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-amber-400 px-5 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-500/20 transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-amber-300 focus:ring-offset-2 focus:ring-offset-[#142d60] sm:text-base"
+          className="bb-hero-primary group inline-flex min-h-19 items-center justify-center gap-4 rounded-full px-8 py-4 text-lg font-black text-[#06183d] transition duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#06183d] sm:min-w-61.25"
         >
-          Смотреть объявления
+          Смотреть
           <ArrowRight
-            size={19}
-            className="transition-transform duration-200 group-hover:translate-x-1"
+            size={25}
+            strokeWidth={2.5}
+            className="transition-transform duration-300 group-hover:translate-x-1.5"
           />
         </button>
 
         <button
           type="button"
           onClick={() => navigate("/create-listing")}
-          className="inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-5 py-3.5 text-sm font-bold text-white shadow-sm backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 focus:ring-offset-2 focus:ring-offset-[#142d60] sm:text-base"
+          className="inline-flex min-h-19 items-center justify-center gap-3 rounded-full border-2 border-[#159bff] bg-[#071e48]/65 px-7 py-4 text-base font-bold text-white shadow-[inset_0_0_25px_rgba(0,114,255,0.08)] backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:bg-blue-500/20 hover:shadow-[0_0_30px_rgba(0,145,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 sm:min-w-78.75 sm:text-lg"
         >
-          <Plus size={19} />
-          Продать на BB
+          <Plus size={29} strokeWidth={2.5} />
+          Подать объявление
         </button>
 
       </div>
 
-      {/* Преимущества */}
-      <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-white/15 pt-5 text-xs font-medium text-blue-100 sm:text-sm">
+      {/* ПРЕИМУЩЕСТВА */}
+      <div className="mt-10 flex flex-wrap gap-x-6 gap-y-4 border-t border-white/10 pt-6 sm:gap-x-8">
 
-        <span className="inline-flex items-center gap-2">
-          <ShieldCheck size={17} className="shrink-0 text-emerald-300" />
-          Общение напрямую
-        </span>
+        <div className="flex items-center gap-3">
+          <ShieldCheck size={42} strokeWidth={2} className="shrink-0 text-emerald-400" />
+          <span className="max-w-26.25 text-sm font-medium leading-6 text-blue-50">
+            Общение
+            <br />
+            напрямую
+          </span>
+        </div>
 
-        <span className="inline-flex items-center gap-2">
-          <MapPin size={17} className="shrink-0 text-amber-300" />
-          По всей Беларуси
-        </span>
+        <div className="flex items-center gap-3">
+          <MapPin size={42} strokeWidth={2} className="shrink-0 text-amber-400" />
+          <span className="max-w-26.25 text-sm font-medium leading-6 text-blue-50">
+            По всей
+            <br />
+            Беларуси
+          </span>
+        </div>
 
-        <span className="inline-flex items-center gap-2">
-          <MessageCircle size={17} className="shrink-0 text-sky-300" />
-          Удобный чат
-        </span>
+        <div className="flex items-center gap-3">
+          <MessageCircle size={42} strokeWidth={2} className="shrink-0 text-sky-400" />
+          <span className="max-w-25 text-sm font-medium leading-6 text-blue-50">
+            Удобный
+            <br />
+            чат
+          </span>
+        </div>
 
       </div>
     </div>
 
-    {/* Правая часть — яркие карточки */}
-    <div className="relative mx-auto hidden w-full max-w-md lg:block">
+    
+{/* ПРАВАЯ ЧАСТЬ — КОМПАКТНАЯ СЦЕНА BB */}
+<div className="relative mx-auto mt-5 hidden w-full min-w-0 max-w-102.5 lg:mt-0 lg:block lg:max-w-97.5 lg:-translate-y-2 xl:max-w-105">
 
-      <div className="absolute -inset-4 -z-10 rounded-[2.5rem] bg-blue-400/20 blur-2xl" />
+  {/* Мягкое свечение за карточкой */}
+  <div className="pointer-events-none absolute left-1/2 top-1/2 h-[75%] w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/25 blur-[65px]" />
 
-      <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0b1731]/75 p-4 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-5">
+  {/* Декоративные световые пятна */}
+  <div className="pointer-events-none absolute -right-2 top-10 h-20 w-20 rounded-full bg-cyan-400/20 blur-3xl" />
+  <div className="pointer-events-none absolute -bottom-2 left-2 h-24 w-24 rounded-full bg-violet-500/20 blur-3xl" />
 
-        <div className="flex items-center justify-between border-b border-white/10 px-1 pb-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
+  {/* Карточка */}
+  <div className="relative overflow-hidden rounded-[26px] border border-blue-300/30 bg-linear-to-br from-[#102c66]/95 via-[#091c46]/95 to-[#071333]/95 p-4 shadow-[0_24px_65px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl sm:rounded-[30px] sm:p-5">
+
+    {/* Декоративная сетка */}
+    <div className="pointer-events-none absolute inset-0 opacity-[0.08] "
+    style={{
+  backgroundImage: `
+    linear-gradient(rgba(147,197,253,0.5) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(147,197,253,0.5) 1px, transparent 1px)
+  `,
+  backgroundSize: "28px 28px",
+}} />
+
+    <div className="relative">
+
+      {/* Заголовок */}
+      <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
+            <p className="text-[10px] font-extrabold tracking-[0.18em] text-cyan-300 sm:text-xs">
               BB MARKETPLACE
             </p>
-            <p className="mt-1.5 text-xl font-extrabold tracking-tight text-white">
-              Найди свою находку
-            </p>
           </div>
 
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400 text-xl text-slate-950 shadow-lg shadow-amber-400/20">
-            ✦
-          </div>
+          <h2 className="mt-2 text-xl font-black tracking-tight text-white sm:text-2xl">
+            Твоя следующая находка
+          </h2>
+
+          <p className="mt-1 text-xs leading-5 text-blue-100/70 sm:text-sm">
+            Всё нужное — в одном месте
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 pt-4">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-200/20 bg-linear-to-br from-amber-300 to-orange-500 text-2xl text-amber-950 shadow-[0_8px_25px_rgba(251,191,36,0.2)] sm:h-14 sm:w-14 sm:text-3xl">
+          ★
+        </div>
+      </div>
 
-          {/* Техника */}
-          <div className="group relative overflow-hidden rounded-2xl border border-sky-300/20 bg-linear-to-br from-[#174c91] to-[#17346a] p-4 transition duration-200 hover:-translate-y-1 hover:border-sky-300/50 hover:shadow-lg hover:shadow-sky-950/30">
-            <div className="absolute -right-5 -top-5 h-20 w-20 rounded-full bg-sky-300/15 blur-xl transition group-hover:bg-sky-300/25" />
-            <span className="relative mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-2xl">
-              📱
-            </span>
-            <p className="relative font-extrabold text-white">Техника</p>
-            <p className="relative mt-1 text-xs text-blue-100/75">Умные покупки</p>
+      {/* Категории */}
+      <div className="grid grid-cols-2 gap-3 pt-4">
+
+        <div className="group rounded-2xl border border-sky-300/20 bg-linear-to-br from-sky-500/20 to-blue-700/20 p-3 transition duration-300 hover:border-sky-300/50 hover:bg-sky-500/25 sm:p-4">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-400/15 text-[29px] sm:h-12 sm:w-12 sm:text-[32px]">
+            📱
           </div>
-
-          {/* Для дома */}
-          <div className="group relative mt-5 overflow-hidden rounded-2xl border border-orange-300/20 bg-linear-to-br from-[#85451d] to-[#542b28] p-4 transition duration-200 hover:-translate-y-1 hover:border-orange-300/50 hover:shadow-lg hover:shadow-orange-950/30">
-            <div className="absolute -right-5 -top-5 h-20 w-20 rounded-full bg-orange-300/15 blur-xl" />
-            <span className="relative mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-2xl">
-              🏡
-            </span>
-            <p className="relative font-extrabold text-white">Для дома</p>
-            <p className="relative mt-1 text-xs text-orange-100/75">Создай уют</p>
-          </div>
-
-          {/* Для жизни */}
-          <div className="group relative overflow-hidden rounded-2xl border border-emerald-300/20 bg-linear-to-br from-[#126451] to-[#12443f] p-4 transition duration-200 hover:-translate-y-1 hover:border-emerald-300/50 hover:shadow-lg hover:shadow-emerald-950/30">
-            <div className="absolute -right-5 -top-5 h-20 w-20 rounded-full bg-emerald-300/15 blur-xl" />
-            <span className="relative mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-2xl">
-              🚲
-            </span>
-            <p className="relative font-extrabold text-white">Для жизни</p>
-            <p className="relative mt-1 text-xs text-emerald-100/75">Нужное рядом</p>
-          </div>
-
-          {/* Новые идеи */}
-          <div className="group relative mt-5 overflow-hidden rounded-2xl border border-violet-300/20 bg-linear-to-br from-[#603c9a] to-[#38275f] p-4 transition duration-200 hover:-translate-y-1 hover:border-violet-300/50 hover:shadow-lg hover:shadow-violet-950/30">
-            <div className="absolute -right-5 -top-5 h-20 w-20 rounded-full bg-violet-300/20 blur-xl" />
-            <span className="relative mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-2xl">
-              ✨
-            </span>
-            <p className="relative font-extrabold text-white">Новые идеи</p>
-            <p className="relative mt-1 text-xs text-violet-100/75">Открой что-то новое</p>
-          </div>
-
+          <p className="mt-3 text-sm font-extrabold text-white sm:text-base">
+            Техника
+          </p>
+          <p className="mt-1 text-[11px] text-blue-100/65 sm:text-xs">
+            Гаджеты и электроника
+          </p>
         </div>
 
-        {/* Нижний акцент */}
-        <div className="mt-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-linear-to-r from-blue-500/20 to-indigo-500/10 p-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
-            <ShieldCheck size={22} />
+        <div className="group rounded-2xl border border-orange-300/20 bg-linear-to-br from-orange-500/15 to-amber-700/15 p-3 transition duration-300 hover:border-orange-300/50 hover:bg-orange-500/20 sm:p-4">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-400/15 text-[29px] sm:h-12 sm:w-12 sm:text-[32px]">
+            🏠
           </div>
+          <p className="mt-3 text-sm font-extrabold text-white sm:text-base">
+            Для дома
+          </p>
+          <p className="mt-1 text-[11px] text-orange-100/65 sm:text-xs">
+            Уют и интерьер
+          </p>
+        </div>
 
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-white">
-              Просто найти. Легко договориться.
-            </p>
-            <p className="mt-1 text-xs leading-5 text-blue-100/70">
-              Товары и услуги на одной площадке
-            </p>
+        <div className="group rounded-2xl border border-emerald-300/20 bg-linear-to-br from-emerald-500/15 to-teal-700/15 p-3 transition duration-300 hover:border-emerald-300/50 hover:bg-emerald-500/20 sm:p-4">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400/15 text-[29px] sm:h-12 sm:w-12 sm:text-[32px]">
+            🚲
           </div>
+          <p className="mt-3 text-sm font-extrabold text-white sm:text-base">
+            Для жизни
+          </p>
+          <p className="mt-1 text-[11px] text-emerald-100/65 sm:text-xs">
+            Спорт и отдых
+          </p>
+        </div>
+
+        <div className="group rounded-2xl border border-violet-300/20 bg-linear-to-br from-violet-500/15 to-indigo-700/15 p-3 transition duration-300 hover:border-violet-300/50 hover:bg-violet-500/20 sm:p-4">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-400/15 text-[29px] sm:h-12 sm:w-12 sm:text-[32px]">
+            ✨
+          </div>
+          <p className="mt-3 text-sm font-extrabold text-white sm:text-base">
+            Новые идеи
+          </p>
+          <p className="mt-1 text-[11px] text-violet-100/65 sm:text-xs">
+            Находки на каждый день
+          </p>
         </div>
 
       </div>
-    </div>
 
+      {/* Нижняя плашка */}
+      <div className="mt-3 flex items-center gap-3 rounded-2xl border border-blue-300/20 bg-blue-400/8 p-3 sm:p-3.5">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
+          <ShieldCheck size={22} />
+        </div>
+
+        <div className="min-w-0">
+          <p className="text-xs font-extrabold text-white sm:text-sm">
+            Просто найти. Легко договориться.
+          </p>
+          <p className="mt-1 text-[10px] text-blue-100/65 sm:text-xs">
+            Товары и услуги на одной площадке
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  {/* Маленький декоративный акцент */}
+  <div className="pointer-events-none absolute -right-2 top-[18%] text-2xl text-cyan-300 drop-shadow-[0_0_12px_rgba(34,211,238,0.8)] sm:-right-3 sm:text-3xl">
+    ✦
+  </div>
+
+  <div className="pointer-events-none absolute -bottom-3 left-[12%] text-xl text-blue-300 drop-shadow-[0_0_12px_rgba(96,165,250,0.7)]">
+    ✧
+  </div>
+
+</div>
   </div>
 </section>
+
 
 
        {/* Популярные категории */}

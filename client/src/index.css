@@ -309,3 +309,222 @@ select {
     font-size: 16px;
   }
 }
+
+/* BB — hero marketplace */
+
+.bb-hero {
+  isolation: isolate;
+  border: 1px solid rgba(72, 139, 255, 0.2);
+}
+
+/* Золотая кнопка с мягким свечением */
+.bb-hero-primary {
+  background: linear-gradient(
+    135deg,
+    #ffdf63 0%,
+    #ffc12f 48%,
+    #ffb52b 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(255, 228, 112, 0.55),
+    0 8px 28px rgba(255, 177, 25, 0.23),
+    inset 0 2px 0 rgba(255, 255, 255, 0.42);
+}
+
+.bb-hero-primary:hover {
+  box-shadow:
+    0 0 0 1px rgba(255, 240, 160, 0.8),
+    0 12px 38px rgba(255, 177, 25, 0.38),
+    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Плавное парение всей карточки */
+.bb-hero-card {
+  transform-origin: center;
+  animation: bb-card-float 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Предметы двигаются независимо */
+.bb-hero-float {
+  animation: bb-object-float 5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.bb-hero-float-slow {
+  animation-duration: 7s;
+  animation-delay: -2s;
+}
+
+/* Неоновые кольца */
+.bb-hero-orbit-one {
+  animation: bb-orbit-glow 5s ease-in-out infinite;
+}
+
+.bb-hero-orbit-two {
+  animation: bb-orbit-glow 7s ease-in-out infinite reverse;
+}
+
+.bb-hero-halo {
+  animation: bb-halo-pulse 5s ease-in-out infinite;
+}
+
+.bb-hero-light {
+  animation: bb-light-flash 4s ease-in-out infinite;
+}
+
+.bb-hero-light-delayed {
+  animation-delay: -2s;
+}
+
+/* Карточки категорий */
+.bb-hero-tile {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 18px rgba(0, 0, 0, 0.12);
+  transition:
+    transform 250ms ease,
+    filter 250ms ease,
+    box-shadow 250ms ease;
+}
+
+.bb-hero-tile:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 12px 25px rgba(0, 0, 0, 0.22);
+}
+
+@keyframes bb-card-float {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) rotate(-5deg);
+  }
+
+  50% {
+    transform: translate(-50%, calc(-50% - 6px)) rotate(-4deg);
+  }
+}
+
+@keyframes bb-object-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -12px;
+  }
+}
+
+@keyframes bb-orbit-glow {
+  0%,
+  100% {
+    opacity: 0.48;
+    filter: brightness(0.85);
+  }
+
+  50% {
+    opacity: 1;
+    filter: brightness(1.4);
+  }
+}
+
+@keyframes bb-halo-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    scale: 0.94;
+  }
+
+  50% {
+    opacity: 1;
+    scale: 1.08;
+  }
+}
+
+@keyframes bb-light-flash {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+/* На небольших экранах оставляем анимацию,
+   но уменьшаем нагрузку на графику */
+@media (max-width: 640px) {
+  .bb-hero-card {
+    animation-duration: 7s;
+  }
+
+  .bb-hero-halo {
+    filter: blur(45px);
+  }
+}
+
+/* Учитываем системную настройку уменьшения анимации */
+@media (prefers-reduced-motion: reduce) {
+  .bb-hero-card,
+  .bb-hero-float,
+  .bb-hero-orbit-one,
+  .bb-hero-orbit-two,
+  .bb-hero-halo,
+  .bb-hero-light {
+    animation: none !important;
+  }
+
+  .bb-hero-tile,
+  .bb-hero-primary {
+    transition: none !important;
+  }
+}
+/* Выравнивание композиции первого экрана */
+@media (min-width: 1024px) {
+  .bb-hero-orbit-one,
+  .bb-hero-orbit-two,
+  .bb-hero-halo {
+    top: 52%;
+  }
+}
+
+/* Пространство для объёмной карточки */
+.bb-hero-scene {
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+}
+
+/* Парящая 3D-панель */
+.bb-hero-card {
+  transform-origin: center center;
+  transform-style: preserve-3d;
+  animation: bb-card-float-3d 6s ease-in-out infinite;
+  filter: drop-shadow(0 35px 35px rgba(0, 5, 35, 0.45));
+  will-change: transform;
+}
+
+/* Нижняя часть ближе, верхняя дальше */
+@keyframes bb-card-float-3d {
+  0%,
+  100% {
+    transform:
+      translate(-50%, -50%)
+      rotateX(-10deg)
+      rotateY(-9deg)
+      rotateZ(-5deg)
+      translateZ(0);
+  }
+
+  50% {
+    transform:
+      translate(-50%, calc(-50% - 8px))
+      rotateX(-13deg)
+      rotateY(-7deg)
+      rotateZ(-4deg)
+      translateZ(12px);
+  }
+}

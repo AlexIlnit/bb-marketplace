@@ -914,7 +914,11 @@ if (loadingListing) {
     }
   />
 </Helmet>
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#f4f7fc]">
+  <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div className="absolute -top-40 left-1/4 h-96 w-96 rounded-full bg-blue-200/20 blur-3xl" />
+    <div className="absolute top-162.5 -right-40 h-96 w-96 rounded-full bg-indigo-200/20 blur-3xl" />
+  </div>
 
       {/* Верхняя часть */}
       <div className="bg-white border-b">
@@ -979,20 +983,7 @@ if (loadingListing) {
 
               <div className="flex items-start gap-4 mb-6">
 
-                <div className="
-                  shrink-0
-                  w-10
-                  h-10
-                  rounded-xl
-                  bg-blue-600
-                  text-white
-                  flex
-                  items-center
-                  justify-center
-                  font-bold
-                  shadow-lg
-                  shadow-blue-500/20
-                ">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20">
                   {sectionNumbers.title}
                 </div>
 
@@ -1051,23 +1042,12 @@ if (loadingListing) {
           {/* 2. КАТЕГОРИЯ */}
           <section 
           ref={setStepRef(sectionIndexes.category)}
-          className="bg-white border border-gray-200 rounded-3xl shadow-sm">
+          className="group min-w-0 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_4px_24px_rgba(15,23,42,0.035)] transition-shadow duration-300 hover:shadow-[0_10px_32px_rgba(15,23,42,0.07)]">
             <div className="p-5 sm:p-7">
 
               <div className="flex items-start gap-4 mb-6">
 
-                <div className="
-                  shrink-0
-                  w-10
-                  h-10
-                  rounded-xl
-                  bg-blue-50
-                  text-blue-600
-                  flex
-                  items-center
-                  justify-center
-                  font-bold
-                ">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20">
                   {sectionNumbers.category}
                 </div>
 
@@ -1148,20 +1128,7 @@ if (loadingListing) {
 
       <div className="flex items-start gap-4 mb-6">
 
-        <div
-          className="
-            shrink-0
-            w-10
-            h-10
-            rounded-xl
-            bg-blue-50
-            text-blue-600
-            flex
-            items-center
-            justify-center
-            font-bold
-          "
-        >
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20">
           {sectionNumbers.characteristics}
         </div>
 
@@ -1457,18 +1424,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
     <div className="flex items-start gap-4 mb-6">
 
-      <div className="
-        shrink-0
-        w-10
-        h-10
-        rounded-xl
-        bg-blue-50
-        text-blue-600
-        flex
-        items-center
-        justify-center
-        font-bold
-      ">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20">
         {sectionNumbers.condition}
       </div>
 
@@ -1576,18 +1532,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
               <div className="flex items-start gap-4 mb-6">
 
-                <div className="
-                  shrink-0
-                  w-10
-                  h-10
-                  rounded-xl
-                  bg-blue-50
-                  text-blue-600
-                  flex
-                  items-center
-                  justify-center
-                  font-bold
-                ">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20">
                   {sectionNumbers.description}
                 </div>
 
@@ -1650,18 +1595,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
               <div className="flex items-start gap-4 mb-6">
 
-                <div className="
-                  shrink-0
-                  w-10
-                  h-10
-                  rounded-xl
-                  bg-blue-50
-                  text-blue-600
-                  flex
-                  items-center
-                  justify-center
-                  font-bold
-                ">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20">
                   {sectionNumbers.photos}
                 </div>
 
@@ -1864,20 +1798,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
     <div className="flex items-start gap-4 mb-6">
 
-      <div
-        className="
-          shrink-0
-          w-10
-          h-10
-          rounded-xl
-          bg-blue-50
-          text-blue-600
-          flex
-          items-center
-          justify-center
-          font-bold
-        "
-      >
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20">
         {sectionNumbers.price}
       </div>
 
@@ -2034,18 +1955,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
               <div className="flex items-start gap-4 mb-6">
 
-                <div className="
-                  shrink-0
-                  w-10
-                  h-10
-                  rounded-xl
-                  bg-blue-50
-                  text-blue-600
-                  flex
-                  items-center
-                  justify-center
-                  font-bold
-                ">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20">
                   {sectionNumbers.location}
                 </div>
 
@@ -2184,18 +2094,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
               <div className="flex items-start gap-4 mb-6">
 
-                <div className="
-                  shrink-0
-                  w-10
-                  h-10
-                  rounded-xl
-                  bg-blue-50
-                  text-blue-600
-                  flex
-                  items-center
-                  justify-center
-                  font-bold
-                ">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20">
                   {sectionNumbers.seller}
                 </div>
 
@@ -2275,20 +2174,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
     <div className="flex items-start gap-4 mb-6">
 
-      <div
-        className="
-          shrink-0
-          w-10
-          h-10
-          rounded-xl
-          bg-blue-50
-          text-blue-600
-          flex
-          items-center
-          justify-center
-          font-bold
-        "
-      >
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20">
         {sectionNumbers.contact}
       </div>
 
@@ -2556,28 +2442,17 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
     type="submit"
     disabled={loading || !user?.phone}
     className="
-      group
-      w-full
-      h-16
-      rounded-2xl
-      bg-blue-600
-      hover:bg-blue-700
-      disabled:bg-gray-300
-      disabled:cursor-not-allowed
-      text-white
-      font-bold
-      text-lg
-      shadow-xl
-      shadow-blue-500/20
-      hover:shadow-blue-500/30
-      transition-all
-      duration-300
-      hover:-translate-y-0.5
-      flex
-      items-center
-      justify-center
-      gap-3
-    "
+  group relative flex h-14 w-full items-center justify-center gap-3
+  overflow-hidden rounded-2xl
+  bg-linear-to-r from-blue-600 via-blue-600 to-indigo-600
+  text-base font-bold text-white
+  shadow-xl shadow-blue-600/20
+  transition duration-300
+  hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-blue-600/25
+  active:translate-y-0
+  disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none
+  sm:h-16 sm:text-lg
+"
   >
     {loading ? (
   <>
@@ -2610,8 +2485,9 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
         {/* ================= ПРОГРЕСС ================= */}
 
-      <aside className="hidden lg:block sticky top-24 self-start">
-  <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-4">
+      <aside 
+      className="hidden lg:block sticky top-24 self-start">
+  <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_32px_rgba(15,23,42,0.06)]">
 
     <div className="mb-4">
       <h3 className="font-bold text-gray-900">
@@ -2741,26 +2617,17 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
         </span>
       </div>
 
-      <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-
-        <div
-          className="
-            h-full
-            bg-blue-600
-            rounded-full
-            transition-all
-            duration-500
-          "
-          style={{
-  width: `${
-    (steps.filter((_, index) =>
-      isStepCompleted(index + 1)
-    ).length / steps.length) * 100
-  }%`,
-}}
-        />
-
-      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+  <div
+    className="h-full rounded-full bg-linear-to-r from-blue-600 to-indigo-500 transition-all duration-500"
+    style={{
+      width: `${
+        (steps.filter((_, index) => isStepCompleted(index + 1)).length /
+          steps.length) * 100
+      }%`,
+    }}
+  />
+</div>
 
     </div>
 
@@ -3022,6 +2889,7 @@ className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
     </div>
   </div>
+  
 )}
   </MainLayout>
 );

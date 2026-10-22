@@ -463,7 +463,7 @@ useEffect(() => {
         "
       >
         {(settings?.siteName || "BB")
-          .slice(0, 2)
+          .slice(0, 3)
           .toUpperCase()}
       </span>
     </div>
