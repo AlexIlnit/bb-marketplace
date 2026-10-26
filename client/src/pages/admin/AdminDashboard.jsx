@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import {
   LayoutDashboard,
@@ -230,18 +231,30 @@ export default function AdminDashboard() {
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-3 self-start rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md sm:self-auto">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10">
-                <LayoutDashboard size={23} />
-              </div>
-              <div>
-                <p className="text-sm font-bold">BB Admin</p>
-                <p className="mt-0.5 text-xs text-blue-100">
-                  Центр управления
-                </p>
-              </div>
-            </div>
-          </div>
+            <div className="flex flex-wrap items-center gap-3 sm:shrink-0">
+  <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
+    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10">
+      <LayoutDashboard size={23} />
+    </div>
+
+    <div>
+      <p className="text-sm font-bold">BB Admin</p>
+      <p className="mt-0.5 text-xs text-blue-100">
+        Центр управления
+      </p>
+    </div>
+  </div>
+
+  <Link
+    to="/profile"
+    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white px-4 py-3 text-sm font-bold text-blue-950 shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-white/70"
+  >
+    <Users size={18} />
+    <span>Мой профиль</span>
+    <ArrowUpRight size={16} />
+  </Link>
+</div>
+</div>
         </section>
 
         {/* Сводная статистика */}

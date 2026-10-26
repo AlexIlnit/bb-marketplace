@@ -69,6 +69,39 @@ export default function Listing() {
   };
 }, [id]);
 
+// =========================
+// ИСТОРИЯ ПРОСМОТРОВ
+// =========================
+
+useEffect(() => {
+  if (!listing?._id) return;
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem("bb_recently_viewed") || "[]"
+    );
+
+    const history = Array.isArray(saved) ? saved : [];
+
+    const updated = [
+      listing,
+      ...history.filter(
+        (item) => item?._id !== listing._id
+      ),
+    ].slice(0, 8);
+
+    localStorage.setItem(
+      "bb_recently_viewed",
+      JSON.stringify(updated)
+    );
+  } catch (error) {
+    console.error(
+      "Не удалось сохранить историю просмотров:",
+      error
+    );
+  }
+}, [listing]);
+
   // =========================
   // ЗАГРУЗКА
   // =========================

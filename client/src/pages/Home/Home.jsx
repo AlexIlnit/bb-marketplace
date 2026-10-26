@@ -851,6 +851,20 @@ const FilterSidebar = lazy(() => import("../../components/filters/FilterSidebar"
 export default function Home() {
   const [page, setPage] = useState(1);
 
+  const [recentListings, setRecentListings] = useState([]);
+
+useEffect(() => {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem("bb_recently_viewed") || "[]"
+    );
+
+    setRecentListings(Array.isArray(saved) ? saved.slice(0, 8) : []);
+  } catch {
+    setRecentListings([]);
+  }
+}, []);
+
   const navigate = useNavigate();
 
   const settings = useSiteSettingsStore(
@@ -1190,58 +1204,89 @@ return (
         </div>
       </div>
 
-      {/* Категории */}
-      <div className="grid grid-cols-2 gap-3 pt-4">
+{/* Компактные категории — 2 ряда с горизонтальным скроллом */}
+<div
+  className="
+    mt-3 grid
+    grid-flow-col grid-rows-4
+    auto-cols-[minmax(220px,1fr)]
+    gap-2
+    overflow-x-auto overflow-y-hidden
+    pb-2
+    snap-x snap-mandatory
+    scrollbar-thin
+    [scrollbar-color:rgba(148,163,184,0.35)_transparent]
+  "
+>
+  {featuredCategories.map((item) => {
+    const Icon = item.icon;
 
-        <div className="group rounded-2xl border border-sky-300/20 bg-linear-to-br from-sky-500/20 to-blue-700/20 p-3 transition duration-300 hover:border-sky-300/50 hover:bg-sky-500/25 sm:p-4">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-400/15 text-[29px] sm:h-12 sm:w-12 sm:text-[32px]">
-            📱
-          </div>
-          <p className="mt-3 text-sm font-extrabold text-white sm:text-base">
-            Техника
+    return (
+      <button
+        key={item.slug}
+        type="button"
+        onClick={() => navigate(`/category/${item.slug}`)}
+        className="
+          group flex min-w-0 items-center gap-2
+          snap-start overflow-hidden rounded-xl
+          border border-white/10
+          bg-white/4.5 p-2 text-left
+          transition-all duration-300
+          hover:border-blue-300/40
+          hover:bg-white/9
+          active:scale-[0.98]
+        "
+      >
+        {/* Миниатюра */}
+        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/10">
+          {item.image ? (
+            <img
+              src={item.image}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="
+                h-full w-full object-cover
+                transition-transform duration-300
+                group-hover:scale-110
+              "
+            />
+          ) : (
+            <div
+              className={`
+                flex h-full w-full items-center justify-center
+                ${item.color}
+              `}
+            >
+              <Icon size={20} />
+            </div>
+          )}
+        </div>
+
+        {/* Текст */}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-bold text-white">
+            {item.title}
           </p>
-          <p className="mt-1 text-[11px] text-blue-100/65 sm:text-xs">
-            Гаджеты и электроника
+
+          <p className="mt-0.5 truncate text-[10px] text-blue-100/60">
+            {item.description}
           </p>
         </div>
 
-        <div className="group rounded-2xl border border-orange-300/20 bg-linear-to-br from-orange-500/15 to-amber-700/15 p-3 transition duration-300 hover:border-orange-300/50 hover:bg-orange-500/20 sm:p-4">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-400/15 text-[29px] sm:h-12 sm:w-12 sm:text-[32px]">
-            🏠
-          </div>
-          <p className="mt-3 text-sm font-extrabold text-white sm:text-base">
-            Для дома
-          </p>
-          <p className="mt-1 text-[11px] text-orange-100/65 sm:text-xs">
-            Уют и интерьер
-          </p>
-        </div>
-
-        <div className="group rounded-2xl border border-emerald-300/20 bg-linear-to-br from-emerald-500/15 to-teal-700/15 p-3 transition duration-300 hover:border-emerald-300/50 hover:bg-emerald-500/20 sm:p-4">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400/15 text-[29px] sm:h-12 sm:w-12 sm:text-[32px]">
-            🚲
-          </div>
-          <p className="mt-3 text-sm font-extrabold text-white sm:text-base">
-            Для жизни
-          </p>
-          <p className="mt-1 text-[11px] text-emerald-100/65 sm:text-xs">
-            Спорт и отдых
-          </p>
-        </div>
-
-        <div className="group rounded-2xl border border-violet-300/20 bg-linear-to-br from-violet-500/15 to-indigo-700/15 p-3 transition duration-300 hover:border-violet-300/50 hover:bg-violet-500/20 sm:p-4">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-400/15 text-[29px] sm:h-12 sm:w-12 sm:text-[32px]">
-            ✨
-          </div>
-          <p className="mt-3 text-sm font-extrabold text-white sm:text-base">
-            Новые идеи
-          </p>
-          <p className="mt-1 text-[11px] text-violet-100/65 sm:text-xs">
-            Находки на каждый день
-          </p>
-        </div>
-
-      </div>
+        <ArrowRight
+          size={14}
+          className="
+            shrink-0 text-white/35
+            transition-all duration-300
+            group-hover:translate-x-0.5
+            group-hover:text-blue-300
+          "
+        />
+      </button>
+    );
+  })}
+</div>
 
       {/* Нижняя плашка */}
       <div className="mt-3 flex items-center gap-3 rounded-2xl border border-blue-300/20 bg-blue-400/8 p-3 sm:p-3.5">
@@ -1712,6 +1757,50 @@ return (
       </div>
 
     </div>
+
+    
+{/* РАНЕЕ ВЫ СМОТРЕЛИ */}
+{recentListings.length > 0 && (
+  <section className="mt-10 mb-8">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 px-1">
+      <div>
+        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
+          <span className="h-2 w-2 rounded-full bg-blue-500" />
+          ВАША ИСТОРИЯ
+        </span>
+
+        <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+          Вы смотрели ранее
+        </h2>
+
+        <p className="mt-1 text-sm text-slate-500">
+          Объявления, которые привлекли ваше внимание
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          localStorage.removeItem("bb_recently_viewed");
+          setRecentListings([]);
+        }}
+        className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-red-600"
+      >
+        Очистить историю
+      </button>
+    </div>
+
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+      {recentListings.map((listing) => (
+        <ListingCard
+          key={listing._id}
+          listing={listing}
+        />
+      ))}
+    </div>
+  </section>
+)}
+
 
 </div>
   </MainLayout>
