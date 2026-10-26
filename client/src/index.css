@@ -528,3 +528,24 @@ select {
       translateZ(12px);
   }
 }
+/* Горизонтальная прокрутка вкладок на всех устройствах */
+.deals-tabs-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.deals-tabs-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.deals-tabs-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.deals-tabs-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}

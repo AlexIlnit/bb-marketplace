@@ -438,7 +438,7 @@ export default function ConversationsList({
       {/* Заголовок */}
       {/* ========================= */}
 
-      <div className="px-4 sm:px-6 pt-5 pb-3">
+      {/* <div className="px-4 sm:px-6 pt-5 pb-3">
 
         <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
           Сообщения
@@ -448,96 +448,72 @@ export default function ConversationsList({
           Ваши диалоги с покупателями и продавцами
         </p>
 
-      </div>
+      </div> */}
 
-      {/* ========================= */}
-      {/* Вкладки */}
-      {/* ========================= */}
+     
+{/* Вкладки сделок */}
+<div className="px-4 pb-3 sm:px-6">
+  <div
+    className="
+      flex w-full items-center gap-1.5
+      overflow-x-auto overflow-y-hidden
+      rounded-2xl border border-gray-200/80
+      bg-gray-50/90 p-1.5
+      scrollbar-thin
+      [scrollbar-color:#cbd5e1_transparent]
+      [-webkit-overflow-scrolling:touch]
+    "
+  >
+    {[
+      { id: "all", label: "Все", count: counts.all },
+      { id: "active", label: "В процессе", count: counts.active },
+      { id: "completed", label: "Завершённые", count: counts.completed },
+      { id: "cancelled", label: "Отменённые", count: counts.cancelled },
+    ].map((tab) => {
+      const active = activeTab === tab.id;
 
-      <div className="px-4 sm:px-6 pb-3">
+      return (
+        <button
+          key={tab.id}
+          type="button"
+          onClick={() => handleTabChange(tab.id)}
+          aria-pressed={active}
+          className={`
+            group inline-flex shrink-0 items-center justify-center
+            gap-2 rounded-xl px-3.5 py-2.5
+            text-[13px] font-semibold
+            transition-all duration-200
+            focus-visible:outline-none focus-visible:ring-2
+            focus-visible:ring-blue-500 focus-visible:ring-offset-1
+            sm:px-4 sm:text-sm
+            ${
+              active
+                ? "bg-linear-to-r from-slate-900 to-blue-950 text-white shadow-md shadow-slate-900/15"
+                : "text-gray-500 hover:bg-white hover:text-gray-900"
+            }
+          `}
+        >
+          <span>{tab.label}</span>
 
-        <div className="flex flex-wrap gap-2 pb-1">
-
-          {[
-            {
-              id: "all",
-              label: "Все",
-              count: counts.all,
-            },
-            {
-              id: "active",
-              label: "В процессе",
-              count: counts.active,
-            },
-            {
-              id: "completed",
-              label: "Завершённые",
-              count: counts.completed,
-            },
-            {
-              id: "cancelled",
-              label: "Отменённые",
-              count: counts.cancelled,
-            },
-          ].map((tab) => {
-            const active =
-              activeTab === tab.id;
-
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() =>
-                  handleTabChange(tab.id)
-                }
-                className={`
-                  shrink-0
-                  flex
-                  items-center
-                  gap-2
-                  px-4
-                  py-2
-                  rounded-full
-                  text-sm
-                  font-medium
-                  transition
-
-                  ${
-                    active
-                      ? "bg-gray-900 text-white"
-                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                  }
-                `}
-              >
-                {tab.label}
-
-                <span
-                  className={`
-                    min-w-5
-                    h-5
-                    px-1.5
-                    rounded-full
-                    flex
-                    items-center
-                    justify-center
-                    text-xs
-
-                    ${
-                      active
-                        ? "bg-white/20 text-white"
-                        : "bg-white text-gray-500"
-                    }
-                  `}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-
-        </div>
-
-      </div>
+          <span
+            className={`
+              inline-flex h-5.25 min-w-5.25 items-center
+              justify-center rounded-md px-1.5
+              text-[11px] font-bold tabular-nums
+              ${
+                active
+                  ? "bg-white/15 text-white"
+                  : "bg-gray-200/80 text-gray-600 group-hover:bg-gray-200"
+              }
+            `}
+          >
+            {tab.count}
+          </span>
+        </button>
+      );
+    })}
+  </div>
+</div>
 
       {/* ========================= */}
       {/* Панель выбора */}

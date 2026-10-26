@@ -239,7 +239,7 @@ function ListingCardContent({ listing, priority = false }) {
         {/* Информация об объявлении */}
         <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">
           <div
-            className={`mb-1.5 text-base font-extrabold leading-tight tracking-tight sm:text-lg ${
+            className={`mb-1.5 text-base font-bold leading-tight tracking-tight sm:text-lg ${
               isFree ? "text-emerald-600" : "text-gray-950"
             }`}
           >
