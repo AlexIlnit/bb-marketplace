@@ -1114,296 +1114,351 @@ setProfileModal(false);
 
 
 
+
 {/* RATINGS */}
-
 {activeTab === "ratings" && (
-  <div className="space-y-4">
+  <div className="space-y-6">
 
-    <div className="flex items-center gap-3 mb-5">
-      <div className="text-yellow-500 text-2xl">
-        ★
-      </div>
+    {/* ОБЩИЙ РЕЙТИНГ */}
+    <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-100/60 blur-3xl" />
 
-      <div>
-        <div className="text-2xl font-bold">
-          {Number(user?.rating?.average || 0).toFixed(1)}
+      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
+              <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+                <path d="m12 2.8 2.85 5.78 6.38.93-4.62 4.5 1.09 6.36L12 17.36l-5.7 3 1.09-6.36-4.62-4.5 6.38-.93L12 2.8Z" />
+              </svg>
+            </span>
+            Репутация продавца
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <span className="text-5xl font-black tracking-tight text-slate-900">
+              {Number(user?.rating?.average || 0).toFixed(1)}
+            </span>
+
+            <div className="pb-1">
+              <div className="text-xl leading-none tracking-[0.12em] text-amber-400">
+                ★★★★★
+              </div>
+              <div className="mt-2 text-sm text-slate-500">
+                На основе {user?.rating?.count || 0}{" "}
+                {(() => {
+                  const count = Number(user?.rating?.count || 0);
+                  const mod10 = count % 10;
+                  const mod100 = count % 100;
+
+                  if (mod100 >= 11 && mod100 <= 14) return "отзывов";
+                  if (mod10 === 1) return "отзыва";
+                  if (mod10 >= 2 && mod10 <= 4) return "отзывов";
+                  return "отзывов";
+                })()}
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="text-sm text-gray-500">
-          {user?.rating?.count || 0} отзывов
+        <div className="flex items-center gap-3 rounded-2xl bg-slate-50 px-4 py-3 sm:max-w-56">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-6 w-6">
+              <path d="m5 12 4 4L19 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
+          <div>
+            <div className="font-bold text-slate-800">Мнение покупателей</div>
+            <div className="mt-0.5 text-xs leading-5 text-slate-500">
+              Отзывы помогают другим выбрать продавца
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
+    {/* ЗАГОЛОВОК СПИСКА */}
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+          Отзывы покупателей
+        </h3>
+        <p className="mt-1 text-sm text-slate-500">
+          Реальные впечатления о сотрудничестве
+        </p>
+      </div>
+
+      {ratings.length > 0 && (
+        <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-600">
+          {ratings.length} {ratings.length === 1 ? "отзыв" : "отзывов в списке"}
+        </span>
+      )}
+    </div>
+
+    {/* ПУСТОЕ СОСТОЯНИЕ */}
     {ratings.length === 0 && (
-      <div className="bg-white rounded-2xl p-8 text-center text-gray-500">
-        Пока нет отзывов
+      <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-5 py-12 text-center sm:py-16">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-8 w-8">
+            <path d="M7 3.5h10A3.5 3.5 0 0 1 20.5 7v7a3.5 3.5 0 0 1-3.5 3.5h-5L7 21v-3.5A3.5 3.5 0 0 1 3.5 14V7A3.5 3.5 0 0 1 7 3.5Z" strokeLinejoin="round" />
+            <path d="m12 6.5 1.6 3.2 3.5.5-2.55 2.5.6 3.5-3.15-1.65-3.15 1.65.6-3.5-2.55-2.5 3.5-.5L12 6.5Z" strokeLinejoin="round" />
+          </svg>
+        </div>
+
+        <h4 className="mt-5 text-lg font-bold text-slate-900">
+          Пока нет отзывов
+        </h4>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
+          Когда покупатели поделятся впечатлениями о сделках, здесь появятся их оценки и комментарии.
+        </p>
       </div>
     )}
 
-    {ratings.map((rating) => {
+    {/* СПИСОК ОТЗЫВОВ */}
+    <div className="space-y-4">
+      {ratings.map((rating) => {
+        const buyer = rating?.buyer || null;
+        const buyerAvatar = buyer?.avatar || "/default-avatar.png";
+        const buyerName = buyer?.name || "Удалённый пользователь";
 
-      // Пользователь, оставивший отзыв,
-      // может отсутствовать, если аккаунт был удалён.
-      const buyer = rating?.buyer || null;
+        const stars = Math.max(
+          0,
+          Math.min(5, Number(rating?.stars) || 0)
+        );
 
-      const buyerAvatar =
-        buyer?.avatar ||
-        "/default-avatar.png";
+        const hasReply = Boolean(rating?.sellerReply?.text);
+        const isReplyOpen = replyRatingId === rating?._id;
 
-      const buyerName =
-        buyer?.name ||
-        "Удалённый пользователь";
+        return (
+          <article
+            key={rating?._id}
+            id={`review-${rating?._id}`}
+            className="scroll-mt-24 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:border-slate-300 hover:shadow-md"
+          >
+            <div className="p-4 sm:p-6">
 
-      const stars = Math.max(
-        0,
-        Math.min(5, Number(rating?.stars) || 0)
-      );
+              {/* ПОКУПАТЕЛЬ И ОЦЕНКА */}
+              <div className="flex items-start gap-3 sm:gap-4">
+                <img
+                  src={buyerAvatar}
+                  alt={buyerName}
+                  loading="lazy"
+                  className="h-12 w-12 shrink-0 rounded-2xl border border-slate-100 bg-slate-50 object-cover sm:h-14 sm:w-14"
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith("/default-avatar.png")) {
+                      e.currentTarget.src = "/default-avatar.png";
+                    }
+                  }}
+                />
 
-      return (
-        <div
-          key={rating?._id}
-          id={`review-${rating?._id}`}
-          className="
-            bg-white
-            rounded-2xl
-            p-5
-            border
-            transition-all
-            duration-500
-            scroll-mt-24
-          "
-        >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h4 className="max-w-full truncate font-bold text-slate-900">
+                      {buyerName}
+                    </h4>
 
-          {/* ПОЛЬЗОВАТЕЛЬ */}
-          <div className="flex items-center gap-3 min-w-0">
+                    {buyer?.name && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5">
+                          <path fillRule="evenodd" d="M10 1.5 12.3 3l2.75-.05.8 2.63 2.2 1.65-.9 2.6.9 2.6-2.2 1.65-.8 2.63-2.75-.05L10 18.5l-2.3-1.5-2.75.05-.8-2.63-2.2-1.65.9-2.6-.9-2.6 2.2-1.65.8-2.63 2.75.05L10 1.5Zm3.2 6.1a.75.75 0 0 1 .1 1.06l-3.7 4.4a.75.75 0 0 1-1.1.05l-2-1.9a.75.75 0 1 1 1.04-1.08l1.42 1.35 3.18-3.78a.75.75 0 0 1 1.06-.1Z" clipRule="evenodd" />
+                        </svg>
+                        Покупатель
+                      </span>
+                    )}
+                  </div>
 
-            <img
-              src={buyerAvatar}
-              alt={buyerName}
-              className="
-                w-12
-                h-12
-                rounded-full
-                object-cover
-                shrink-0
-              "
-              onError={(e) => {
-                if (
-                  e.currentTarget.src.endsWith(
-                    "/default-avatar.png"
-                  )
-                ) {
-                  return;
-                }
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <span
+                      className="text-lg leading-none tracking-widest text-amber-400"
+                      aria-label={`Оценка: ${stars} из 5`}
+                    >
+                      {"★".repeat(stars)}
+                      <span className="text-slate-200">
+                        {"★".repeat(5 - stars)}
+                      </span>
+                    </span>
 
-                e.currentTarget.src =
-                  "/default-avatar.png";
-              }}
-            />
+                    <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700">
+                      {stars}/5
+                    </span>
+                  </div>
+                </div>
 
-            <div className="min-w-0">
-
-              <div className="font-semibold truncate">
-                {buyerName}
+                {rating?.createdAt && (
+                  <time
+                    dateTime={rating.createdAt}
+                    className="shrink-0 pt-1 text-xs text-slate-400"
+                  >
+                    {new Date(rating.createdAt).toLocaleDateString("ru-RU")}
+                  </time>
+                )}
               </div>
 
-              <div className="text-yellow-500 text-lg">
-                {"★".repeat(stars)}
-                {"☆".repeat(5 - stars)}
-              </div>
+              {/* ТЕКСТ ОТЗЫВА */}
+              {rating?.comment ? (
+                <div className="mt-5 rounded-2xl bg-slate-50 p-4 sm:ml-18">
+                  <p className="whitespace-pre-wrap wrap-break-word text-sm leading-7 text-slate-700">
+                    {rating.comment}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-4 text-sm italic text-slate-400 sm:ml-18">
+                  Покупатель оставил только оценку без комментария.
+                </p>
+              )}
 
-            </div>
+              {/* ОТВЕТ ПРОДАВЦА */}
+              {hasReply && (
+                <div className="mt-4 sm:ml-18">
+                  <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
+                          <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </span>
 
-          </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-bold text-emerald-900">
+                          Ответ продавца
+                        </div>
+                        <div className="text-xs text-emerald-700/80">
+                          Комментарий к отзыву
+                        </div>
+                      </div>
 
+                      {rating.sellerReply.updatedAt && (
+                        <time
+                          dateTime={rating.sellerReply.updatedAt}
+                          className="text-xs text-emerald-700/70"
+                        >
+                          {new Date(
+                            rating.sellerReply.updatedAt
+                          ).toLocaleDateString("ru-RU")}
+                        </time>
+                      )}
+                    </div>
 
-          {/* КОММЕНТАРИЙ */}
-          {rating?.comment && (
-            <div className="mt-4 text-gray-700 wrap-break-word">
-              {rating.comment}
-            </div>
-          )}
-
-
-          {/* ОТВЕТ ПРОДАВЦА */}
-          {rating?.sellerReply?.text ? (
-
-            <div className="
-              mt-4
-              ml-6
-              border-l-4
-              border-green-200
-              pl-4
-            ">
-
-              <div className="text-sm font-semibold text-gray-700">
-                Ответ продавца
-              </div>
-
-              <div className="mt-1 text-gray-600 wrap-break-word">
-                {rating.sellerReply.text}
-              </div>
-
-              {rating.sellerReply.updatedAt && (
-                <div className="mt-2 text-xs text-gray-400">
-                  {new Date(
-                    rating.sellerReply.updatedAt
-                  ).toLocaleDateString("ru-RU")}
+                    <p className="mt-3 whitespace-pre-wrap wrap-break-word text-sm leading-7 text-slate-700">
+                      {rating.sellerReply.text}
+                    </p>
+                  </div>
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  setReplyRatingId(rating._id);
-                  setReplyText(
-                    rating.sellerReply.text
-                  );
-                }}
-                className="
-                  mt-2
-                  text-sm
-                  text-green-600
-                  hover:underline
-                "
-              >
-                Изменить ответ
-              </button>
-
-            </div>
-
-          ) : (
-
-            <button
-              type="button"
-              onClick={() => {
-                setReplyRatingId(rating?._id);
-                setReplyText("");
-              }}
-              className="
-                mt-4
-                text-sm
-                text-blue-600
-                hover:underline
-              "
-            >
-              Ответить на отзыв
-            </button>
-
-          )}
-
-
-          {/* ФОРМА ОТВЕТА */}
-          {replyRatingId === rating?._id && (
-
-            <div className="mt-4 ml-6">
-
-              <textarea
-                value={replyText}
-                onChange={(e) =>
-                  setReplyText(e.target.value)
-                }
-                maxLength={500}
-                rows={3}
-                placeholder="Напишите ответ на отзыв..."
-                className="
-                  w-full
-                  border
-                  rounded-xl
-                  p-3
-                  text-sm
-                  resize-none
-                  focus:outline-none
-                  focus:ring-2
-                  focus:ring-green-500/20
-                  focus:border-green-500
-                "
-              />
-
-              <div className="
-                flex
-                items-center
-                justify-between
-                mt-2
-              ">
-
-                <span className="text-xs text-gray-400">
-                  {replyText.length}/500
+              {/* КНОПКИ УПРАВЛЕНИЯ */}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 sm:ml-18">
+                <span className="text-xs text-slate-400">
+                  {hasReply ? "Вы ответили на этот отзыв" : "Ответьте, чтобы поддержать диалог"}
                 </span>
 
-                <div className="flex gap-2">
-
-                  <button
-                    type="button"
-                    onClick={() => {
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isReplyOpen) {
                       setReplyRatingId(null);
                       setReplyText("");
-                    }}
-                    className="
-                      px-3
-                      py-2
-                      text-sm
-                      text-gray-600
-                      hover:bg-gray-100
-                      rounded-lg
-                    "
-                  >
-                    Отмена
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={
-                      replyLoading ||
-                      !replyText.trim()
+                    } else {
+                      setReplyRatingId(rating?._id);
+                      setReplyText(rating?.sellerReply?.text || "");
                     }
-                    onClick={() =>
-                      handleReplyToRating(
-                        rating?._id
-                      )
-                    }
-                    className="
-                      px-4
-                      py-2
-                      bg-green-600
-                      hover:bg-green-700
-                      text-white
-                      text-sm
-                      rounded-lg
-                      disabled:bg-gray-300
-                      disabled:cursor-not-allowed
-                    "
-                  >
-                    {replyLoading
-                      ? "Сохранение..."
-                      : "Ответить"}
-                  </button>
-
-                </div>
-
+                  }}
+                  className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition focus:outline-none focus:ring-4 ${
+                    isReplyOpen
+                      ? "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 focus:ring-slate-100"
+                      : hasReply
+                        ? "border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 focus:ring-emerald-100"
+                        : "bg-blue-600 text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 focus:ring-blue-100"
+                  }`}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
+                    {isReplyOpen ? (
+                      <path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" />
+                    ) : (
+                      <path d="m12 20 9-11-9-5-9 5 9 11Zm0 0V9" strokeLinecap="round" strokeLinejoin="round" />
+                    )}
+                  </svg>
+                  {isReplyOpen
+                    ? "Закрыть"
+                    : hasReply
+                      ? "Изменить ответ"
+                      : "Ответить на отзыв"}
+                </button>
               </div>
 
+              {/* ФОРМА ОТВЕТА */}
+              {isReplyOpen && (
+                <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/50 p-4 sm:ml-18 sm:p-5">
+                  <label
+                    htmlFor={`reply-${rating?._id}`}
+                    className="mb-2 block text-sm font-bold text-slate-800"
+                  >
+                    Ваш ответ покупателю
+                  </label>
+
+                  <textarea
+                    id={`reply-${rating?._id}`}
+                    name={`reply-${rating?._id}`}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value.slice(0, 500))}
+                    maxLength={500}
+                    rows={4}
+                    placeholder="Поблагодарите за отзыв или прокомментируйте впечатления покупателя..."
+                    className="w-full resize-y rounded-xl border border-slate-200 bg-white p-3.5 text-sm leading-6 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                  />
+
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                    <span className={`text-xs ${replyText.length >= 480 ? "font-semibold text-amber-600" : "text-slate-400"}`}>
+                      {replyText.length}/500 символов
+                    </span>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReplyRatingId(null);
+                          setReplyText("");
+                        }}
+                        disabled={replyLoading}
+                        className="min-h-10 rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Отмена
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={replyLoading || !replyText.trim() || replyText.length > 500}
+                        onClick={() => handleReplyToRating(rating?._id)}
+                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
+                      >
+                        {replyLoading ? (
+                          <>
+                            <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 animate-spin">
+                              <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" opacity=".25" />
+                              <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                            </svg>
+                            Сохранение...
+                          </>
+                        ) : (
+                          <>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                              <path d="m5 12 4 4L19 6" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                            Сохранить ответ
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-
-          )}
-
-
-          {/* ДАТА */}
-          {rating?.createdAt && (
-            <div className="mt-3 text-xs text-gray-500">
-              {new Date(
-                rating.createdAt
-              ).toLocaleDateString("ru-RU")}
-            </div>
-          )}
-
-        </div>
-      );
-    })}
-
+          </article>
+        );
+      })}
+    </div>
   </div>
 )}
+
 
 {deleteItem && (
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
