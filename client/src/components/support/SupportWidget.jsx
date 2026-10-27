@@ -54,12 +54,69 @@ const ratingOptions = [
   },
 ];
 
+const quickStartTopics = [
+  { label: "🔐 Не могу войти", text: "Здравствуйте! Не могу войти в свой аккаунт." },
+  { label: "📦 Объявление", text: "Здравствуйте! У меня проблема с объявлением." },
+  { label: "🔔 Уведомления", text: "Здравствуйте! У меня не приходят уведомления." },
+  { label: "💳 Оплата", text: "Здравствуйте! У меня вопрос по оплате." },
+  { label: "💬 Другой вопрос", text: "Здравствуйте! Мне нужна помощь по другому вопросу." },
+];
+
+const closingFeedbackTags = [
+  "Вопрос решён",
+  "Не нашёл нужную функцию",
+  "Техническая проблема",
+  "Долго ждал ответ",
+  "Другое",
+];
+
 export default function SupportWidget() {
   // =====================================================
   // AUTH
   // =====================================================
 
   const { user } = useAuthStore();
+
+  const [visitorName, setVisitorName] = useState("");
+const [nameInput, setNameInput] = useState("");
+const [nameError, setNameError] = useState("");
+
+useEffect(() => {
+  if (!user?._id) return;
+
+  const savedName = localStorage.getItem(
+    `bb-support-name-${user._id}`
+  );
+
+  if (savedName) {
+    setVisitorName(savedName);
+    setNameInput(savedName);
+  }
+}, [user?._id]);
+
+const handleSaveName = (e) => {
+  e.preventDefault();
+
+  const name = nameInput.trim().replace(/\s+/g, " ");
+
+  if (name.length < 2) {
+    setNameError("Введите имя — минимум 2 символа.");
+    return;
+  }
+
+  if (name.length > 50) {
+    setNameError("Имя должно быть не длиннее 50 символов.");
+    return;
+  }
+
+  setNameError("");
+  setVisitorName(name);
+
+  localStorage.setItem(
+    `bb-support-name-${user._id}`,
+    name
+  );
+};
 
   const isSupportStaff =
     user?.role === "admin" ||
@@ -101,6 +158,9 @@ export default function SupportWidget() {
 
   const [ratingComment, setRatingComment] =
     useState("");
+
+  const [selectedClosingTag, setSelectedClosingTag] =
+  useState("");
 
   // =====================================================
   // Загрузка количества непрочитанных сообщений поддержки
@@ -500,6 +560,52 @@ export default function SupportWidget() {
     loadSupportUnreadCount,
   ]);
 
+  const handleQuickStart = async (messageText) => {
+  if (
+    sending ||
+    loading ||
+    !conversation ||
+    conversation.status === "closed"
+  ) {
+    return;
+  }
+
+  try {
+    setSending(true);
+
+    const messageToSend =
+  messages.length === 0 && visitorName
+    ? `Меня зовут ${visitorName}.\n\n${messageText}`
+    : messageText;
+
+const response = await sendMessage({
+  conversationId: conversation._id,
+  text: messageToSend,
+});
+
+    const newMessage = response.data;
+
+    setMessages((prev) => {
+      if (
+        prev.some(
+          (item) =>
+            String(item._id) === String(newMessage._id)
+        )
+      ) {
+        return prev;
+      }
+
+      return [...prev, newMessage];
+    });
+
+    setText("");
+  } catch (error) {
+    console.error("Ошибка отправки быстрого обращения:", error);
+  } finally {
+    setSending(false);
+  }
+};
+
   // =====================================================
   // Отправка сообщения
   // =====================================================
@@ -525,6 +631,11 @@ export default function SupportWidget() {
 
     try {
       setSending(true);
+
+      const messageToSend =
+  messages.length === 0 && visitorName
+    ? `Меня зовут ${visitorName}.\n\n${value}`
+    : value;
 
       const response =
         await sendMessage({
@@ -606,6 +717,8 @@ export default function SupportWidget() {
         setMessages([]);
 
         setShowCloseConfirm(false);
+
+        setSelectedClosingTag("");
 
         setSelectedRating(null);
 
@@ -695,6 +808,8 @@ export default function SupportWidget() {
 
         setText("");
 
+        setSelectedClosingTag("");
+
         setSelectedRating(null);
 
         setRatingComment("");
@@ -744,33 +859,16 @@ export default function SupportWidget() {
           type="button"
           onClick={() => setOpen(true)}
           className="
-            fixed
-            right-5
-            bottom-5
-            z-9999
-
-            w-12
-            h-12
-
-            rounded-full
-
-            bg-green-500
-            hover:bg-green-600
-
-            text-white
-
-            shadow-[0_8px_30px_rgba(34,197,94,0.35)]
-
-            flex
-            items-center
-            justify-center
-
-            transition-all
-            duration-300
-
-            hover:scale-105
-            active:scale-95
-          "
+  fixed right-5 bottom-5 z-9999
+  flex h-14 w-14 items-center justify-center
+  rounded-2xl
+  border border-white/20
+  bg-[#101d3b] text-white
+  shadow-[0_10px_35px_rgba(16,29,59,0.35)]
+  transition-all duration-300
+  hover:-translate-y-1 hover:bg-blue-700
+  active:scale-95
+"
         >
           <MessageCircle
             size={25}
@@ -802,7 +900,7 @@ export default function SupportWidget() {
 
                 rounded-full
 
-                bg-green-500
+                bg-[#1764d8]
               "
             />
           </span>
@@ -852,47 +950,26 @@ export default function SupportWidget() {
       {open && (
         <div
           className="
-            fixed
-            z-9999
-
-            right-5
-            bottom-5
-
-            w-95
-            max-w-[calc(100vw-24px)]
-
-            h-155
-            max-h-[calc(100vh-30px)]
-
-            bg-white
-
-            rounded-3xl
-
-            shadow-[0_20px_70px_rgba(0,0,0,0.18)]
-
-            overflow-hidden
-
-            flex
-            flex-col
-
-            border
-            border-gray-100
-          "
+  fixed z-9999
+  right-3 bottom-3
+  flex h-[min(680px,calc(100dvh-24px))]
+  w-[calc(100vw-24px)] max-w-97.5
+  flex-col overflow-hidden
+  rounded-[28px]
+  border border-slate-200
+  bg-white
+  shadow-[0_24px_80px_rgba(15,23,42,0.24)]
+"
         >
           {/* HEADER */}
 
           <div
             className="
-              bg-green-500
-              text-white
-
-              px-5
-              py-4
-
-              flex
-              items-center
-              justify-between
-            "
+  relative overflow-hidden
+  bg-linear-to-br from-[#101d3b] via-[#142e61] to-[#1764d8]
+  px-5 py-4 text-white
+  flex items-center justify-between gap-3
+"
           >
             <div className="flex items-center gap-3">
               <div
@@ -932,14 +1009,7 @@ export default function SupportWidget() {
                     gap-1
                   "
                 >
-                  <span
-                    className="
-                      w-2
-                      h-2
-                      rounded-full
-                      bg-white
-                    "
-                  />
+                  <span className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.7)]" />
 
                   Мы на связи
                 </div>
@@ -947,37 +1017,22 @@ export default function SupportWidget() {
             </div>
 
             <div className="flex items-center gap-1">
-              {conversation?.status ===
-                "active" &&
-                messages.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setShowCloseConfirm(
-                        true
-                      )
-                    }
-                    className="
-                      px-3
-                      h-9
-
-                      rounded-xl
-
-                      bg-white/15
-                      hover:bg-white/25
-
-                      text-white
-                      text-xs
-                      font-semibold
-
-                      transition
-
-                      whitespace-nowrap
-                    "
-                  >
-                    Завершить
-                  </button>
-                )}
+              {conversation?.status === "active" &&
+  messages.length > 0 && (
+    <button
+      type="button"
+      onClick={() => setShowCloseConfirm(true)}
+      className="
+        rounded-xl border border-white/20
+        bg-white/10 px-3 py-2
+        text-xs font-semibold text-white
+        transition hover:bg-white/20
+        focus:outline-none focus:ring-2 focus:ring-cyan-300
+      "
+    >
+      Завершить
+    </button>
+  )}
 
               <button
                 type="button"
@@ -1033,8 +1088,8 @@ export default function SupportWidget() {
                     h-8
 
                     border-4
-                    border-green-200
-                    border-t-green-500
+                    border-blue-200
+                    border-t-blue-600
 
                     rounded-full
 
@@ -1068,7 +1123,7 @@ export default function SupportWidget() {
 
                         rounded-full
 
-                        bg-green-100
+                        bg-blue-50
 
                         flex
                         items-center
@@ -1079,7 +1134,7 @@ export default function SupportWidget() {
                     >
                       <Check
                         size={38}
-                        className="text-green-500"
+                        className="text-blue-600"
                         strokeWidth={2.5}
                       />
                     </div>
@@ -1168,8 +1223,8 @@ export default function SupportWidget() {
 
                         rounded-xl
 
-                        bg-green-500
-                        hover:bg-green-600
+                        bg-[#1764d8]
+                        hover:bg-blue-700
 
                         text-white
                         font-semibold
@@ -1189,7 +1244,7 @@ export default function SupportWidget() {
 
                         rounded-full
 
-                        bg-green-100
+                        bg-blue-50
 
                         flex
                         items-center
@@ -1200,7 +1255,7 @@ export default function SupportWidget() {
                     >
                       <Check
                         size={38}
-                        className="text-green-500"
+                        className="text-blue-600"
                         strokeWidth={2.5}
                       />
                     </div>
@@ -1239,6 +1294,39 @@ export default function SupportWidget() {
                       >
                         Как вам обслуживание?
                       </div>
+        <div className="mt-4 text-left">
+  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+    Как прошла поддержка?
+  </p>
+
+  <div className="flex flex-wrap gap-2">
+    {closingFeedbackTags.map((tag) => {
+      const selected = selectedClosingTag === tag;
+
+      return (
+        <button
+          key={tag}
+          type="button"
+          onClick={() => {
+            setSelectedClosingTag(tag);
+            setRatingComment(tag);
+          }}
+          className={`
+            rounded-xl border px-3 py-2
+            text-xs font-semibold transition
+            ${
+              selected
+                ? "border-blue-600 bg-blue-600 text-white"
+                : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50"
+            }
+          `}
+        >
+          {tag}
+        </button>
+      );
+    })}
+  </div>
+</div>
 
                       {/* Оценка */}
 
@@ -1374,9 +1462,9 @@ export default function SupportWidget() {
 
                             outline-none
 
-                            focus:border-green-500
+                            focus:border-blue-500
                             focus:ring-2
-                            focus:ring-green-100
+                            focus:ring-blue-100
                           "
                         />
 
@@ -1410,8 +1498,8 @@ export default function SupportWidget() {
 
                           rounded-xl
 
-                          bg-green-500
-                          hover:bg-green-600
+                          bg-[#1764d8]
+                          hover:bg-blue-700
 
                           disabled:bg-gray-300
                           disabled:cursor-not-allowed
@@ -1471,59 +1559,152 @@ export default function SupportWidget() {
                     space-y-3
                   "
                 >
-                  {messages.length === 0 && (
-                    <div
-                      className="
-                        text-center
-                        py-6
-                      "
-                    >
-                      <div
-                        className="
-                          mx-auto
+                  
+{messages.length === 0 && (
+  <div className="py-5">
+    {!visitorName ? (
+      <>
+        {/* Приветствие */}
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-linear-to-br from-[#101d3b] to-[#1764d8] text-white shadow-lg shadow-blue-900/20">
+          <Headphones size={30} />
+        </div>
 
-                          w-14
-                          h-14
+        <div className="mt-5 text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
+            BB · Поддержка
+          </p>
 
-                          rounded-full
+          <h3 className="mt-2 text-2xl font-extrabold tracking-tight text-[#101d3b]">
+            Добро пожаловать! 👋
+          </h3>
 
-                          bg-green-100
+          <p className="mx-auto mt-2 max-w-67.5 text-sm leading-6 text-slate-500">
+            Здравствуйте! Мы готовы помочь вам
+            разобраться с любым вопросом.
+          </p>
+        </div>
 
-                          flex
-                          items-center
-                          justify-center
-                        "
-                      >
-                        <Headphones
-                          size={26}
-                          className="text-green-500"
-                        />
-                      </div>
+        {/* Ввод имени */}
+        <form
+          onSubmit={handleSaveName}
+          className="mt-6 space-y-3"
+        >
+          <label
+            htmlFor="support-visitor-name"
+            className="block text-sm font-semibold text-slate-800"
+          >
+            Как к вам обращаться?
+          </label>
 
-                      <div
-                        className="
-                          mt-3
+          <input
+            id="support-visitor-name"
+            name="supportVisitorName"
+            type="text"
+            autoComplete="given-name"
+            maxLength={50}
+            required
+            value={nameInput}
+            onChange={(e) => {
+              setNameInput(e.target.value);
+              setNameError("");
+            }}
+            placeholder="Введите ваше имя"
+            className="
+              w-full rounded-2xl border border-slate-200
+              bg-slate-50 px-4 py-3.5
+              text-sm text-slate-900 outline-none
+              transition placeholder:text-slate-400
+              focus:border-blue-500 focus:bg-white
+              focus:ring-4 focus:ring-blue-100
+            "
+          />
 
-                          font-bold
-                          text-gray-800
-                        "
-                      >
-                        Здравствуйте! 👋
-                      </div>
+          {nameError && (
+            <p className="text-xs font-medium text-red-600">
+              {nameError}
+            </p>
+          )}
 
-                      <div
-                        className="
-                          mt-1
+          <button
+            type="submit"
+            disabled={nameInput.trim().length < 2}
+            className="
+              flex w-full items-center justify-center gap-2
+              rounded-2xl bg-[#101d3b] px-4 py-3.5
+              text-sm font-bold text-white
+              shadow-lg shadow-blue-950/15
+              transition hover:bg-[#1764d8]
+              active:scale-[0.98]
+              disabled:cursor-not-allowed disabled:opacity-40
+            "
+          >
+            Продолжить
+            <MessageCircle size={17} />
+          </button>
 
-                          text-sm
-                          text-gray-500
-                        "
-                      >
-                        Чем мы можем вам
-                        помочь?
-                      </div>
-                    </div>
-                  )}
+          <p className="text-center text-xs leading-5 text-slate-400">
+            Имя поможет нам обращаться к вам лично.
+          </p>
+        </form>
+      </>
+    ) : (
+      <>
+        {/* Приветствие по имени */}
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+          <Headphones size={27} />
+        </div>
+
+        <h3 className="mt-4 text-center text-xl font-extrabold tracking-tight text-slate-900">
+          Рады знакомству, {visitorName}! 👋
+        </h3>
+
+        <p className="mx-auto mt-2 max-w-67.5 text-center text-sm leading-6 text-slate-500">
+          Чем можем помочь? Выберите тему обращения
+          или напишите нам сообщение.
+        </p>
+
+        {/* Быстрые темы */}
+        <div className="mt-5">
+          <p className="mb-3 px-1 text-xs font-bold uppercase tracking-wider text-slate-400">
+            Популярные вопросы
+          </p>
+
+          <div className="flex flex-wrap gap-2">
+            {quickStartTopics.map((topic) => (
+              <button
+                key={topic.label}
+                type="button"
+                disabled={sending || loading}
+                onClick={() => handleQuickStart(topic.text)}
+                className="
+                  rounded-xl border border-slate-200
+                  bg-white px-3 py-2.5
+                  text-left text-xs font-semibold text-[#101d3b]
+                  shadow-sm transition-all duration-200
+                  hover:-translate-y-0.5 hover:border-blue-300
+                  hover:bg-blue-50 hover:text-blue-700
+                  active:scale-[0.98]
+                  disabled:cursor-not-allowed disabled:opacity-50
+                "
+              >
+                {topic.label}
+              </button>
+            ))}
+          </div>
+
+          <p className="mt-3 px-1 text-xs leading-5 text-slate-400">
+            Или напишите свой вопрос в поле ниже.
+          </p>
+        </div>
+      </>
+    )}
+  </div>
+)}
+
+  
+
+ 
+
 
                   {messages.map(
                     (message) => {
@@ -1561,7 +1742,7 @@ export default function SupportWidget() {
 
                               ${
                                 own
-                                  ? "bg-green-500 text-white rounded-br-md"
+                                  ? "bg-[#1764d8] text-white rounded-br-md"
                                   : "bg-white text-gray-800 shadow-sm rounded-bl-md"
                               }
                             `}
@@ -1636,27 +1817,17 @@ export default function SupportWidget() {
                       rows={1}
                       placeholder="Напишите сообщение..."
                       className="
-                        flex-1
-
-                        resize-none
-
-                        min-h-11
-                        max-h-25
-
-                        rounded-2xl
-
-                        bg-gray-100
-
-                        px-4
-                        py-3
-
-                        text-sm
-
-                        outline-none
-
-                        focus:ring-2
-                        focus:ring-green-100
-                      "
+  min-h-11 max-h-25 flex-1
+  resize-none rounded-2xl
+  border border-slate-200
+  bg-slate-50 px-4 py-3
+  text-sm text-slate-800
+  outline-none transition
+  placeholder:text-slate-400
+  focus:border-blue-400
+  focus:bg-white
+  focus:ring-2 focus:ring-blue-100
+"
                     />
 
                     <button
@@ -1666,25 +1837,17 @@ export default function SupportWidget() {
                         sending
                       }
                       className="
-                        w-11
-                        h-11
-                        shrink-0
-
-                        rounded-full
-
-                        bg-green-500
-                        hover:bg-green-600
-
-                        disabled:bg-gray-300
-
-                        text-white
-
-                        flex
-                        items-center
-                        justify-center
-
-                        transition
-                      "
+  flex h-11 w-11 shrink-0
+  items-center justify-center
+  rounded-2xl
+  bg-[#101d3b] text-white
+  shadow-md shadow-blue-950/15
+  transition-all duration-200
+  hover:bg-[#1764d8]
+  active:scale-95
+  disabled:cursor-not-allowed
+  disabled:bg-slate-300
+"
                     >
                       <Send size={18} />
                     </button>
@@ -1734,7 +1897,7 @@ export default function SupportWidget() {
 
                     rounded-full
 
-                    bg-green-100
+                    bg-blue-50
 
                     flex
                     items-center
@@ -1743,7 +1906,7 @@ export default function SupportWidget() {
                 >
                   <Check
                     size={27}
-                    className="text-green-500"
+                    className="text-blue-600"
                   />
                 </div>
 
@@ -1822,8 +1985,8 @@ export default function SupportWidget() {
 
                       rounded-xl
 
-                      bg-green-500
-                      hover:bg-green-600
+                      bg-[#1764d8]
+                      hover:bg-blue-700
 
                       disabled:bg-gray-300
 

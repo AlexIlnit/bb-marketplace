@@ -49,7 +49,36 @@ const CANCEL_REASONS = {
   other: "Другое",
 };
 
+// =====================================================
+// QUICK REPLIES — SUPPORT OPERATOR
+// =====================================================
 
+const SUPPORT_QUICK_REPLIES = [
+  {
+    label: "👋 Приветствие",
+    text: "Здравствуйте! 👋 Чем могу вам помочь?",
+  },
+  {
+    label: "✅ Решение найдено",
+    text: "Мы разобрались с вашим вопросом. Если потребуется дополнительная помощь, напишите нам!",
+  },
+  {
+    label: "❓ Уточнить вопрос",
+    text: "Подскажите, пожалуйста, остались ли у вас вопросы?",
+  },
+  {
+    label: "😊 Благодарность",
+    text: "Спасибо за обращение в поддержку BB! Рады были помочь 😊",
+  },
+  {
+    label: "⭐ Попросить оценку",
+    text: "Если ваш вопрос решён, пожалуйста, оцените качество нашей поддержки. Ваш отзыв поможет нам стать лучше ⭐",
+  },
+  {
+    label: "👋 Завершить общение",
+    text: "Спасибо, что обратились в поддержку BB! Хорошего дня и приятных покупок! 👋",
+  },
+];
 // =====================================================
 // DEAL STATUS
 // =====================================================
@@ -395,12 +424,16 @@ if (
   // SEND MESSAGE
   // =====================================================
 
-const handleSendMessage = async () => {
+const handleSendMessage = async (preparedText) => {
   if (isDealClosed || chatClosed) {
     return;
   }
 
-  const messageText = text.trim();
+  const messageText = (
+  typeof preparedText === "string"
+    ? preparedText
+    : text
+).trim();
 
   if (
     !messageText ||
@@ -1632,95 +1665,101 @@ const handleSendMessage = async () => {
       py-3
     "
   >
-    <div
+    <div className="max-w-4xl mx-auto">
+  {/* Быстрые ответы — только для поддержки */}
+  {(user?.role === "admin" || user?.isSupport) &&
+    (conversation?.isAdminChat ||
+      conversation?.isSupportChat) && (
+      <div className="mb-3">
+        <div className="mb-2 flex items-center gap-2">
+          <span className="text-xs font-semibold text-gray-600">
+            Быстрые ответы
+          </span>
+          <span className="text-[10px] text-gray-400">
+            Отправка в один клик
+          </span>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {SUPPORT_QUICK_REPLIES.map((reply) => (
+            <button
+              key={reply.label}
+              type="button"
+              disabled={sending || isDealClosed || chatClosed}
+              onClick={() => handleSendMessage(reply.text)}
+              className="
+                rounded-xl border border-blue-100
+                bg-blue-50 px-3 py-2
+                text-left text-xs font-medium text-blue-800
+                transition
+                hover:border-blue-300 hover:bg-blue-100
+                disabled:cursor-not-allowed
+                disabled:opacity-50
+                focus:outline-none focus:ring-2
+                focus:ring-blue-300
+              "
+            >
+              {reply.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+
+  {/* Поле обычного сообщения */}
+  <div className="flex items-end gap-2">
+    <textarea
+      id="chatpageMessage"
+      name="chatpageMessage"
+      value={text}
+      onChange={(event) => {
+        setText(event.target.value);
+        handleTyping();
+      }}
+      onKeyDown={(event) => {
+        if (
+          event.key === "Enter" &&
+          !event.shiftKey
+        ) {
+          event.preventDefault();
+          handleSendMessage();
+        }
+      }}
+      rows={1}
+      placeholder="Напишите сообщение..."
       className="
-        max-w-4xl
-        mx-auto
-        flex
-        items-end
-        gap-2
+        flex-1 resize-none min-h-11 max-h-32
+        border border-gray-200 rounded-2xl
+        px-4 py-3 text-base outline-none
+        focus:border-blue-500 focus:ring-2
+        focus:ring-blue-100 transition
+        bg-gray-50 focus:bg-white
+      "
+    />
+
+    <button
+      type="button"
+      onClick={() => handleSendMessage()}
+      disabled={!text.trim() || sending}
+      aria-label="Отправить сообщение"
+      className="
+        w-11 h-11 rounded-full flex
+        items-center justify-center
+        bg-[#1764d8] hover:bg-blue-700
+        disabled:bg-gray-200 disabled:text-gray-400
+        text-white transition shrink-0
       "
     >
-      <textarea
-            id="chatpageMessage"
-            name="chatpageMessage"
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-          handleTyping();
-        }}
-        onKeyDown={(event) => {
-          if (
-            event.key === "Enter" &&
-            !event.shiftKey
-          ) {
-            event.preventDefault();
-            handleSendMessage();
-          }
-        }}
-        rows={1}
-        placeholder="Напишите сообщение..."
-        className="
-          flex-1
-          resize-none
-          min-h-11
-          max-h-32
-          border
-          border-gray-200
-          rounded-2xl
-          px-4
-          py-3
-          text-base
-          outline-none
-          focus:border-green-500
-          focus:ring-2
-          focus:ring-green-100
-          transition
-          bg-gray-50
-          focus:bg-white
-        "
-      />
+      <Send size={18} className="translate-x-px" />
+    </button>
+  </div>
 
-      <button
-        type="button"
-        onClick={handleSendMessage}
-        disabled={!text.trim() || sending}
-        aria-label="Отправить сообщение"
-        className="
-          w-11
-          h-11
-          rounded-full
-          flex
-          items-center
-          justify-center
-          bg-green-600
-          hover:bg-green-700
-          disabled:bg-gray-200
-          disabled:text-gray-400
-          text-white
-          transition
-          shrink-0
-        "
-      >
-        <Send
-          size={18}
-          className="translate-x-px"
-        />
-      </button>
-    </div>
+  <div className="text-[10px] text-gray-400 mt-1.5 px-1">
+    Enter — отправить · Shift + Enter — новая строка
+  </div>
+</div>
 
-    <div
-      className="
-        max-w-4xl
-        mx-auto
-        text-[10px]
-        text-gray-400
-        mt-1.5
-        px-1
-      "
-    >
-      Enter — отправить · Shift + Enter — новая строка
-    </div>
+    
   </div>
 )}
       {/* =================================================
