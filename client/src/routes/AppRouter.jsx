@@ -18,6 +18,8 @@ const CreateListing = lazy(() => import("../pages/CreateListing/CreateListing"))
 const Profile = lazy(() => import("../pages/Profile/Profile"));
 const Favorites = lazy(() => import("../pages/Favorites/Favorites"));
 const UserProfile = lazy(() => import("../pages/UserProfile/UserProfile"));
+const ForgotPassword = lazy(() => import("../pages/Auth/ForgotPassword"));
+
 
 const MessagesPage = lazy(() => import("../pages/messages/MessagesPage"));
 
@@ -75,6 +77,11 @@ export default function AppRouter() {
             </GuestRoute>
           }
         />
+
+        <Route
+  path="/forgot-password"
+  element={<ForgotPassword />}
+/>
 
         <Route
           path="/create-listing"

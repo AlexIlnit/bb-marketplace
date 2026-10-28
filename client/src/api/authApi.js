@@ -6,6 +6,12 @@ export const registerUser = (data) =>
 export const loginUser = (data) =>
   api.post("/auth/login", data);
 
+export const requestPasswordReset = (data) =>
+  api.post("/auth/forgot-password", data);
+
+export const resetPassword = (data) =>
+  api.post("/auth/reset-password", data);
+
 export const getMe = () =>
   api.get("/auth/me");
 

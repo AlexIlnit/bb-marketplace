@@ -1,15 +1,13 @@
-import {
-  useEffect,
-  useState,
-  useCallback,
-} from "react";
 
+import { useCallback, useEffect, useState } from "react";
 import {
   MessageCircle,
   X,
   Send,
   Check,
   Headphones,
+  RefreshCw,
+  Star,
 } from "lucide-react";
 
 import {
@@ -20,49 +18,71 @@ import {
   closeSupportConversation,
   rateSupportConversation,
   markConversationAsRead,
+  getSupportConversations,
 } from "../../api/chatApi";
 
 import { useAuthStore } from "../../store/authStore";
-
 import { socket } from "../../socket";
 
-const ratingOptions = [
+const SUPPORT_QUICK_REPLIES = [
   {
-    value: 1,
-    emoji: "😡",
-    label: "Ужасно",
+    label: "👋 Приветствие",
+    text: "Здравствуйте! 👋 Чем могу вам помочь?",
   },
   {
-    value: 2,
-    emoji: "😕",
-    label: "Плохо",
+    label: "✅ Решение найдено",
+    text: "Мы разобрались с вашим вопросом. Если потребуется дополнительная помощь, напишите нам!",
   },
   {
-    value: 3,
-    emoji: "😐",
-    label: "Нормально",
+    label: "❓ Уточнить вопрос",
+    text: "Подскажите, пожалуйста, остались ли у вас вопросы?",
   },
   {
-    value: 4,
-    emoji: "😊",
-    label: "Хорошо",
+    label: "😊 Благодарность",
+    text: "Спасибо за обращение в поддержку BB! Рады были помочь 😊",
   },
   {
-    value: 5,
-    emoji: "🤩",
-    label: "Отлично",
+    label: "⭐ Попросить оценку",
+    text: "Если ваш вопрос решён, пожалуйста, оцените качество нашей поддержки. Ваш отзыв поможет нам стать лучше ⭐",
+  },
+  {
+    label: "👋 Завершить общение",
+    text: "Спасибо, что обратились в поддержку BB! Хорошего дня и приятных покупок! 👋",
   },
 ];
 
-const quickStartTopics = [
-  { label: "🔐 Не могу войти", text: "Здравствуйте! Не могу войти в свой аккаунт." },
-  { label: "📦 Объявление", text: "Здравствуйте! У меня проблема с объявлением." },
-  { label: "🔔 Уведомления", text: "Здравствуйте! У меня не приходят уведомления." },
-  { label: "💳 Оплата", text: "Здравствуйте! У меня вопрос по оплате." },
-  { label: "💬 Другой вопрос", text: "Здравствуйте! Мне нужна помощь по другому вопросу." },
+const QUICK_START_TOPICS = [
+  {
+    label: "🔐 Не могу войти",
+    text: "Здравствуйте! Не могу войти в свой аккаунт.",
+  },
+  {
+    label: "📦 Объявление",
+    text: "Здравствуйте! У меня проблема с объявлением.",
+  },
+  {
+    label: "🔔 Уведомления",
+    text: "Здравствуйте! У меня не приходят уведомления.",
+  },
+  {
+    label: "💳 Оплата",
+    text: "Здравствуйте! У меня вопрос по оплате.",
+  },
+  {
+    label: "💬 Другой вопрос",
+    text: "Здравствуйте! Мне нужна помощь по другому вопросу.",
+  },
 ];
 
-const closingFeedbackTags = [
+const RATING_OPTIONS = [
+  { value: 1, emoji: "😡", label: "Ужасно" },
+  { value: 2, emoji: "😕", label: "Плохо" },
+  { value: 3, emoji: "😐", label: "Нормально" },
+  { value: 4, emoji: "😊", label: "Хорошо" },
+  { value: 5, emoji: "🤩", label: "Отлично" },
+];
+
+const CLOSING_TAGS = [
   "Вопрос решён",
   "Не нашёл нужную функцию",
   "Техническая проблема",
@@ -70,561 +90,289 @@ const closingFeedbackTags = [
   "Другое",
 ];
 
-export default function SupportWidget() {
-  // =====================================================
-  // AUTH
-  // =====================================================
+const getId = (value) =>
+  String(value?._id || value?.id || value || "");
 
-  const { user } = useAuthStore();
+const getMessageSenderId = (message) =>
+  getId(message?.senderId?._id || message?.senderId);
 
-  const [visitorName, setVisitorName] = useState("");
-const [nameInput, setNameInput] = useState("");
-const [nameError, setNameError] = useState("");
+const getCustomerName = (item) => {
+  const customer =
+    item?.userId || item?.user || item?.customer || item?.client;
 
-useEffect(() => {
-  if (!user?._id) return;
+  if (typeof customer === "string") return "Клиент";
 
-  const savedName = localStorage.getItem(
-    `bb-support-name-${user._id}`
-  );
-
-  if (savedName) {
-    setVisitorName(savedName);
-    setNameInput(savedName);
-  }
-}, [user?._id]);
-
-const handleSaveName = (e) => {
-  e.preventDefault();
-
-  const name = nameInput.trim().replace(/\s+/g, " ");
-
-  if (name.length < 2) {
-    setNameError("Введите имя — минимум 2 символа.");
-    return;
-  }
-
-  if (name.length > 50) {
-    setNameError("Имя должно быть не длиннее 50 символов.");
-    return;
-  }
-
-  setNameError("");
-  setVisitorName(name);
-
-  localStorage.setItem(
-    `bb-support-name-${user._id}`,
-    name
+  return (
+    customer?.name ||
+    customer?.username ||
+    customer?.fullName ||
+    customer?.email ||
+    item?.visitorName ||
+    item?.userName ||
+    "Клиент"
   );
 };
 
+const getLastMessage = (item) => {
+  const last = item?.lastMessage;
+
+  if (typeof last === "string") return last;
+  if (last?.text) return last.text;
+
+  return "Откройте обращение, чтобы посмотреть сообщения";
+};
+
+const formatTime = (date) => {
+  if (!date) return "";
+
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  return parsed.toLocaleTimeString("ru-RU", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+export default function SupportWidget() {
+  const { user } = useAuthStore();
+
   const isSupportStaff =
-    user?.role === "admin" ||
-    user?.isSupport === true;
-
-  // =====================================================
-  // STATE
-  // =====================================================
-
-  const [unreadSupportCount, setUnreadSupportCount] =
-    useState(0);
+    user?.role === "admin" || user?.isSupport === true;
 
   const [open, setOpen] = useState(false);
 
-  const [conversation, setConversation] =
+  const [visitorName, setVisitorName] = useState("");
+  const [nameInput, setNameInput] = useState("");
+  const [nameError, setNameError] = useState("");
+
+  const [conversation, setConversation] = useState(null);
+  const [selectedSupportConversation, setSelectedSupportConversation] =
     useState(null);
 
   const [messages, setMessages] = useState([]);
-
   const [text, setText] = useState("");
 
+  const [supportConversations, setSupportConversations] = useState([]);
+  const [unreadSupportCount, setUnreadSupportCount] = useState(0);
+
   const [loading, setLoading] = useState(false);
-
   const [sending, setSending] = useState(false);
-
   const [closing, setClosing] = useState(false);
+  const [ratingSending, setRatingSending] = useState(false);
 
-  const [showCloseConfirm, setShowCloseConfirm] =
-    useState(false);
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+  const [selectedRating, setSelectedRating] = useState(null);
+  const [ratingComment, setRatingComment] = useState("");
+  const [ratingSent, setRatingSent] = useState(false);
+  const [selectedClosingTag, setSelectedClosingTag] = useState("");
 
-  const [selectedRating, setSelectedRating] =
-    useState(null);
+  const activeConversation = isSupportStaff
+    ? selectedSupportConversation
+    : conversation;
 
-  const [ratingSending, setRatingSending] =
-    useState(false);
+  const isClosed = activeConversation?.status === "closed";
 
-  const [ratingSent, setRatingSent] =
-    useState(false);
-
-  const [ratingComment, setRatingComment] =
-    useState("");
-
-  const [selectedClosingTag, setSelectedClosingTag] =
-  useState("");
-
-  // =====================================================
-  // Загрузка количества непрочитанных сообщений поддержки
-  // =====================================================
-
-  const loadSupportUnreadCount = useCallback(
-    async () => {
-      try {
-        if (!user?._id || isSupportStaff) {
-          setUnreadSupportCount(0);
-          return;
-        }
-
-        const response =
-          await getConversations();
-
-        const conversations =
-          response.data || [];
-
-        const supportUnread =
-          conversations
-            .filter(
-              (item) =>
-                item.isSupportChat === true
-            )
-            .reduce(
-              (total, item) =>
-                total +
-                Number(
-                  item.unreadCount || 0
-                ),
-              0
-            );
-
-        setUnreadSupportCount(
-          supportUnread
-        );
-      } catch (error) {
-        console.error(
-          "Ошибка загрузки непрочитанных сообщений поддержки:",
-          error
-        );
-      }
-    },
-    [user?._id, isSupportStaff]
-  );
-
-  // =====================================================
-  // Загрузка support-чата
-  // =====================================================
-
-  const loadConversation =
-    useCallback(async () => {
-      try {
-        setLoading(true);
-
-        const response =
-          await getOrCreateAdminConversation();
-
-        const conv = response.data;
-
-        setConversation(conv);
-
-        setSelectedRating(
-          conv.supportRating || null
-        );
-
-        setRatingComment(
-          conv.supportRatingComment || ""
-        );
-
-        setRatingSent(
-          Boolean(conv.supportRating)
-        );
-
-        // -------------------------------------------------
-        // Если разговор закрыт
-        // -------------------------------------------------
-
-        if (conv.status === "closed") {
-          setMessages([]);
-
-          await loadSupportUnreadCount();
-
-          return;
-        }
-
-        // -------------------------------------------------
-        // Загружаем сообщения
-        // -------------------------------------------------
-
-        const messagesResponse =
-          await getMessages(conv._id);
-
-        setMessages(
-          messagesResponse.data || []
-        );
-
-        // -------------------------------------------------
-        // Помечаем сообщения поддержки прочитанными
-        // -------------------------------------------------
-
-        try {
-          await markConversationAsRead(
-            conv._id
-          );
-        } catch (readError) {
-          console.error(
-            "Ошибка отметки support-чата как прочитанного:",
-            readError
-          );
-        }
-
-        // -------------------------------------------------
-        // Badge должен исчезнуть сразу
-        // -------------------------------------------------
-
-        setUnreadSupportCount(0);
-      } catch (error) {
-        console.error(
-          "Ошибка загрузки поддержки:",
-          error
-        );
-      } finally {
-        setLoading(false);
-      }
-    }, [
-      loadSupportUnreadCount,
-    ]);
-
-  // =====================================================
-  // Первичная загрузка unread
-  // =====================================================
-
+  // Имя клиента сохраняется в браузере.
   useEffect(() => {
-    if (
-      !user?._id ||
-      isSupportStaff
-    ) {
+    if (!user?._id || isSupportStaff) return;
+
+    try {
+      const savedName = localStorage.getItem(
+        `bb-support-name-${user._id}`
+      );
+
+      setVisitorName(savedName || "");
+      setNameInput(savedName || "");
+    } catch (error) {
+      console.error("Ошибка загрузки имени:", error);
+    }
+  }, [user?._id, isSupportStaff]);
+
+  const handleSaveName = (e) => {
+    e.preventDefault();
+
+    if (!user?._id) return;
+
+    const name = nameInput.trim().replace(/\s+/g, " ");
+
+    if (name.length < 2) {
+      setNameError("Введите имя — минимум 2 символа.");
+      return;
+    }
+
+    if (name.length > 50) {
+      setNameError("Имя должно быть не длиннее 50 символов.");
+      return;
+    }
+
+    try {
+      localStorage.setItem(`bb-support-name-${user._id}`, name);
+      setVisitorName(name);
+      setNameInput(name);
+      setNameError("");
+    } catch (error) {
+      console.error("Ошибка сохранения имени:", error);
+      setNameError("Не удалось сохранить имя в браузере.");
+    }
+  };
+
+  // Непрочитанные сообщения клиента.
+  const loadSupportUnreadCount = useCallback(async () => {
+    if (!user?._id || isSupportStaff) {
       setUnreadSupportCount(0);
       return;
     }
 
-    loadSupportUnreadCount();
-  }, [
-    user?._id,
-    isSupportStaff,
-    loadSupportUnreadCount,
-  ]);
+    try {
+      const response = await getConversations();
+      const items = Array.isArray(response.data) ? response.data : [];
 
-  // =====================================================
-  // Открытие виджета
-  // =====================================================
+      const count = items
+        .filter((item) => item.isSupportChat === true)
+        .reduce(
+          (total, item) => total + Number(item.unreadCount || 0),
+          0
+        );
+
+      setUnreadSupportCount(count);
+    } catch (error) {
+      console.error("Ошибка загрузки непрочитанных сообщений:", error);
+    }
+  }, [user?._id, isSupportStaff]);
+
+  // Загрузка диалога клиента.
+  const loadConversation = useCallback(async () => {
+    if (!user?._id || isSupportStaff) return;
+
+    try {
+      setLoading(true);
+
+      const response = await getOrCreateAdminConversation();
+      const conv = response.data;
+
+      if (!conv?._id) {
+        throw new Error("Не удалось получить обращение поддержки.");
+      }
+
+      setConversation(conv);
+      setSelectedRating(conv.supportRating || null);
+      setRatingComment(conv.supportRatingComment || "");
+      setRatingSent(Boolean(conv.supportRating));
+
+      if (conv.status === "closed") {
+        setMessages([]);
+        await loadSupportUnreadCount();
+        return;
+      }
+
+      const messagesResponse = await getMessages(conv._id);
+
+      setMessages(
+        Array.isArray(messagesResponse.data)
+          ? messagesResponse.data
+          : []
+      );
+
+      await markConversationAsRead(conv._id);
+      setUnreadSupportCount(0);
+    } catch (error) {
+      console.error("Ошибка загрузки поддержки:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [user?._id, isSupportStaff, loadSupportUnreadCount]);
 
   useEffect(() => {
-    if (
-      !open ||
-      !user?._id ||
-      isSupportStaff
-    ) {
-      return;
-    }
+    if (!open || !user?._id || isSupportStaff) return;
 
     loadConversation();
-  }, [
-    open,
-    user?._id,
-    isSupportStaff,
-    loadConversation,
-  ]);
+  }, [open, user?._id, isSupportStaff, loadConversation]);
 
-  // =====================================================
-  // SOCKET
-  // =====================================================
+  // Загрузка обращений оператора.
+  const loadOperatorConversations = useCallback(async () => {
+    if (!user?._id || !isSupportStaff) return;
+
+    try {
+      const response = await getSupportConversations();
+      const items = Array.isArray(response.data) ? response.data : [];
+
+      setSupportConversations(items);
+
+      setSelectedSupportConversation((current) => {
+        if (!current?._id) return current;
+
+        return (
+          items.find(
+            (item) => getId(item) === getId(current)
+          ) || current
+        );
+      });
+    } catch (error) {
+      console.error("Ошибка загрузки обращений поддержки:", error);
+    }
+  }, [user?._id, isSupportStaff]);
 
   useEffect(() => {
-    if (
-      !socket ||
-      !user?._id ||
-      isSupportStaff
-    ) {
-      return;
-    }
+    if (!open || !isSupportStaff) return;
 
-    const handleNewMessage = async (
-      message
-    ) => {
-      if (!message) return;
+    loadOperatorConversations();
+  }, [open, isSupportStaff, loadOperatorConversations]);
 
-      const conversationId =
-        message.conversationId
-          ? String(message.conversationId)
-          : null;
-
-      if (!conversationId) {
-        return;
-      }
-
-      const senderId = String(
-        message.senderId?._id ||
-          message.senderId ||
-          ""
-      );
-
-      const currentUserId = String(
-        user._id
-      );
-
-      const isOwnMessage =
-        senderId === currentUserId;
-
-      const currentConversationId =
-        conversation?._id
-          ? String(conversation._id)
-          : null;
-
-      // =================================================
-      // 1. Открытый текущий support-чат
-      // =================================================
-
-      if (
-        open &&
-        currentConversationId &&
-        conversationId ===
-          currentConversationId
-      ) {
-        // Не добавляем собственное сообщение второй раз
-        if (!isOwnMessage) {
-          setMessages((prev) => {
-            const exists = prev.some(
-              (item) =>
-                String(item._id) ===
-                String(message._id)
-            );
-
-            if (exists) {
-              return prev;
-            }
-
-            return [
-              ...prev,
-              message,
-            ];
-          });
-        }
-
-        // ------------------------------------------------
-        // Сообщение сразу считается прочитанным
-        // ------------------------------------------------
-
-        try {
-          await markConversationAsRead(
-            conversationId
-          );
-        } catch (error) {
-          console.error(
-            "Ошибка отметки сообщения поддержки:",
-            error
-          );
-        }
-
-        setUnreadSupportCount(0);
-
-        return;
-      }
-
-      // =================================================
-      // 2. Собственное сообщение
-      // =================================================
-
-      if (isOwnMessage) {
-        return;
-      }
-
-      // =================================================
-      // 3. Получаем актуальный список разговоров
-      // =================================================
+  // Открытие обращения оператора.
+  const handleSelectSupportConversation = useCallback(
+    async (item) => {
+      if (!item?._id) return;
 
       try {
-        const response =
-          await getConversations();
+        setLoading(true);
+        setSelectedSupportConversation(item);
+        setConversation(item);
+        setMessages([]);
+        setText("");
 
-        const conversations =
-          response.data || [];
+        const response = await getMessages(item._id);
 
-        // ------------------------------------------------
-        // Ищем именно этот разговор
-        // ------------------------------------------------
-
-        const target =
-          conversations.find(
-            (item) =>
-              String(item._id) ===
-              conversationId
-          );
-
-        // Обычные чаты SupportWidget игнорирует
-        if (
-          !target?.isSupportChat
-        ) {
-          return;
-        }
-
-        // ------------------------------------------------
-        // Считаем только support unread
-        // ------------------------------------------------
-
-        const supportUnread =
-          conversations
-            .filter(
-              (item) =>
-                item.isSupportChat ===
-                true
-            )
-            .reduce(
-              (total, item) =>
-                total +
-                Number(
-                  item.unreadCount || 0
-                ),
-              0
-            );
-
-        setUnreadSupportCount(
-          supportUnread
+        setMessages(
+          Array.isArray(response.data) ? response.data : []
         );
+
+        await markConversationAsRead(item._id);
+        await loadOperatorConversations();
       } catch (error) {
-        console.error(
-          "Ошибка обновления badge поддержки:",
-          error
+        console.error("Ошибка открытия обращения:", error);
+
+        alert(
+          error?.response?.data?.message ||
+            "Не удалось открыть обращение."
         );
+      } finally {
+        setLoading(false);
       }
-    };
+    },
+    [loadOperatorConversations]
+  );
 
-    // =====================================================
-    // Закрытие support-чата оператором
-    // =====================================================
-
-    const handleConversationClosed = ({
-      conversationId,
-    }) => {
-      if (!conversationId) {
-        return;
-      }
-
-      if (
-        !conversation?._id ||
-        String(conversationId) !==
-          String(conversation._id)
-      ) {
-        return;
-      }
-
-      setConversation((prev) => {
-        if (!prev) return prev;
-
-        return {
-          ...prev,
-          status: "closed",
-          closedAt: new Date(),
-        };
-      });
-
-      setMessages([]);
-
-      setShowCloseConfirm(false);
-
-      loadSupportUnreadCount();
-    };
-
-    socket.on(
-      "newMessage",
-      handleNewMessage
-    );
-
-    socket.on(
-      "supportConversationClosed",
-      handleConversationClosed
-    );
-
-    return () => {
-      socket.off(
-        "newMessage",
-        handleNewMessage
-      );
-
-      socket.off(
-        "supportConversationClosed",
-        handleConversationClosed
-      );
-    };
-  }, [
-    user?._id,
-    isSupportStaff,
-    open,
-    conversation?._id,
-    loadSupportUnreadCount,
-  ]);
-
-  const handleQuickStart = async (messageText) => {
-  if (
-    sending ||
-    loading ||
-    !conversation ||
-    conversation.status === "closed"
-  ) {
-    return;
-  }
-
-  try {
-    setSending(true);
-
-    const messageToSend =
-  messages.length === 0 && visitorName
-    ? `Меня зовут ${visitorName}.\n\n${messageText}`
-    : messageText;
-
-const response = await sendMessage({
-  conversationId: conversation._id,
-  text: messageToSend,
-});
-
-    const newMessage = response.data;
-
-    setMessages((prev) => {
-      if (
-        prev.some(
-          (item) =>
-            String(item._id) === String(newMessage._id)
-        )
-      ) {
-        return prev;
-      }
-
-      return [...prev, newMessage];
-    });
-
-    setText("");
-  } catch (error) {
-    console.error("Ошибка отправки быстрого обращения:", error);
-  } finally {
-    setSending(false);
-  }
-};
-
-  // =====================================================
-  // Отправка сообщения
-  // =====================================================
-
-  const handleSend = async (e) => {
+  // Общая отправка сообщения в выбранный диалог.
+  // preparedText используется для кнопок быстрых ответов.
+  const handleSend = async (e, preparedText) => {
     e?.preventDefault();
 
-    const value = text.trim();
+    const target = isSupportStaff
+      ? selectedSupportConversation
+      : conversation;
 
-    if (!value || sending) {
-      return;
-    }
-
-    if (!conversation) {
-      return;
-    }
+    const value = (
+      typeof preparedText === "string" ? preparedText : text
+    ).trim();
 
     if (
-      conversation.status === "closed"
+      !value ||
+      sending ||
+      loading ||
+      !target?._id ||
+      target.status === "closed"
     ) {
       return;
     }
@@ -632,120 +380,219 @@ const response = await sendMessage({
     try {
       setSending(true);
 
-      const messageToSend =
-  messages.length === 0 && visitorName
-    ? `Меня зовут ${visitorName}.\n\n${value}`
-    : value;
+      let messageToSend = value;
 
-      const response =
-        await sendMessage({
-          conversationId:
-            conversation._id,
-          text: value,
-        });
+      if (
+        !isSupportStaff &&
+        messages.length === 0 &&
+        visitorName
+      ) {
+        messageToSend = `Меня зовут ${visitorName}.\n\n${value}`;
+      }
 
-      setMessages((prev) => {
-        const exists = prev.some(
-          (item) =>
-            String(item._id) ===
-            String(
-              response.data._id
-            )
-        );
-
-        if (exists) {
-          return prev;
-        }
-
-        return [
-          ...prev,
-          response.data,
-        ];
+      const response = await sendMessage({
+        conversationId: target._id,
+        text: messageToSend,
       });
 
+      const newMessage = response.data;
+
+      if (newMessage?._id) {
+        setMessages((previous) => {
+          if (
+            previous.some(
+              (item) => getId(item) === getId(newMessage)
+            )
+          ) {
+            return previous;
+          }
+
+          return [...previous, newMessage];
+        });
+      }
+
       setText("");
+
+      if (isSupportStaff) {
+        await loadOperatorConversations();
+      }
     } catch (error) {
-      console.error(
-        "Ошибка отправки сообщения:",
-        error
+      console.error("Ошибка отправки сообщения:", error);
+
+      alert(
+        error?.response?.data?.message ||
+          "Не удалось отправить сообщение. Попробуйте ещё раз."
       );
     } finally {
       setSending(false);
     }
   };
 
-  // =====================================================
-  // Завершение разговора
-  // =====================================================
+  // Быстрые темы для клиента.
+  const handleQuickStart = (messageText) => {
+    handleSend(null, messageText);
+  };
 
-  const handleCloseConversation =
-    async () => {
-      if (!conversation) {
-        setShowCloseConfirm(false);
-        return;
+  // Socket.IO: получение сообщений и закрытие обращений.
+  useEffect(() => {
+    if (!socket || !user?._id) return;
+
+    const handleNewMessage = async (message) => {
+      if (!message?.conversationId) return;
+
+      const incomingConversationId = getId(message.conversationId);
+
+      const current = isSupportStaff
+        ? selectedSupportConversation
+        : conversation;
+
+      const currentId = current?._id ? getId(current) : "";
+
+      if (isSupportStaff) {
+        loadOperatorConversations();
       }
 
       if (
-        conversation.status !==
-        "active"
+        open &&
+        currentId &&
+        incomingConversationId === currentId
       ) {
-        setShowCloseConfirm(false);
+        setMessages((previous) => {
+          if (
+            previous.some(
+              (item) => getId(item) === getId(message)
+            )
+          ) {
+            return previous;
+          }
+
+          return [...previous, message];
+        });
+
+        if (getMessageSenderId(message) !== getId(user)) {
+          try {
+            await markConversationAsRead(incomingConversationId);
+          } catch (error) {
+            console.error("Ошибка отметки сообщения прочитанным:", error);
+          }
+        }
+
+        if (!isSupportStaff) {
+          setUnreadSupportCount(0);
+        }
+
         return;
       }
 
-      if (messages.length === 0) {
-        setShowCloseConfirm(false);
-        return;
-      }
-
-      if (closing) {
-        return;
-      }
-
-      try {
-        setClosing(true);
-
-        const response =
-          await closeSupportConversation(
-            conversation._id
-          );
-
-        setConversation(
-          response.data
-        );
-
-        setMessages([]);
-
-        setShowCloseConfirm(false);
-
-        setSelectedClosingTag("");
-
-        setSelectedRating(null);
-
-        setRatingComment("");
-
-        setRatingSent(false);
-
-        setUnreadSupportCount(0);
-      } catch (error) {
-        console.error(
-          "Ошибка завершения разговора:",
-          error
-        );
-      } finally {
-        setClosing(false);
+      if (!isSupportStaff && getMessageSenderId(message) !== getId(user)) {
+        loadSupportUnreadCount();
       }
     };
 
-  // =====================================================
-  // Оценка + отзыв
-  // =====================================================
+    const handleConversationClosed = (payload) => {
+      const closedId = getId(payload?.conversationId);
 
+      if (!closedId) return;
+
+      setSupportConversations((previous) =>
+        previous.map((item) =>
+          getId(item) === closedId
+            ? { ...item, status: "closed" }
+            : item
+        )
+      );
+
+      setSelectedSupportConversation((previous) =>
+        previous && getId(previous) === closedId
+          ? { ...previous, status: "closed" }
+          : previous
+      );
+
+      setConversation((previous) =>
+        previous && getId(previous) === closedId
+          ? { ...previous, status: "closed" }
+          : previous
+      );
+
+      if (
+        getId(
+          isSupportStaff
+            ? selectedSupportConversation
+            : conversation
+        ) === closedId
+      ) {
+        setMessages([]);
+        setShowCloseConfirm(false);
+      }
+
+      if (isSupportStaff) {
+        loadOperatorConversations();
+      } else {
+        loadSupportUnreadCount();
+      }
+    };
+
+    socket.on("newMessage", handleNewMessage);
+    socket.on("supportConversationClosed", handleConversationClosed);
+
+    return () => {
+      socket.off("newMessage", handleNewMessage);
+      socket.off("supportConversationClosed", handleConversationClosed);
+    };
+  }, [
+    user?._id,
+    isSupportStaff,
+    open,
+    conversation?._id,
+    selectedSupportConversation?._id,
+    loadOperatorConversations,
+    loadSupportUnreadCount,
+  ]);
+
+  // Завершение разговора клиентом.
+  const handleCloseConversation = async () => {
+    if (!conversation?._id || closing) return;
+
+    if (conversation.status !== "active" || messages.length === 0) {
+      setShowCloseConfirm(false);
+      return;
+    }
+
+    try {
+      setClosing(true);
+
+      const response = await closeSupportConversation(conversation._id);
+
+      setConversation(
+        response.data || { ...conversation, status: "closed" }
+      );
+
+      setMessages([]);
+      setShowCloseConfirm(false);
+      setSelectedClosingTag("");
+      setSelectedRating(null);
+      setRatingComment("");
+      setRatingSent(false);
+      setUnreadSupportCount(0);
+    } catch (error) {
+      console.error("Ошибка завершения разговора:", error);
+
+      alert(
+        error?.response?.data?.message ||
+          "Не удалось завершить разговор."
+      );
+    } finally {
+      setClosing(false);
+    }
+  };
+
+  // Оценка поддержки.
   const handleRating = async () => {
     if (
-      !conversation ||
+      !conversation?._id ||
       !selectedRating ||
-      ratingSending
+      ratingSending ||
+      ratingSent
     ) {
       return;
     }
@@ -753,264 +600,455 @@ const response = await sendMessage({
     try {
       setRatingSending(true);
 
-      const comment =
-        ratingComment.trim();
+      const comment = ratingComment.trim();
 
-      const response =
-        await rateSupportConversation(
-          conversation._id,
-          selectedRating,
-          comment
-        );
+      const response = await rateSupportConversation(
+        conversation._id,
+        selectedRating,
+        comment
+      );
 
       setRatingSent(true);
 
-      setConversation((prev) => ({
-        ...prev,
-        supportRating:
-          selectedRating,
-
-        supportRatingComment:
-          comment,
-
+      setConversation((previous) => ({
+        ...previous,
+        supportRating: selectedRating,
+        supportRatingComment: comment,
         supportRatedAt:
-          response?.data
-            ?.conversation
-            ?.supportRatedAt ||
-          new Date(),
+          response?.data?.conversation?.supportRatedAt ||
+          new Date().toISOString(),
       }));
     } catch (error) {
-      console.error(
-        "Ошибка отправки оценки:",
-        error
-      );
+      console.error("Ошибка отправки оценки:", error);
 
       alert(
-        error?.response?.data
-          ?.message ||
-          "Не удалось отправить отзыв"
+        error?.response?.data?.message ||
+          "Не удалось отправить отзыв."
       );
     } finally {
       setRatingSending(false);
     }
   };
 
-  // =====================================================
-  // Новый разговор
-  // =====================================================
+  // Создание нового обращения клиента.
+  const handleNewConversation = async () => {
+    try {
+      setLoading(true);
+      setMessages([]);
+      setText("");
+      setSelectedClosingTag("");
+      setSelectedRating(null);
+      setRatingComment("");
+      setRatingSent(false);
+      setShowCloseConfirm(false);
 
-  const handleNewConversation =
-    async () => {
-      try {
-        setLoading(true);
+      const response = await getOrCreateAdminConversation();
 
-        setMessages([]);
-
-        setText("");
-
-        setSelectedClosingTag("");
-
-        setSelectedRating(null);
-
-        setRatingComment("");
-
-        setRatingSent(false);
-
-        setShowCloseConfirm(false);
-
-        const response =
-          await getOrCreateAdminConversation();
-
-        setConversation(
-          response.data
-        );
-
-        setUnreadSupportCount(0);
-      } catch (error) {
-        console.error(
-          "Ошибка создания нового разговора:",
-          error
-        );
-      } finally {
-        setLoading(false);
+      if (!response.data?._id) {
+        throw new Error("Не удалось создать новый разговор.");
       }
-    };
+
+      setConversation(response.data);
+
+      if (response.data.status !== "closed") {
+        const messagesResponse = await getMessages(response.data._id);
+
+        setMessages(
+          Array.isArray(messagesResponse.data)
+            ? messagesResponse.data
+            : []
+        );
+      }
+    } catch (error) {
+      console.error("Ошибка создания нового разговора:", error);
+
+      alert(
+        error?.response?.data?.message ||
+          "Не удалось начать новый разговор."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRefreshOperatorInbox = async () => {
+    if (loading) return;
+
+    try {
+      setLoading(true);
+      await loadOperatorConversations();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!user) return null;
 
   // =====================================================
-  // ВАЖНО:
-  // Все hooks уже вызваны выше.
-  // Только теперь можно делать return.
+  // ОПЕРАТОРСКИЙ ВИДЖЕТ
   // =====================================================
 
-  if (!user || isSupportStaff) {
-    return null;
+  if (isSupportStaff) {
+    const selected = selectedSupportConversation;
+
+    return (
+      <>
+        {!open && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Открыть операторскую поддержку"
+            className="fixed bottom-5 right-5 z-9999 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#101d3b] text-white shadow-xl transition hover:-translate-y-1 hover:bg-blue-700"
+          >
+            <Headphones size={25} />
+
+            {supportConversations.some(
+              (item) => Number(item.unreadCount || 0) > 0
+            ) && (
+              <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-white bg-red-500" />
+            )}
+          </button>
+        )}
+
+        {open && (
+          <section className="fixed inset-x-2 bottom-2 top-2 z-9999 flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-auto sm:h-[min(760px,calc(100dvh-32px))] sm:w-[min(900px,calc(100vw-32px))]">
+            <header className="flex items-center justify-between gap-3 bg-linear-to-r from-[#101d3b] to-[#1764d8] px-4 py-4 text-white sm:px-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15">
+                  <Headphones size={24} />
+                </div>
+
+                <div>
+                  <h2 className="font-bold">Центр поддержки</h2>
+                  <p className="text-xs text-blue-100">
+                    Режим оператора · BB
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleRefreshOperatorInbox}
+                  disabled={loading}
+                  aria-label="Обновить обращения"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 transition hover:bg-white/20 disabled:opacity-50"
+                >
+                  <RefreshCw
+                    size={17}
+                    className={loading ? "animate-spin" : ""}
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Закрыть операторскую панель"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl transition hover:bg-white/15"
+                >
+                  <X size={21} />
+                </button>
+              </div>
+            </header>
+
+            <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+              <aside className="flex max-h-[38%] min-h-0 flex-col border-b border-slate-200 bg-slate-50 md:max-h-none md:w-75 md:shrink-0 md:border-b-0 md:border-r">
+                <div className="border-b border-slate-200 bg-white px-4 py-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-bold text-slate-900">
+                      Обращения
+                    </h3>
+
+                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">
+                      {supportConversations.length}
+                    </span>
+                  </div>
+
+                  <p className="mt-1 text-xs text-slate-500">
+                    Выберите клиента для переписки
+                  </p>
+                </div>
+
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                  {supportConversations.length === 0 ? (
+                    <div className="px-5 py-10 text-center">
+                      <MessageCircle
+                        size={30}
+                        className="mx-auto text-slate-300"
+                      />
+                      <p className="mt-3 text-sm font-semibold text-slate-700">
+                        Обращений пока нет
+                      </p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        Новые сообщения клиентов появятся здесь.
+                      </p>
+                    </div>
+                  ) : (
+                    supportConversations.map((item) => {
+                      const active =
+                        getId(selected) === getId(item);
+                      const unread = Number(item.unreadCount || 0);
+
+                      return (
+                        <button
+                          key={item._id}
+                          type="button"
+                          onClick={() =>
+                            handleSelectSupportConversation(item)
+                          }
+                          className={`flex w-full items-start gap-3 border-b border-slate-100 px-4 py-3.5 text-left transition ${
+                            active
+                              ? "bg-blue-50"
+                              : "bg-white hover:bg-slate-50"
+                          }`}
+                        >
+                          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-[#101d3b] to-[#1764d8] text-sm font-bold text-white">
+                            {getCustomerName(item)
+                              .trim()
+                              .charAt(0)
+                              .toUpperCase() || "К"}
+
+                            {unread > 0 && (
+                              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold text-white">
+                                {unread > 99 ? "99+" : unread}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-bold text-slate-900">
+                                {getCustomerName(item)}
+                              </span>
+
+                              <span
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                  item.status === "closed"
+                                    ? "bg-slate-100 text-slate-500"
+                                    : "bg-emerald-50 text-emerald-700"
+                                }`}
+                              >
+                                {item.status === "closed"
+                                  ? "Закрыто"
+                                  : "Активно"}
+                              </span>
+                            </div>
+
+                            <p className="mt-1 truncate text-xs text-slate-500">
+                              {getLastMessage(item)}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </aside>
+
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-slate-50">
+                {!selected ? (
+                  <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+                    <MessageCircle size={38} className="text-blue-500" />
+                    <h3 className="mt-4 text-lg font-bold text-slate-900">
+                      Рабочее место оператора
+                    </h3>
+                    <p className="mt-2 max-w-xs text-sm leading-6 text-slate-500">
+                      Выберите обращение слева, чтобы прочитать сообщения
+                      и ответить клиенту.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+                      <div className="min-w-0">
+                        <h3 className="truncate font-bold text-slate-900">
+                          {getCustomerName(selected)}
+                        </h3>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          Обращение #{String(selected._id).slice(-6)}
+                        </p>
+                      </div>
+
+                      <span
+                        className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                          selected.status === "closed"
+                            ? "bg-slate-100 text-slate-500"
+                            : "bg-emerald-50 text-emerald-700"
+                        }`}
+                      >
+                        {selected.status === "closed"
+                          ? "Завершено"
+                          : "В работе"}
+                      </span>
+                    </div>
+
+                    <div className="flex-1 space-y-3 overflow-y-auto px-3 py-4 sm:px-5">
+                      {loading ? (
+                        <div className="flex h-full items-center justify-center">
+                          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600" />
+                        </div>
+                      ) : messages.length === 0 ? (
+                        <div className="py-10 text-center text-sm text-slate-400">
+                          В этом обращении пока нет сообщений.
+                        </div>
+                      ) : (
+                        messages.map((message) => {
+                          const own =
+                            getMessageSenderId(message) === getId(user);
+
+                          return (
+                            <div
+                              key={message._id}
+                              className={`flex ${
+                                own ? "justify-end" : "justify-start"
+                              }`}
+                            >
+                              <div
+                                className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-5 sm:max-w-[78%] ${
+                                  own
+                                    ? "rounded-br-md bg-[#1764d8] text-white"
+                                    : "rounded-bl-md border border-slate-100 bg-white text-slate-800 shadow-sm"
+                                }`}
+                              >
+                                <p className="whitespace-pre-wrap wrap-break-word">
+                                  {message.text}
+                                </p>
+
+                                <p
+                                  className={`mt-1.5 text-right text-[10px] ${
+                                    own ? "text-blue-100" : "text-slate-400"
+                                  }`}
+                                >
+                                  {formatTime(message.createdAt)}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {/* Быстрые ответы и поле оператора */}
+                    <div className="border-t border-slate-200 bg-white p-3 sm:p-4">
+                      {selected.status === "closed" ? (
+                        <div className="rounded-xl bg-slate-100 px-4 py-3 text-center text-sm text-slate-500">
+                          Обращение завершено. Отправка сообщений недоступна.
+                        </div>
+                      ) : (
+                        <>
+                          <div className="mb-3 rounded-2xl border border-blue-100 bg-slate-50 p-3">
+                            <div className="mb-2 flex items-center justify-between gap-2">
+                              <p className="text-xs font-bold text-slate-700">
+                                Быстрые ответы
+                              </p>
+                              <span className="text-[10px] text-slate-400">
+                                Отправка в один клик
+                              </span>
+                            </div>
+
+                            <div className="flex max-h-28 flex-wrap gap-2 overflow-y-auto">
+                              {SUPPORT_QUICK_REPLIES.map((reply) => (
+                                <button
+                                  key={reply.label}
+                                  type="button"
+                                  disabled={sending || loading}
+                                  onClick={() =>
+                                    handleSend(null, reply.text)
+                                  }
+                                  className="rounded-xl border border-blue-100 bg-white px-3 py-2 text-left text-xs font-semibold text-[#1764d8] transition hover:border-blue-300 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  {reply.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <form
+                            onSubmit={handleSend}
+                            className="flex items-end gap-2"
+                          >
+                            <textarea
+                              name="operatorReply"
+                              value={text}
+                              onChange={(e) => setText(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (
+                                  e.key === "Enter" &&
+                                  !e.shiftKey &&
+                                  !e.nativeEvent.isComposing
+                                ) {
+                                  e.preventDefault();
+                                  handleSend(e);
+                                }
+                              }}
+                              rows={2}
+                              maxLength={5000}
+                              placeholder="Ответить клиенту..."
+                              disabled={sending || loading}
+                              className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
+                            />
+
+                            <button
+                              type="submit"
+                              disabled={!text.trim() || sending || loading}
+                              aria-label="Отправить ответ клиенту"
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#101d3b] text-white transition hover:bg-[#1764d8] disabled:cursor-not-allowed disabled:bg-slate-300"
+                            >
+                              <Send size={18} />
+                            </button>
+                          </form>
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+      </>
+    );
   }
 
   // =====================================================
-  // UI
+  // КЛИЕНТСКИЙ ВИДЖЕТ
   // =====================================================
 
   return (
     <>
-      {/* Кнопка поддержки */}
-
       {!open && (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="
-  fixed right-5 bottom-5 z-9999
-  flex h-14 w-14 items-center justify-center
-  rounded-2xl
-  border border-white/20
-  bg-[#101d3b] text-white
-  shadow-[0_10px_35px_rgba(16,29,59,0.35)]
-  transition-all duration-300
-  hover:-translate-y-1 hover:bg-blue-700
-  active:scale-95
-"
+          aria-label="Открыть поддержку"
+          className="fixed bottom-5 right-5 z-9999 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-[#101d3b] text-white shadow-xl transition hover:-translate-y-1 hover:bg-blue-700 active:scale-95"
         >
-          <MessageCircle
-            size={25}
-            strokeWidth={2}
-          />
+          <MessageCircle size={25} />
 
-          <span
-            className="
-              absolute
-              right-0
-              top-0
-
-              w-4
-              h-4
-
-              rounded-full
-
-              bg-white
-
-              flex
-              items-center
-              justify-center
-            "
-          >
-            <span
-              className="
-                w-2.5
-                h-2.5
-
-                rounded-full
-
-                bg-[#1764d8]
-              "
-            />
+          <span className="absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full bg-white">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#1764d8]" />
           </span>
 
           {unreadSupportCount > 0 && (
-            <span
-              className="
-                absolute
-                -top-1
-                -right-1
-
-                min-w-5
-                h-5
-                px-1
-
-                rounded-full
-
-                bg-red-500
-                border-2
-                border-white
-
-                text-white
-                text-[10px]
-                font-bold
-
-                flex
-                items-center
-                justify-center
-
-                leading-none
-
-                animate-pulse
-
-                z-20
-              "
-            >
-              {unreadSupportCount > 99
-                ? "99+"
-                : unreadSupportCount}
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold text-white">
+              {unreadSupportCount > 99 ? "99+" : unreadSupportCount}
             </span>
           )}
         </button>
       )}
 
-      {/* Окно */}
-
       {open && (
-        <div
-          className="
-  fixed z-9999
-  right-3 bottom-3
-  flex h-[min(680px,calc(100dvh-24px))]
-  w-[calc(100vw-24px)] max-w-97.5
-  flex-col overflow-hidden
-  rounded-[28px]
-  border border-slate-200
-  bg-white
-  shadow-[0_24px_80px_rgba(15,23,42,0.24)]
-"
-        >
-          {/* HEADER */}
-
-          <div
-            className="
-  relative overflow-hidden
-  bg-linear-to-br from-[#101d3b] via-[#142e61] to-[#1764d8]
-  px-5 py-4 text-white
-  flex items-center justify-between gap-3
-"
-          >
+        <div className="fixed bottom-3 right-3 z-9999 flex h-[min(680px,calc(100dvh-24px))] w-[calc(100vw-24px)] max-w-97.5 flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl">
+          <header className="flex items-center justify-between gap-3 bg-linear-to-br from-[#101d3b] via-[#142e61] to-[#1764d8] px-5 py-4 text-white">
             <div className="flex items-center gap-3">
-              <div
-                className="
-                  w-11
-                  h-11
-
-                  rounded-full
-
-                  bg-white/20
-
-                  flex
-                  items-center
-                  justify-center
-                "
-              >
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20">
                 <Headphones size={23} />
               </div>
 
               <div>
-                <div
-                  className="
-                    font-bold
-                    text-[16px]
-                  "
-                >
-                  Поддержка
-                </div>
-
-                <div
-                  className="
-                    text-xs
-                    text-green-50
-
-                    flex
-                    items-center
-                    gap-1
-                  "
-                >
-                  <span className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.7)]" />
-
+                <div className="text-base font-bold">Поддержка</div>
+                <div className="flex items-center gap-1 text-xs text-green-50">
+                  <span className="h-2 w-2 rounded-full bg-cyan-300" />
                   Мы на связи
                 </div>
               </div>
@@ -1018,836 +1056,342 @@ const response = await sendMessage({
 
             <div className="flex items-center gap-1">
               {conversation?.status === "active" &&
-  messages.length > 0 && (
-    <button
-      type="button"
-      onClick={() => setShowCloseConfirm(true)}
-      className="
-        rounded-xl border border-white/20
-        bg-white/10 px-3 py-2
-        text-xs font-semibold text-white
-        transition hover:bg-white/20
-        focus:outline-none focus:ring-2 focus:ring-cyan-300
-      "
-    >
-      Завершить
-    </button>
-  )}
+                messages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCloseConfirm(true)}
+                    className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold transition hover:bg-white/20"
+                  >
+                    Завершить
+                  </button>
+                )}
 
               <button
                 type="button"
-                onClick={() =>
-                  setOpen(false)
-                }
-                className="
-                  w-9
-                  h-9
-
-                  rounded-full
-
-                  hover:bg-white/15
-
-                  flex
-                  items-center
-                  justify-center
-
-                  transition
-                "
+                onClick={() => setOpen(false)}
+                aria-label="Закрыть поддержку"
+                className="flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-white/15"
               >
                 <X size={21} />
               </button>
             </div>
-          </div>
+          </header>
 
-          {/* CONTENT */}
-
-          <div
-            className="
-              flex-1
-              min-h-0
-
-              flex
-              flex-col
-
-              bg-gray-50
-            "
-          >
+          <div className="flex min-h-0 flex-1 flex-col bg-slate-50">
             {loading ? (
-              <div
-                className="
-                  flex-1
-
-                  flex
-                  items-center
-                  justify-center
-                "
-              >
-                <div
-                  className="
-                    w-8
-                    h-8
-
-                    border-4
-                    border-blue-200
-                    border-t-blue-600
-
-                    rounded-full
-
-                    animate-spin
-                  "
-                />
+              <div className="flex flex-1 items-center justify-center">
+                <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
               </div>
-            ) : conversation?.status ===
-              "closed" ? (
-              <div
-                className="
-                  flex-1
+            ) : isClosed ? (
+              <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-5 py-6 text-center">
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-50">
+                  <Check size={34} className="text-blue-600" />
+                </div>
 
-                  flex
-                  flex-col
-                  items-center
-                  justify-center
-
-                  px-6
-                  text-center
-
-                  overflow-y-auto
-                "
-              >
                 {ratingSent ? (
                   <>
-                    <div
-                      className="
-                        w-20
-                        h-20
-
-                        rounded-full
-
-                        bg-blue-50
-
-                        flex
-                        items-center
-                        justify-center
-
-                        mb-5
-                      "
-                    >
-                      <Check
-                        size={38}
-                        className="text-blue-600"
-                        strokeWidth={2.5}
-                      />
-                    </div>
-
-                    <h3
-                      className="
-                        text-2xl
-                        font-bold
-                        text-gray-900
-                      "
-                    >
+                    <h3 className="text-2xl font-bold text-slate-900">
                       Спасибо! 💚
                     </h3>
-
-                    <p
-                      className="
-                        mt-2
-                        text-gray-500
-                        text-sm
-                        leading-6
-                      "
-                    >
-                      Спасибо за вашу
-                      оценку качества
-                      обслуживания.
+                    <p className="mt-2 text-sm leading-6 text-slate-500">
+                      Спасибо за вашу оценку качества обслуживания.
                     </p>
-
-                    <div
-                      className="
-                        mt-5
-                        text-5xl
-                      "
-                    >
+                    <div className="mt-4 text-5xl">
                       {
-                        ratingOptions.find(
-                          (item) =>
-                            item.value ===
-                            selectedRating
+                        RATING_OPTIONS.find(
+                          (item) => item.value === selectedRating
                         )?.emoji
                       }
                     </div>
-
-                    {ratingComment.trim() && (
-                      <div
-                        className="
-                          mt-5
-                          w-full
-                          max-w-65
-
-                          rounded-2xl
-
-                          bg-gray-50
-
-                          px-4
-                          py-3
-
-                          text-sm
-                          text-gray-600
-                          text-left
-                        "
-                      >
-                        <div className="font-semibold text-gray-800 mb-1">
-                          Ваш отзыв:
-                        </div>
-
-                        <div className="leading-5">
-                          «
-                          {ratingComment.trim()}
-                          »
-                        </div>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={
-                        handleNewConversation
-                      }
-                      className="
-                        mt-7
-
-                        w-full
-                        max-w-65
-
-                        h-12
-
-                        rounded-xl
-
-                        bg-[#1764d8]
-                        hover:bg-blue-700
-
-                        text-white
-                        font-semibold
-
-                        transition
-                      "
-                    >
-                      Начать новый разговор
-                    </button>
                   </>
                 ) : (
                   <>
-                    <div
-                      className="
-                        w-20
-                        h-20
-
-                        rounded-full
-
-                        bg-blue-50
-
-                        flex
-                        items-center
-                        justify-center
-
-                        mb-5
-                      "
-                    >
-                      <Check
-                        size={38}
-                        className="text-blue-600"
-                        strokeWidth={2.5}
-                      />
-                    </div>
-
-                    <h3
-                      className="
-                        text-2xl
-                        font-bold
-                        text-gray-900
-                      "
-                    >
+                    <h3 className="text-2xl font-bold text-slate-900">
                       Разговор завершён
                     </h3>
-
-                    <p
-                      className="
-                        mt-2
-
-                        text-gray-500
-                        text-sm
-                        leading-6
-                      "
-                    >
-                      Спасибо, что
-                      обратились в нашу
-                      поддержку!
+                    <p className="mt-2 text-sm leading-6 text-slate-500">
+                      Спасибо, что обратились в нашу поддержку!
                     </p>
 
-                    <div className="mt-7 w-full max-w-80">
-                      <div
-                        className="
-                          text-sm
-                          font-semibold
-                          text-gray-800
-                        "
-                      >
+                    <div className="mt-6 w-full max-w-80">
+                      <p className="text-sm font-semibold text-slate-800">
                         Как вам обслуживание?
-                      </div>
-        <div className="mt-4 text-left">
-  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-    Как прошла поддержка?
-  </p>
+                      </p>
 
-  <div className="flex flex-wrap gap-2">
-    {closingFeedbackTags.map((tag) => {
-      const selected = selectedClosingTag === tag;
-
-      return (
-        <button
-          key={tag}
-          type="button"
-          onClick={() => {
-            setSelectedClosingTag(tag);
-            setRatingComment(tag);
-          }}
-          className={`
-            rounded-xl border px-3 py-2
-            text-xs font-semibold transition
-            ${
-              selected
-                ? "border-blue-600 bg-blue-600 text-white"
-                : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50"
-            }
-          `}
-        >
-          {tag}
-        </button>
-      );
-    })}
-  </div>
-</div>
-
-                      {/* Оценка */}
-
-                      <div
-                        className="
-                          mt-4
-
-                          flex
-                          items-center
-                          justify-center
-                          gap-2
-                        "
-                      >
-                        {ratingOptions.map(
-                          (item) => {
-                            const selected =
-                              selectedRating ===
-                              item.value;
-
-                            return (
-                              <button
-                                key={
-                                  item.value
-                                }
-                                type="button"
-                                onClick={() =>
-                                  setSelectedRating(
-                                    item.value
-                                  )
-                                }
-                                className={`
-                                  w-12
-                                  h-12
-
-                                  rounded-2xl
-
-                                  flex
-                                  items-center
-                                  justify-center
-
-                                  text-2xl
-
-                                  transition-all
-                                  duration-200
-
-                                  ${
-                                    selected
-                                      ? "bg-white shadow-lg scale-125"
-                                      : "bg-white/60 hover:bg-white hover:scale-110"
-                                  }
-                                `}
-                              >
-                                {item.emoji}
-                              </button>
-                            );
-                          }
-                        )}
+                      <div className="mt-3 flex flex-wrap justify-center gap-2">
+                        {CLOSING_TAGS.map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => {
+                              setSelectedClosingTag(tag);
+                              setRatingComment(tag);
+                            }}
+                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                              selectedClosingTag === tag
+                                ? "border-blue-600 bg-blue-600 text-white"
+                                : "border-slate-200 bg-white text-slate-600 hover:border-blue-300"
+                            }`}
+                          >
+                            {tag}
+                          </button>
+                        ))}
                       </div>
 
-                      <div
-                        className="
-                          h-6
-                          mt-2
+                      <div className="mt-4 flex items-center justify-center gap-2">
+                        {RATING_OPTIONS.map((item) => (
+                          <button
+                            key={item.value}
+                            type="button"
+                            aria-label={item.label}
+                            aria-pressed={selectedRating === item.value}
+                            onClick={() => setSelectedRating(item.value)}
+                            className={`flex h-11 w-11 items-center justify-center rounded-2xl text-2xl transition ${
+                              selectedRating === item.value
+                                ? "scale-110 bg-white shadow-lg"
+                                : "bg-white/60 hover:bg-white"
+                            }`}
+                          >
+                            {item.emoji}
+                          </button>
+                        ))}
+                      </div>
 
-                          text-center
-                          text-xs
-                          font-medium
-                          text-gray-500
-                        "
-                      >
+                      <div className="mt-2 text-center text-xs text-slate-500">
                         {
-                          ratingOptions.find(
-                            (item) =>
-                              item.value ===
-                              selectedRating
+                          RATING_OPTIONS.find(
+                            (item) => item.value === selectedRating
                           )?.label
                         }
                       </div>
 
-                      {/* ОТЗЫВ */}
+                      <label
+                        htmlFor="support-rating-comment"
+                        className="mb-2 mt-4 block text-left text-sm font-medium text-slate-700"
+                      >
+                        Ваш отзыв — по желанию
+                      </label>
 
-                      <div className="mt-4 text-left">
-                        <label
-                          htmlFor="support-rating-comment"
-                          className="
-                            block
-                            text-sm
-                            font-medium
-                            text-gray-700
-                            mb-2
-                          "
-                        >
-                          Отзыв
-                          <span className="font-normal text-gray-400">
-                            {" "}
-                            — по желанию
-                          </span>
-                        </label>
-
-                        <textarea
-                          id="support-rating-comment"
-                          value={ratingComment}
-                          onChange={(e) =>
-                            setRatingComment(
-                              e.target.value.slice(
-                                0,
-                                1000
-                              )
-                            )
-                          }
-                          placeholder="Расскажите, что вам понравилось или что можно улучшить..."
-                          rows={4}
-                          maxLength={1000}
-                          className="
-                            w-full
-
-                            resize-none
-
-                            rounded-xl
-
-                            border
-                            border-gray-200
-
-                            bg-white
-
-                            px-3
-                            py-3
-
-                            text-sm
-                            text-gray-900
-
-                            placeholder:text-gray-400
-
-                            outline-none
-
-                            focus:border-blue-500
-                            focus:ring-2
-                            focus:ring-blue-100
-                          "
-                        />
-
-                        <div
-                          className="
-                            mt-1
-                            text-right
-                            text-xs
-                            text-gray-400
-                          "
-                        >
-                          {ratingComment.length}/1000
-                        </div>
-                      </div>
-
-                      {/* Отправить */}
+                      <textarea
+                        id="support-rating-comment"
+                        name="supportRatingComment"
+                        value={ratingComment}
+                        onChange={(e) =>
+                          setRatingComment(e.target.value.slice(0, 1000))
+                        }
+                        rows={3}
+                        maxLength={1000}
+                        placeholder="Что понравилось или что улучшить?"
+                        className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      />
 
                       <button
                         type="button"
-                        disabled={
-                          !selectedRating ||
-                          ratingSending
-                        }
+                        disabled={!selectedRating || ratingSending}
                         onClick={handleRating}
-                        className="
-                          mt-4
-
-                          w-full
-
-                          h-12
-
-                          rounded-xl
-
-                          bg-[#1764d8]
-                          hover:bg-blue-700
-
-                          disabled:bg-gray-300
-                          disabled:cursor-not-allowed
-
-                          text-white
-                          font-semibold
-
-                          transition
-                        "
+                        className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1764d8] font-semibold text-white transition hover:bg-blue-700 disabled:bg-slate-300"
                       >
-                        {ratingSending
-                          ? "Отправляем..."
-                          : "Оставить отзыв"}
+                        <Star size={17} />
+                        {ratingSending ? "Отправляем..." : "Оставить отзыв"}
                       </button>
-
-                      {/* Пропустить */}
 
                       <button
                         type="button"
                         disabled={ratingSending}
-                        onClick={() =>
-                          setRatingSent(true)
-                        }
-                        className="
-                          mt-3
-
-                          w-full
-
-                          text-sm
-                          text-gray-400
-
-                          hover:text-gray-600
-
-                          transition
-
-                          disabled:opacity-50
-                        "
+                        onClick={() => setRatingSent(true)}
+                        className="mt-3 w-full text-sm text-slate-400 hover:text-slate-600"
                       >
                         Пропустить оценку
                       </button>
                     </div>
                   </>
                 )}
+
+                <button
+                  type="button"
+                  onClick={handleNewConversation}
+                  className="mt-6 h-12 w-full max-w-80 rounded-xl bg-[#101d3b] font-semibold text-white transition hover:bg-[#1764d8]"
+                >
+                  Начать новый разговор
+                </button>
               </div>
             ) : (
               <>
-                {/* СООБЩЕНИЯ */}
+                <div className="flex-1 space-y-3 overflow-y-auto px-4 py-5">
+                  {messages.length === 0 && (
+                    <div className="py-5">
+                      {!visitorName ? (
+                        <>
+                          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-linear-to-br from-[#101d3b] to-[#1764d8] text-white">
+                            <Headphones size={30} />
+                          </div>
 
-                <div
-                  className="
-                    flex-1
-                    overflow-y-auto
+                          <div className="mt-5 text-center">
+                            <p className="text-xs font-bold uppercase tracking-widest text-blue-600">
+                              BB · Поддержка
+                            </p>
+                            <h3 className="mt-2 text-2xl font-extrabold text-[#101d3b]">
+                              Добро пожаловать! 👋
+                            </h3>
+                            <p className="mx-auto mt-2 max-w-67.5 text-sm leading-6 text-slate-500">
+                              Мы готовы помочь вам разобраться с любым вопросом.
+                            </p>
+                          </div>
 
-                    px-4
-                    py-5
-
-                    space-y-3
-                  "
-                >
-                  
-{messages.length === 0 && (
-  <div className="py-5">
-    {!visitorName ? (
-      <>
-        {/* Приветствие */}
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-linear-to-br from-[#101d3b] to-[#1764d8] text-white shadow-lg shadow-blue-900/20">
-          <Headphones size={30} />
-        </div>
-
-        <div className="mt-5 text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
-            BB · Поддержка
-          </p>
-
-          <h3 className="mt-2 text-2xl font-extrabold tracking-tight text-[#101d3b]">
-            Добро пожаловать! 👋
-          </h3>
-
-          <p className="mx-auto mt-2 max-w-67.5 text-sm leading-6 text-slate-500">
-            Здравствуйте! Мы готовы помочь вам
-            разобраться с любым вопросом.
-          </p>
-        </div>
-
-        {/* Ввод имени */}
-        <form
-          onSubmit={handleSaveName}
-          className="mt-6 space-y-3"
-        >
-          <label
-            htmlFor="support-visitor-name"
-            className="block text-sm font-semibold text-slate-800"
-          >
-            Как к вам обращаться?
-          </label>
-
-          <input
-            id="support-visitor-name"
-            name="supportVisitorName"
-            type="text"
-            autoComplete="given-name"
-            maxLength={50}
-            required
-            value={nameInput}
-            onChange={(e) => {
-              setNameInput(e.target.value);
-              setNameError("");
-            }}
-            placeholder="Введите ваше имя"
-            className="
-              w-full rounded-2xl border border-slate-200
-              bg-slate-50 px-4 py-3.5
-              text-sm text-slate-900 outline-none
-              transition placeholder:text-slate-400
-              focus:border-blue-500 focus:bg-white
-              focus:ring-4 focus:ring-blue-100
-            "
-          />
-
-          {nameError && (
-            <p className="text-xs font-medium text-red-600">
-              {nameError}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={nameInput.trim().length < 2}
-            className="
-              flex w-full items-center justify-center gap-2
-              rounded-2xl bg-[#101d3b] px-4 py-3.5
-              text-sm font-bold text-white
-              shadow-lg shadow-blue-950/15
-              transition hover:bg-[#1764d8]
-              active:scale-[0.98]
-              disabled:cursor-not-allowed disabled:opacity-40
-            "
-          >
-            Продолжить
-            <MessageCircle size={17} />
-          </button>
-
-          <p className="text-center text-xs leading-5 text-slate-400">
-            Имя поможет нам обращаться к вам лично.
-          </p>
-        </form>
-      </>
-    ) : (
-      <>
-        {/* Приветствие по имени */}
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
-          <Headphones size={27} />
-        </div>
-
-        <h3 className="mt-4 text-center text-xl font-extrabold tracking-tight text-slate-900">
-          Рады знакомству, {visitorName}! 👋
-        </h3>
-
-        <p className="mx-auto mt-2 max-w-67.5 text-center text-sm leading-6 text-slate-500">
-          Чем можем помочь? Выберите тему обращения
-          или напишите нам сообщение.
-        </p>
-
-        {/* Быстрые темы */}
-        <div className="mt-5">
-          <p className="mb-3 px-1 text-xs font-bold uppercase tracking-wider text-slate-400">
-            Популярные вопросы
-          </p>
-
-          <div className="flex flex-wrap gap-2">
-            {quickStartTopics.map((topic) => (
-              <button
-                key={topic.label}
-                type="button"
-                disabled={sending || loading}
-                onClick={() => handleQuickStart(topic.text)}
-                className="
-                  rounded-xl border border-slate-200
-                  bg-white px-3 py-2.5
-                  text-left text-xs font-semibold text-[#101d3b]
-                  shadow-sm transition-all duration-200
-                  hover:-translate-y-0.5 hover:border-blue-300
-                  hover:bg-blue-50 hover:text-blue-700
-                  active:scale-[0.98]
-                  disabled:cursor-not-allowed disabled:opacity-50
-                "
-              >
-                {topic.label}
-              </button>
-            ))}
-          </div>
-
-          <p className="mt-3 px-1 text-xs leading-5 text-slate-400">
-            Или напишите свой вопрос в поле ниже.
-          </p>
-        </div>
-      </>
-    )}
-  </div>
-)}
-
-  
-
- 
-
-
-                  {messages.map(
-                    (message) => {
-                      const own =
-                        String(
-                          message.senderId?._id ||
-                            message.senderId
-                        ) ===
-                        String(user._id);
-
-                      return (
-                        <div
-                          key={message._id}
-                          className={`
-                            flex
-
-                            ${
-                              own
-                                ? "justify-end"
-                                : "justify-start"
-                            }
-                          `}
-                        >
-                          <div
-                            className={`
-                              max-w-[78%]
-
-                              px-4
-                              py-2.5
-
-                              rounded-2xl
-
-                              text-sm
-                              leading-5
-
-                              ${
-                                own
-                                  ? "bg-[#1764d8] text-white rounded-br-md"
-                                  : "bg-white text-gray-800 shadow-sm rounded-bl-md"
-                              }
-                            `}
+                          <form
+                            onSubmit={handleSaveName}
+                            className="mt-6 space-y-3"
                           >
-                            {message.text}
-
-                            <div
-                              className={`
-                                mt-1
-                                text-[10px]
-
-                                ${
-                                  own
-                                    ? "text-green-100"
-                                    : "text-gray-400"
-                                }
-                              `}
+                            <label
+                              htmlFor="support-visitor-name"
+                              className="block text-sm font-semibold text-slate-800"
                             >
-                              {new Date(
-                                message.createdAt
-                              ).toLocaleTimeString(
-                                "ru-RU",
-                                {
-                                  hour: "2-digit",
-                                  minute:
-                                    "2-digit",
-                                }
-                              )}
+                              Как к вам обращаться?
+                            </label>
+
+                            <input
+                              id="support-visitor-name"
+                              name="supportVisitorName"
+                              type="text"
+                              autoComplete="given-name"
+                              maxLength={50}
+                              required
+                              value={nameInput}
+                              onChange={(e) => {
+                                setNameInput(e.target.value);
+                                setNameError("");
+                              }}
+                              placeholder="Введите ваше имя"
+                              className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            />
+
+                            {nameError && (
+                              <p className="text-xs text-red-600">
+                                {nameError}
+                              </p>
+                            )}
+
+                            <button
+                              type="submit"
+                              disabled={nameInput.trim().length < 2}
+                              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#101d3b] px-4 py-3.5 text-sm font-bold text-white transition hover:bg-[#1764d8] disabled:opacity-40"
+                            >
+                              Продолжить
+                              <MessageCircle size={17} />
+                            </button>
+                          </form>
+                        </>
+                      ) : (
+                        <>
+                          <h3 className="text-center text-xl font-extrabold text-slate-900">
+                            Рады знакомству, {visitorName}! 👋
+                          </h3>
+                          <p className="mx-auto mt-2 max-w-67.5 text-center text-sm leading-6 text-slate-500">
+                            Выберите тему обращения или напишите нам сообщение.
+                          </p>
+
+                          <div className="mt-5">
+                            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+                              Популярные вопросы
+                            </p>
+
+                            <div className="flex flex-wrap gap-2">
+                              {QUICK_START_TOPICS.map((topic) => (
+                                <button
+                                  key={topic.label}
+                                  type="button"
+                                  disabled={sending || loading}
+                                  onClick={() => handleQuickStart(topic.text)}
+                                  className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-xs font-semibold text-[#101d3b] shadow-sm transition hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50"
+                                >
+                                  {topic.label}
+                                </button>
+                              ))}
                             </div>
+
+                            <p className="mt-3 text-xs text-slate-400">
+                              Или напишите свой вопрос ниже.
+                            </p>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {messages.map((message) => {
+                    const own =
+                      getMessageSenderId(message) === getId(user);
+
+                    return (
+                      <div
+                        key={message._id}
+                        className={`flex ${
+                          own ? "justify-end" : "justify-start"
+                        }`}
+                      >
+                        <div
+                          className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-5 ${
+                            own
+                              ? "rounded-br-md bg-[#1764d8] text-white"
+                              : "rounded-bl-md bg-white text-slate-800 shadow-sm"
+                          }`}
+                        >
+                          <div className="whitespace-pre-wrap wrap-break-word">
+                            {message.text}
+                          </div>
+
+                          <div
+                            className={`mt-1 text-right text-[10px] ${
+                              own ? "text-blue-100" : "text-slate-400"
+                            }`}
+                          >
+                            {formatTime(message.createdAt)}
                           </div>
                         </div>
-                      );
-                    }
-                  )}
+                      </div>
+                    );
+                  })}
                 </div>
 
-                {/* INPUT */}
-
-                <div
-                  className="
-                    bg-white
-                    border-t
-                    border-gray-100
-
-                    p-3
-                  "
-                >
+                <div className="border-t border-slate-200 bg-white p-3">
                   <form
                     onSubmit={handleSend}
-                    className="
-                      flex
-                      items-end
-                      gap-2
-                    "
+                    className="flex items-end gap-2"
                   >
                     <textarea
+                      name="supportMessage"
                       value={text}
-                      onChange={(e) =>
-                        setText(
-                          e.target.value
-                        )
-                      }
+                      onChange={(e) => setText(e.target.value)}
                       onKeyDown={(e) => {
                         if (
                           e.key === "Enter" &&
-                          !e.shiftKey
+                          !e.shiftKey &&
+                          !e.nativeEvent.isComposing
                         ) {
                           e.preventDefault();
-                          handleSend();
+                          handleSend(e);
                         }
                       }}
                       rows={1}
+                      maxLength={5000}
                       placeholder="Напишите сообщение..."
-                      className="
-  min-h-11 max-h-25 flex-1
-  resize-none rounded-2xl
-  border border-slate-200
-  bg-slate-50 px-4 py-3
-  text-sm text-slate-800
-  outline-none transition
-  placeholder:text-slate-400
-  focus:border-blue-400
-  focus:bg-white
-  focus:ring-2 focus:ring-blue-100
-"
+                      disabled={
+                        sending || loading || !conversation?._id || isClosed
+                      }
+                      className="min-h-11 max-h-25 min-w-0 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
                     />
 
                     <button
                       type="submit"
                       disabled={
                         !text.trim() ||
-                        sending
+                        sending ||
+                        loading ||
+                        !conversation?._id ||
+                        isClosed
                       }
-                      className="
-  flex h-11 w-11 shrink-0
-  items-center justify-center
-  rounded-2xl
-  bg-[#101d3b] text-white
-  shadow-md shadow-blue-950/15
-  transition-all duration-200
-  hover:bg-[#1764d8]
-  active:scale-95
-  disabled:cursor-not-allowed
-  disabled:bg-slate-300
-"
+                      aria-label="Отправить сообщение"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#101d3b] text-white transition hover:bg-[#1764d8] disabled:cursor-not-allowed disabled:bg-slate-300"
                     >
                       <Send size={18} />
                     </button>
@@ -1857,148 +1401,38 @@ const response = await sendMessage({
             )}
           </div>
 
-          {/* CONFIRM MODAL */}
-
+          {/* Подтверждение завершения разговора */}
           {showCloseConfirm && (
-            <div
-              className="
-                absolute
-                inset-0
-
-                bg-black/30
-                backdrop-blur-sm
-
-                flex
-                items-center
-                justify-center
-
-                p-5
-              "
-            >
-              <div
-                className="
-                  w-full
-
-                  bg-white
-
-                  rounded-3xl
-
-                  p-6
-
-                  shadow-2xl
-                "
-              >
-                <div
-                  className="
-                    mx-auto
-
-                    w-14
-                    h-14
-
-                    rounded-full
-
-                    bg-blue-50
-
-                    flex
-                    items-center
-                    justify-center
-                  "
-                >
-                  <Check
-                    size={27}
-                    className="text-blue-600"
-                  />
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/30 p-5 backdrop-blur-sm">
+              <div className="w-full rounded-3xl bg-white p-6 shadow-2xl">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-50">
+                  <Check size={27} className="text-blue-600" />
                 </div>
 
-                <h3
-                  className="
-                    mt-4
-
-                    text-xl
-                    font-bold
-                    text-center
-                    text-gray-900
-                  "
-                >
+                <h3 className="mt-4 text-center text-xl font-bold text-slate-900">
                   Завершить разговор?
                 </h3>
 
-                <p
-                  className="
-                    mt-2
-
-                    text-sm
-                    text-gray-500
-                    text-center
-                    leading-5
-                  "
-                >
-                  После завершения вы сможете
-                  оценить качество обслуживания.
+                <p className="mt-2 text-center text-sm leading-5 text-slate-500">
+                  После завершения вы сможете оценить качество обслуживания.
                 </p>
 
-                <div
-                  className="
-                    mt-5
-
-                    grid
-                    grid-cols-2
-                    gap-3
-                  "
-                >
+                <div className="mt-5 grid grid-cols-2 gap-3">
                   <button
                     type="button"
-                    onClick={() =>
-                      setShowCloseConfirm(
-                        false
-                      )
-                    }
-                    className="
-                      h-11
-
-                      rounded-xl
-
-                      bg-gray-100
-                      hover:bg-gray-200
-
-                      text-gray-700
-                      font-medium
-
-                      transition
-                    "
+                    onClick={() => setShowCloseConfirm(false)}
+                    className="h-11 rounded-xl bg-slate-100 font-medium text-slate-700 transition hover:bg-slate-200"
                   >
                     Отмена
                   </button>
 
                   <button
                     type="button"
-                    onClick={
-                      handleCloseConversation
-                    }
-                    disabled={
-                      closing ||
-                      messages.length ===
-                        0
-                    }
-                    className="
-                      h-11
-
-                      rounded-xl
-
-                      bg-[#1764d8]
-                      hover:bg-blue-700
-
-                      disabled:bg-gray-300
-
-                      text-white
-                      font-semibold
-
-                      transition
-                    "
+                    onClick={handleCloseConversation}
+                    disabled={closing || messages.length === 0}
+                    className="h-11 rounded-xl bg-[#1764d8] font-semibold text-white transition hover:bg-blue-700 disabled:bg-slate-300"
                   >
-                    {closing
-                      ? "Завершаем..."
-                      : "Завершить"}
+                    {closing ? "Завершаем..." : "Завершить"}
                   </button>
                 </div>
               </div>

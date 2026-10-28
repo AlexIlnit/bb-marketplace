@@ -683,8 +683,13 @@ export default function ConversationsList({
                 const unread =
                   conversation.unreadCount || 0;
 
-                const isAdminChat =
-  conversation.isAdminChat ||
+                const isSupportChat =
+  conversation.isSupportChat === true ||
+  conversation.isSupport === true;
+
+const isAdminChat =
+  conversation.isAdminChat === true ||
+  isSupportChat ||
   (
     !conversation.listing &&
     (
@@ -779,6 +784,10 @@ const image =
  onClick={() => {
   setSelectedChat(conversation._id);
   setSelectedConversation(conversation);
+
+   // Передаём выбранный диалог родительской странице,
+  // чтобы она открыла нужный интерфейс переписки.
+  onSelectChat?.(conversation);
 
   // При открытии не меняем выбор чекбокса
 }}

@@ -5,6 +5,7 @@ import { generateToken } from "../utils/jwt.js";
 import { sendVerifyEmail } from "../utils/sendVerifyEmail.js";
 import { sendSms } from "../utils/sendSms.js";
 import SiteSettings from "../models/SiteSettings.js";
+import { sendPasswordResetEmail } from "../utils/sendPasswordResetEmail.js";
 
 
 // REGISTER
@@ -188,6 +189,7 @@ export const login = async (req, res) => {
         email: user.email,
         phone: user.phone,
         avatar: user.avatar,
+        isSupport: user.isSupport,
         role: user.role,
         isBlocked: user.isBlocked,
         token: generateToken(user._id),
@@ -535,6 +537,140 @@ if (settings?.smsLoginEnabled === false) {
     res.status(500).json({
       message:
         "Не удалось отправить код",
+    });
+  }
+};
+
+/**
+ * Запрос восстановления пароля.
+ * POST /api/auth/forgot-password
+ */
+export const forgotPassword = async (req, res) => {
+  try {
+    const email = String(req.body.email || "")
+      .trim()
+      .toLowerCase();
+
+    if (!email) {
+      return res.status(400).json({
+        message: "Введите электронную почту",
+      });
+    }
+
+    // Одинаковый ответ для существующих и несуществующих аккаунтов.
+    const genericResponse = {
+      success: true,
+      message:
+        "Если аккаунт с таким адресом существует, инструкции по восстановлению будут отправлены на почту.",
+    };
+
+    const user = await User.findOne({ email });
+
+    if (!user || user.isBlocked) {
+      return res.json(genericResponse);
+    }
+
+    // Генерируем случайный одноразовый токен.
+    const resetToken = crypto.randomBytes(32).toString("hex");
+
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+
+    user.passwordResetTokenHash = resetTokenHash;
+    user.passwordResetExpires = new Date(
+      Date.now() + 15 * 60 * 1000
+    );
+
+    await user.save();
+
+    try {
+      await sendPasswordResetEmail(user.email, resetToken);
+    } catch (emailError) {
+      // Не оставляем активный токен, если письмо отправить не удалось.
+      user.passwordResetTokenHash = null;
+      user.passwordResetExpires = null;
+      await user.save();
+
+      throw emailError;
+    }
+
+    return res.json(genericResponse);
+  } catch (err) {
+    console.error("FORGOT PASSWORD ERROR:", err);
+
+    return res.status(500).json({
+      message: "Не удалось обработать запрос. Попробуйте позже.",
+    });
+  }
+};
+
+
+/**
+ * Установка нового пароля по одноразовому токену.
+ * POST /api/auth/reset-password
+ */
+export const resetPassword = async (req, res) => {
+  try {
+    const token = String(req.body.token || "").trim();
+    const password = req.body.password;
+
+    if (!token || !/^[a-f0-9]{64}$/i.test(token)) {
+      return res.status(400).json({
+        message: "Ссылка восстановления недействительна или истекла",
+      });
+    }
+
+    if (
+      typeof password !== "string" ||
+      password.length < 8 ||
+      password.length > 128
+    ) {
+      return res.status(400).json({
+        message: "Пароль должен содержать от 8 до 128 символов",
+      });
+    }
+
+    const tokenHash = crypto
+      .createHash("sha256")
+      .update(token)
+      .digest("hex");
+
+    const user = await User.findOne({
+      passwordResetTokenHash: tokenHash,
+      passwordResetExpires: { $gt: new Date() },
+    }).select("+passwordResetTokenHash +passwordResetExpires");
+
+    if (!user) {
+      return res.status(400).json({
+        message: "Ссылка восстановления недействительна или истекла",
+      });
+    }
+
+    user.password = await bcrypt.hash(password, 10);
+
+    // Ссылка одноразовая: повторное использование невозможно.
+    user.passwordResetTokenHash = null;
+    user.passwordResetExpires = null;
+
+    // Инвалидируем незавершённое подтверждение входа по SMS.
+    user.loginCodeHash = null;
+    user.loginCodeExpires = null;
+    user.loginCodeAttempts = 0;
+    user.loginCodeSentAt = null;
+
+    await user.save();
+
+    return res.json({
+      success: true,
+      message: "Пароль успешно изменён. Теперь вы можете войти.",
+    });
+  } catch (err) {
+    console.error("RESET PASSWORD ERROR:", err);
+
+    return res.status(500).json({
+      message: "Не удалось изменить пароль. Попробуйте позже.",
     });
   }
 };

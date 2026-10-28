@@ -13,6 +13,7 @@ import ConversationsList from "../Chat/ConversationsList";
 import ChatRoom from "../Chat/ChatRoom";
 import ChatLayout from "../../layouts/ChatLayout";
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
+import { getConversations } from "../../api/chatApi";
 
 export default function MessagesPage() {
   const location = useLocation();
@@ -26,14 +27,38 @@ export default function MessagesPage() {
 
   const siteName = settings?.siteName?.trim() || "BB";
 
-  useEffect(() => {
-    const conversationId = location.state?.conversationId;
+ useEffect(() => {
+  let cancelled = false;
 
-    if (conversationId) {
-      setSelectedChat(conversationId);
-      setSelectedConversation(null);
+  const conversationId = location.state?.conversationId;
+
+  if (!conversationId) return;
+
+  const loadSelectedConversation = async () => {
+    setSelectedChat(conversationId);
+
+    try {
+      const { data } = await getConversations();
+
+      if (cancelled) return;
+
+      const list = Array.isArray(data) ? data : [];
+      const conversation = list.find(
+        (item) => String(item._id) === String(conversationId)
+      );
+
+      setSelectedConversation(conversation || null);
+    } catch (error) {
+      console.error("Не удалось загрузить выбранный диалог:", error);
     }
-  }, [location.state]);
+  };
+
+  loadSelectedConversation();
+
+  return () => {
+    cancelled = true;
+  };
+}, [location.state?.conversationId]);
 
   const handleSelectChat = (conversation) => {
     if (!conversation?._id) return;
@@ -184,11 +209,12 @@ export default function MessagesPage() {
                 {/* Прокрутка списка */}
                 <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-color:#cbd5e1_transparent] [scrollbar-thin]">
                   <ConversationsList
-                    selectedChat={selectedChat}
-                    setSelectedChat={setSelectedChat}
-                    selectedConversation={selectedConversation}
-                    setSelectedConversation={setSelectedConversation}
-                  />
+  selectedChat={selectedChat}
+  setSelectedChat={setSelectedChat}
+  selectedConversation={selectedConversation}
+  setSelectedConversation={setSelectedConversation}
+  onSelectChat={handleSelectChat}
+/>
                 </div>
 
                 {/* Нижняя подсказка */}

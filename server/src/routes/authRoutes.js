@@ -5,6 +5,8 @@ import {
   verifyEmail,
   verifyLoginCode,
   resendLoginCode,
+  forgotPassword,
+  resetPassword,
 } from "../controllers/authController.js";
 import { authMiddleware } from "../middleware/auth.js";
 import User from "../models/User.js";
@@ -23,6 +25,8 @@ router.get("/verify/:token", verifyEmail);
 router.post("/login", login);
 router.post("/verify-login-code", verifyLoginCode);
 router.post( "/resend-login-code", resendLoginCode);
+router.post("/forgot-password", forgotPassword);
+router.post("/reset-password", resetPassword);
 router.put("/profile", authMiddleware, async (req, res) => {
 
   try {

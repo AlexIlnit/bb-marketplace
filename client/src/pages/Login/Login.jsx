@@ -308,6 +308,12 @@ export default function Login() {
                   >
                     Пароль
                   </label>
+                  <Link
+  to="/forgot-password"
+  className="text-sm font-semibold text-blue-700 transition hover:text-indigo-700"
+>
+  Забыли пароль?
+</Link>
                 </div>
 
                 <div className="relative">

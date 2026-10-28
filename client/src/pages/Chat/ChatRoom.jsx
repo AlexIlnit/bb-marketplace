@@ -112,6 +112,29 @@ export default function ChatRoom({
 }) {
   const user = useAuthStore((s) => s.user);
 
+  const isSupportConversation =
+  conversation?.isSupportChat === true ||
+  conversation?.isAdminChat === true ||
+  conversation?.isSupport === true;
+
+const isSupportOperator =
+  user?.role === "admin" ||
+  user?.isSupport === true;
+
+const otherUser =
+  conversation?.members?.find(
+    (member) =>
+      String(member?._id) !== String(user?._id)
+  ) ||
+  conversation?.otherUser ||
+  null;
+
+const resolvedOtherUserId =
+  otherUserId ||
+  otherUser?._id ||
+  otherUser?.id ||
+  null;
+
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -234,6 +257,8 @@ useEffect(() => {
 // не должны создавать сделку.
 if (
   conversation?.isAdminChat ||
+  conversation?.isSupportChat ||
+  conversation?.isSupport ||
   !conversation?.listing
 ) {
   setDeal(null);
@@ -268,7 +293,13 @@ if (
   return () => {
     cancelled = true;
   };
-}, [chatId, conversation?.isAdminChat]);
+}, [
+  chatId,
+  conversation?.isAdminChat,
+  conversation?.isSupportChat,
+  conversation?.isSupport,
+  conversation?.listing,
+]);
 
   // =====================================================
   // SOCKET — NEW MESSAGE
@@ -425,21 +456,17 @@ if (
   // =====================================================
 
 const handleSendMessage = async (preparedText) => {
-  if (isDealClosed || chatClosed) {
-    return;
-  }
-
   const messageText = (
-  typeof preparedText === "string"
-    ? preparedText
-    : text
-).trim();
+    typeof preparedText === "string" ? preparedText : text
+  ).trim();
 
   if (
     !messageText ||
     sending ||
     !chatId ||
-    !user?._id
+    !user?._id ||
+    chatClosed ||
+    (!isSupportConversation && isDealClosed)
   ) {
     return;
   }
@@ -450,28 +477,27 @@ const handleSendMessage = async (preparedText) => {
     const { data } = await sendMessage({
       conversationId: chatId,
       text: messageText,
-      receiverId: otherUserId,
+      receiverId: resolvedOtherUserId,
     });
 
-    if (data) {
+    if (data?._id) {
       setMessages((prev) => {
         const exists = prev.some(
-          (message) =>
-            String(message._id) === String(data._id)
+          (message) => String(message._id) === String(data._id)
         );
 
-        if (exists) return prev;
-
-        return [...prev, data];
+        return exists ? prev : [...prev, data];
       });
     }
 
     setText("");
 
-    socket.emit("typing", {
-      receiverId: otherUserId,
-      isTyping: false,
-    });
+    if (resolvedOtherUserId) {
+      socket.emit("typing", {
+        receiverId: resolvedOtherUserId,
+        isTyping: false,
+      });
+    }
   } catch (error) {
     const errorData = error?.response?.data;
 
@@ -481,18 +507,17 @@ const handleSendMessage = async (preparedText) => {
     ) {
       setChatClosed(true);
       setText("");
-
-      socket.emit("typing", {
-        receiverId: otherUserId,
-        isTyping: false,
-      });
-
       return;
     }
 
     console.error(
       "Ошибка отправки сообщения:",
       errorData || error
+    );
+
+    alert(
+      errorData?.message ||
+        "Не удалось отправить сообщение. Попробуйте ещё раз."
     );
   } finally {
     setSending(false);
@@ -872,8 +897,11 @@ const handleSendMessage = async (preparedText) => {
                 truncate
               "
             >
-              {conversation?.otherUser?.name ||
-                "Пользователь"}
+              {isSupportConversation
+  ? isSupportOperator
+    ? otherUser?.name || "Пользователь"
+    : otherUser?.name || "Поддержка BB"
+  : otherUser?.name || conversation?.otherUser?.name || "Пользователь"}
             </h2>
 
             {conversation?.otherUser?.online && (
@@ -1665,46 +1693,7 @@ const handleSendMessage = async (preparedText) => {
       py-3
     "
   >
-    <div className="max-w-4xl mx-auto">
-  {/* Быстрые ответы — только для поддержки */}
-  {(user?.role === "admin" || user?.isSupport) &&
-    (conversation?.isAdminChat ||
-      conversation?.isSupportChat) && (
-      <div className="mb-3">
-        <div className="mb-2 flex items-center gap-2">
-          <span className="text-xs font-semibold text-gray-600">
-            Быстрые ответы
-          </span>
-          <span className="text-[10px] text-gray-400">
-            Отправка в один клик
-          </span>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {SUPPORT_QUICK_REPLIES.map((reply) => (
-            <button
-              key={reply.label}
-              type="button"
-              disabled={sending || isDealClosed || chatClosed}
-              onClick={() => handleSendMessage(reply.text)}
-              className="
-                rounded-xl border border-blue-100
-                bg-blue-50 px-3 py-2
-                text-left text-xs font-medium text-blue-800
-                transition
-                hover:border-blue-300 hover:bg-blue-100
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-                focus:outline-none focus:ring-2
-                focus:ring-blue-300
-              "
-            >
-              {reply.label}
-            </button>
-          ))}
-        </div>
-      </div>
-    )}
+    <div className="max-w-4xl mx-auto"> 
 
   {/* Поле обычного сообщения */}
   <div className="flex items-end gap-2">
