@@ -8,6 +8,7 @@ import {
   Headphones,
   RefreshCw,
   Star,
+  Trash2,
 } from "lucide-react";
 
 import {
@@ -20,6 +21,7 @@ import {
   markConversationAsRead,
   getSupportConversations,
   claimSupportConversation,
+  deleteConversation,
 } from "../../api/chatApi";
 
 import { useAuthStore } from "../../store/authStore";
@@ -49,6 +51,7 @@ const SUPPORT_QUICK_REPLIES = [
   {
     label: "👋 Завершить общение",
     text: "Спасибо, что обратились в поддержку BB! Хорошего дня и приятных покупок! 👋",
+    action: "close",
   },
 ];
 
@@ -168,6 +171,7 @@ export default function SupportWidget() {
   const [ratingComment, setRatingComment] = useState("");
   const [ratingSent, setRatingSent] = useState(false);
   const [selectedClosingTag, setSelectedClosingTag] = useState("");
+  const [deletingConversationId, setDeletingConversationId] = useState("");
 
   const activeConversation = isSupportStaff
     ? selectedSupportConversation
@@ -340,6 +344,60 @@ const canReplyToSelected =
     loadOperatorConversations();
   }, [open, isSupportStaff, loadOperatorConversations]);
 
+
+ const handleDeleteSupportConversation = async (item) => {
+  const conversationId = item?._id;
+
+  if (!conversationId || deletingConversationId) return;
+
+  // Удалять обращения может только администратор
+  if (user?.role !== "admin") {
+    alert("Удалять обращения может только администратор.");
+    return;
+  }
+
+  // Открытый диалог удалить нельзя
+  if (item.status !== "closed") {
+    alert("Сначала завершите диалог.");
+    return;
+  }
+
+  if (!window.confirm("Удалить обращение и историю переписки?")) {
+    return;
+  }
+
+  setDeletingConversationId(conversationId);
+
+  try {
+    await deleteConversation(conversationId);
+
+    // Удаляем обращение из списка
+    setSupportConversations((prev) =>
+      prev.filter(
+        (conversation) =>
+          String(conversation._id) !== String(conversationId)
+      )
+    );
+
+    // Если удалили открытый в окне диалог — очищаем переписку
+    if (
+      String(selectedSupportConversation?._id) ===
+      String(conversationId)
+    ) {
+      setSelectedSupportConversation(null);
+      setMessages([]);
+    }
+  } catch (error) {
+    console.error("Ошибка удаления обращения:", error);
+
+    alert(
+      error?.response?.data?.message ||
+        "Не удалось удалить обращение."
+    );
+  } finally {
+    setDeletingConversationId(null);
+  }
+};
   // Открытие обращения оператора.
   const handleSelectSupportConversation = useCallback(
     async (item) => {
@@ -439,6 +497,87 @@ const canReplyToSelected =
   [loading, sending, loadOperatorConversations]
 );
 
+
+
+const handleQuickReply = async (reply) => {
+  if (reply.action !== "close") {
+    await handleSend(null, reply.text);
+    return;
+  }
+
+  const target = selectedSupportConversation;
+
+  if (!target?._id || sending || loading || closing) return;
+
+  if (target.status === "closed") {
+    alert("Это обращение уже завершено.");
+    return;
+  }
+
+  if (!isClaimedByMe) {
+    alert("Сначала возьмите обращение в работу.");
+    return;
+  }
+
+  try {
+    setSending(true);
+
+    // 1. Отправляем клиенту заключительное сообщение.
+    const response = await sendMessage({
+      conversationId: target._id,
+      text: reply.text,
+    });
+
+    if (response.data?._id) {
+      setMessages((previous) => {
+        if (previous.some((m) => getId(m) === getId(response.data))) {
+          return previous;
+        }
+
+        return [...previous, response.data];
+      });
+    }
+
+    // 2. Завершаем обращение на сервере.
+    setClosing(true);
+
+    const closeResponse = await closeSupportConversation(target._id);
+
+    const closedConversation = {
+      ...target,
+      ...(closeResponse.data || {}),
+      status: "closed",
+    };
+
+    setSelectedSupportConversation(closedConversation);
+    setConversation(closedConversation);
+
+    setSupportConversations((previous) =>
+      previous.map((item) =>
+        getId(item) === getId(target)
+          ? { ...item, ...closedConversation }
+          : item
+      )
+    );
+
+    setText("");
+    setShowCloseConfirm(false);
+
+    // 3. Обновляем список обращений.
+    await loadOperatorConversations();
+  } catch (error) {
+    console.error("Ошибка завершения обращения:", error);
+
+    alert(
+      error?.response?.data?.message ||
+        "Не удалось завершить обращение. Проверьте его статус."
+    );
+  } finally {
+    setSending(false);
+    setClosing(false);
+  }
+};
+
   // Общая отправка сообщения в выбранный диалог.
   // preparedText используется для кнопок быстрых ответов.
   const handleSend = async (e, preparedText) => {
@@ -537,57 +676,72 @@ if (isSupportStaff) {
   useEffect(() => {
     if (!socket || !user?._id) return;
 
-    const handleNewMessage = async (message) => {
-      if (!message?.conversationId) return;
+    
+const handleNewMessage = async (message) => {
+  if (!message?.conversationId) return;
 
-      const incomingConversationId = getId(message.conversationId);
+  const incomingConversationId = getId(message.conversationId);
+  const senderId = getMessageSenderId(message);
+  const currentUserId = getId(user);
+  const current = isSupportStaff
+    ? selectedSupportConversation
+    : conversation;
 
-      const current = isSupportStaff
-        ? selectedSupportConversation
-        : conversation;
+  const currentId = current?._id ? getId(current) : "";
+  const isIncoming = senderId !== currentUserId;
+  const isCurrentConversation =
+    open && currentId === incomingConversationId;
 
-      const currentId = current?._id ? getId(current) : "";
+  if (isSupportStaff) {
+    // Обновляем последнее сообщение и индикатор немедленно,
+    // даже если виджет поддержки закрыт.
+    if (isIncoming && !isCurrentConversation) {
+      setSupportConversations((previous) =>
+        previous.map((item) =>
+          getId(item) === incomingConversationId
+            ? {
+                ...item,
+                lastMessage: message,
+                unreadCount: Number(item.unreadCount || 0) + 1,
+              }
+            : item
+        )
+      );
+    }
 
-      if (isSupportStaff) {
-        loadOperatorConversations();
+    // Синхронизируем данные с сервером.
+    loadOperatorConversations();
+  }
+
+  if (isCurrentConversation) {
+    setMessages((previous) => {
+      if (previous.some((item) => getId(item) === getId(message))) {
+        return previous;
       }
 
-      if (
-        open &&
-        currentId &&
-        incomingConversationId === currentId
-      ) {
-        setMessages((previous) => {
-          if (
-            previous.some(
-              (item) => getId(item) === getId(message)
-            )
-          ) {
-            return previous;
-          }
+      return [...previous, message];
+    });
 
-          return [...previous, message];
-        });
-
-        if (getMessageSenderId(message) !== getId(user)) {
-          try {
-            await markConversationAsRead(incomingConversationId);
-          } catch (error) {
-            console.error("Ошибка отметки сообщения прочитанным:", error);
-          }
-        }
-
-        if (!isSupportStaff) {
-          setUnreadSupportCount(0);
-        }
-
-        return;
+    if (isIncoming) {
+      try {
+        await markConversationAsRead(incomingConversationId);
+      } catch (error) {
+        console.error("Ошибка отметки сообщения прочитанным:", error);
       }
+    }
 
-      if (!isSupportStaff && getMessageSenderId(message) !== getId(user)) {
-        loadSupportUnreadCount();
-      }
-    };
+    if (!isSupportStaff) {
+      setUnreadSupportCount(0);
+    }
+
+    return;
+  }
+
+  if (!isSupportStaff && isIncoming) {
+    loadSupportUnreadCount();
+  }
+};
+
 
     const handleConversationClosed = (payload) => {
       const closedId = getId(payload?.conversationId);
@@ -672,20 +826,49 @@ if (isSupportStaff) {
     loadOperatorConversations();
   }
 };
-    socket.on(
-  "supportConversationClaimed",
-  handleSupportConversationClaimed
-);
+
+    const handleConversationDeleted = ({ conversationId }) => {
+  const deletedId = getId(conversationId);
+
+  if (!deletedId) return;
+
+  // Удаляем обращение из списка оператора.
+  setSupportConversations((previous) =>
+    previous.filter((item) => getId(item) !== deletedId)
+  );
+
+  // Закрываем окно удалённого обращения и очищаем сообщения.
+  setSelectedSupportConversation((previous) => {
+    if (previous && getId(previous) === deletedId) {
+      setMessages([]);
+      return null;
+    }
+
+    return previous;
+  });
+
+  setConversation((previous) =>
+    previous && getId(previous) === deletedId
+      ? null
+      : previous
+  );
+
+  setMessages((previous) => {
+    const currentId = getId(selectedSupportConversation);
+    return currentId === deletedId ? [] : previous;
+  });
+};
+
+    socket.on("supportConversationClaimed", handleSupportConversationClaimed);
     socket.on("newMessage", handleNewMessage);
     socket.on("supportConversationClosed", handleConversationClosed);
+    socket.on("conversationDeleted", handleConversationDeleted);
 
     return () => {
       socket.off("newMessage", handleNewMessage);
       socket.off("supportConversationClosed", handleConversationClosed);
-      socket.off(
-  "supportConversationClaimed",
-  handleSupportConversationClaimed
-);
+      socket.off("supportConversationClaimed", handleSupportConversationClaimed);
+      socket.off("conversationDeleted", handleConversationDeleted);
     };
   }, [
     user?._id,
@@ -946,76 +1129,89 @@ const itemClaimedByOther =
   Boolean(itemClaimedById) &&
   itemClaimedById !== getId(user);
 
-                      return (
-                        <button
-                          key={item._id}
-                          type="button"
-                          onClick={() =>
-                            handleSelectSupportConversation(item)
-                          }
-                          className={`flex w-full items-start gap-3 border-b border-slate-100 px-4 py-3.5 text-left transition ${
-                            active
-                              ? "bg-blue-50"
-                              : "bg-white hover:bg-slate-50"
-                          }`}
-                        >
-                          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-[#101d3b] to-[#1764d8] text-sm font-bold text-white">
-                            {getCustomerName(item)
-                              .trim()
-                              .charAt(0)
-                              .toUpperCase() || "К"}
-
-                            {unread > 0 && (
-                              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold text-white">
-                                {unread > 99 ? "99+" : unread}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="truncate text-sm font-bold text-slate-900">
-                                {getCustomerName(item)}
-                              </span>
-
-                              <span
-                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                  item.status === "closed"
-                                    ? "bg-slate-100 text-slate-500"
-                                    : "bg-emerald-50 text-emerald-700"
-                                }`}
-                              >
-                                {item.status === "closed"
-                                  ? "Закрыто"
-                                  : "Активно"}
-                              </span>
-                            </div>
-
-                            <p className="mt-1 truncate text-xs text-slate-500">
-                              {getLastMessage(item)}
-                            </p>
-                            {item.status !== "closed" && (
-  <p
-    className={`mt-1 text-[11px] font-semibold ${
-      itemClaimedByMe
-        ? "text-emerald-700"
-        : itemClaimedByOther
-          ? "text-amber-700"
-          : "text-blue-600"
+                      
+return (
+  <div
+    key={item._id}
+    className={`flex items-stretch gap-1 border-b border-slate-100 px-2 ${
+      active ? "bg-blue-50" : "bg-white"
     }`}
   >
-    {itemClaimedByMe
-      ? "Вы отвечаете"
-      : itemClaimedByOther
-        ? `Оператор: ${
-            item.supportClaimedBy?.name || "уже назначен"
-          }`
-        : "Ожидает оператора"}
-  </p>
-)}
-                          </div>
-                        </button>
-                      );
+    <button
+      type="button"
+      onClick={() => handleSelectSupportConversation(item)}
+      className="flex min-w-0 flex-1 items-start gap-3 px-2 py-3.5 text-left transition hover:bg-slate-50"
+    >
+      <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-[#101d3b] to-[#1764d8] text-sm font-bold text-white">
+        {getCustomerName(item).trim().charAt(0).toUpperCase() || "К"}
+
+        {unread > 0 && (
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold text-white">
+            {unread > 99 ? "99+" : unread}
+          </span>
+        )}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-sm font-bold text-slate-900">
+            {getCustomerName(item)}
+          </span>
+
+          <span
+            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              item.status === "closed"
+                ? "bg-slate-100 text-slate-500"
+                : "bg-emerald-50 text-emerald-700"
+            }`}
+          >
+            {item.status === "closed" ? "Закрыто" : "Активно"}
+          </span>
+        </div>
+
+        <p className="mt-1 truncate text-xs text-slate-500">
+          {getLastMessage(item)}
+        </p>
+
+        {item.status !== "closed" && (
+          <p
+            className={`mt-1 text-[11px] font-semibold ${
+              itemClaimedByMe
+                ? "text-emerald-700"
+                : itemClaimedByOther
+                  ? "text-amber-700"
+                  : "text-blue-600"
+            }`}
+          >
+            {itemClaimedByMe
+              ? "Вы отвечаете"
+              : itemClaimedByOther
+                ? `Оператор: ${
+                    item.supportClaimedBy?.name || "уже назначен"
+                  }`
+                : "Ожидает оператора"}
+          </p>
+        )}
+      </div>
+    </button>
+
+    <button
+      type="button"
+      onClick={() => handleDeleteSupportConversation(item)}
+      disabled={Boolean(deletingConversationId)}
+      aria-label={`Удалить обращение: ${getCustomerName(item)}`}
+      title="Удалить обращение"
+      className="my-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      {deletingConversationId === getId(item) ? (
+        <RefreshCw size={17} className="animate-spin" />
+      ) : (
+        <Trash2 size={17} />
+      )}
+    </button>
+  </div>
+);
+
                     })
                   )}
                 </div>
@@ -1186,7 +1382,7 @@ const itemClaimedByOther =
               key={reply.label}
               type="button"
               disabled={sending || loading}
-              onClick={() => handleSend(null, reply.text)}
+              onClick={() => handleQuickReply(reply)}
               className="rounded-xl border border-blue-100 bg-white px-3 py-2 text-left text-xs font-semibold text-[#1764d8] transition hover:border-blue-300 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {reply.label}
@@ -1216,7 +1412,7 @@ const itemClaimedByOther =
           rows={2}
           maxLength={5000}
           placeholder="Ответить клиенту..."
-          disabled={sending || loading}
+          disabled={sending || loading || closing}
           className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
         />
 
