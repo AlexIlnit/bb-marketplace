@@ -54,6 +54,19 @@ const ConversationSchema = new mongoose.Schema(
     ref: "User",
     default: null,
     },
+
+    // Оператор, который первым взял обращение в работу
+    supportClaimedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+// Когда обращение было взято в работу
+    supportClaimedAt: {
+      type: Date,
+      default: null,
+    },
     
     supportRating: {
       type: Number,

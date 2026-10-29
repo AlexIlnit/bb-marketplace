@@ -8,7 +8,8 @@ import {
   getMessages,
   getConversations,
   getOrCreateAdminConversation,
-  deleteConversation
+  deleteConversation,
+  claimSupportConversation,
  } from "../controllers/chatController.js";
  import { closeSupportConversation, rateSupportConversation} from "../controllers/chatController.js";
 import { getSupportConversations} from "../controllers/chatController.js";
@@ -39,5 +40,11 @@ router.post("/conversation/:id/rating", authMiddleware, rateSupportConversation)
 router.get( "/support/conversations", authMiddleware, supportOnly, getSupportConversations);
 
 router.patch("/conversation/:id/read", authMiddleware, markConversationAsRead);
+
+// Список всех обращений для операторов и администратора
+router.get("/support/conversations", authMiddleware, getSupportConversations);
+
+// Закрепить обращение за первым ответившим оператором
+router.post("/support/conversations/:id/claim", authMiddleware, claimSupportConversation);
 
 export default router;

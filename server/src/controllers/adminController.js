@@ -216,9 +216,7 @@ export const rejectListing = async (req, res) => {
         {
           status: "rejected",
         },
-        {
-          new: true,
-        }
+        { returnDocument: "after" }
       );
 
     if (!listing) {

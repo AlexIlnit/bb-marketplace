@@ -19,6 +19,7 @@ import {
   rateSupportConversation,
   markConversationAsRead,
   getSupportConversations,
+  claimSupportConversation,
 } from "../../api/chatApi";
 
 import { useAuthStore } from "../../store/authStore";
@@ -171,6 +172,25 @@ export default function SupportWidget() {
   const activeConversation = isSupportStaff
     ? selectedSupportConversation
     : conversation;
+
+  const currentUserId = getId(user);
+
+const claimedById = getId(
+  selectedSupportConversation?.supportClaimedBy
+);
+
+const isClaimedByMe =
+  Boolean(selectedSupportConversation?._id) &&
+  claimedById === currentUserId;
+
+const isClaimedByOther =
+  Boolean(claimedById) &&
+  claimedById !== currentUserId;
+
+const canReplyToSelected =
+  isSupportStaff &&
+  selectedSupportConversation?.status === "active" &&
+  isClaimedByMe;
 
   const isClosed = activeConversation?.status === "closed";
 
@@ -354,6 +374,71 @@ export default function SupportWidget() {
     [loadOperatorConversations]
   );
 
+  const handleClaimSupportConversation = useCallback(
+  async (item) => {
+    if (!item?._id || loading || sending) return;
+
+    if (item.status === "closed") {
+      alert("Это обращение уже завершено.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const response = await claimSupportConversation(item._id);
+      const claimedConversation = response.data?.conversation;
+
+      if (!claimedConversation) {
+        throw new Error("Сервер не вернул закреплённое обращение.");
+      }
+
+      setSelectedSupportConversation(claimedConversation);
+      setConversation(claimedConversation);
+
+      setSupportConversations((previous) =>
+        previous.map((entry) =>
+          getId(entry) === getId(claimedConversation)
+            ? { ...entry, ...claimedConversation }
+            : entry
+        )
+      );
+
+      const messagesResponse = await getMessages(item._id);
+
+      setMessages(
+        Array.isArray(messagesResponse.data)
+          ? messagesResponse.data
+          : []
+      );
+
+      await markConversationAsRead(item._id);
+
+      await loadOperatorConversations();
+    } catch (error) {
+      console.error("Ошибка закрепления обращения:", error);
+
+      const status = error?.response?.status;
+      const code = error?.response?.data?.code;
+
+      if (status === 409 || code === "SUPPORT_ALREADY_CLAIMED") {
+        alert("Это обращение уже взял другой оператор.");
+      } else {
+        alert(
+          error?.response?.data?.message ||
+            error.message ||
+            "Не удалось взять обращение в работу."
+        );
+      }
+
+      await loadOperatorConversations();
+    } finally {
+      setLoading(false);
+    }
+  },
+  [loading, sending, loadOperatorConversations]
+);
+
   // Общая отправка сообщения в выбранный диалог.
   // preparedText используется для кнопок быстрых ответов.
   const handleSend = async (e, preparedText) => {
@@ -368,14 +453,29 @@ export default function SupportWidget() {
     ).trim();
 
     if (
-      !value ||
-      sending ||
-      loading ||
-      !target?._id ||
-      target.status === "closed"
-    ) {
-      return;
-    }
+  !value ||
+  sending ||
+  loading ||
+  !target?._id ||
+  target.status === "closed"
+) {
+  return;
+}
+
+if (isSupportStaff) {
+  const ownerId = getId(target.supportClaimedBy);
+
+  if (!ownerId) {
+    alert("Сначала нажмите «Ответить», чтобы взять обращение в работу.");
+    return;
+  }
+
+  if (ownerId !== getId(user)) {
+    alert("Это обращение уже закреплено за другим оператором.");
+    await loadOperatorConversations();
+    return;
+  }
+}
 
     try {
       setSending(true);
@@ -532,12 +632,60 @@ export default function SupportWidget() {
       }
     };
 
+    const handleSupportConversationClaimed = (payload) => {
+  const claimedId = getId(payload?.conversationId);
+
+  if (!claimedId) return;
+
+  const claimedBy = payload?.claimedBy || null;
+
+  setSupportConversations((previous) =>
+    previous.map((item) =>
+      getId(item) === claimedId
+        ? {
+            ...item,
+            supportClaimedBy: claimedBy,
+          }
+        : item
+    )
+  );
+
+  setSelectedSupportConversation((previous) =>
+    previous && getId(previous) === claimedId
+      ? {
+          ...previous,
+          supportClaimedBy: claimedBy,
+        }
+      : previous
+  );
+
+  setConversation((previous) =>
+    previous && getId(previous) === claimedId
+      ? {
+          ...previous,
+          supportClaimedBy: claimedBy,
+        }
+      : previous
+  );
+
+  if (isSupportStaff) {
+    loadOperatorConversations();
+  }
+};
+    socket.on(
+  "supportConversationClaimed",
+  handleSupportConversationClaimed
+);
     socket.on("newMessage", handleNewMessage);
     socket.on("supportConversationClosed", handleConversationClosed);
 
     return () => {
       socket.off("newMessage", handleNewMessage);
       socket.off("supportConversationClosed", handleConversationClosed);
+      socket.off(
+  "supportConversationClaimed",
+  handleSupportConversationClaimed
+);
     };
   }, [
     user?._id,
@@ -785,9 +933,18 @@ export default function SupportWidget() {
                     </div>
                   ) : (
                     supportConversations.map((item) => {
-                      const active =
-                        getId(selected) === getId(item);
-                      const unread = Number(item.unreadCount || 0);
+                      const active = getId(selected) === getId(item);
+const unread = Number(item.unreadCount || 0);
+
+const itemClaimedById = getId(item.supportClaimedBy);
+
+const itemClaimedByMe =
+  Boolean(itemClaimedById) &&
+  itemClaimedById === getId(user);
+
+const itemClaimedByOther =
+  Boolean(itemClaimedById) &&
+  itemClaimedById !== getId(user);
 
                       return (
                         <button
@@ -837,6 +994,25 @@ export default function SupportWidget() {
                             <p className="mt-1 truncate text-xs text-slate-500">
                               {getLastMessage(item)}
                             </p>
+                            {item.status !== "closed" && (
+  <p
+    className={`mt-1 text-[11px] font-semibold ${
+      itemClaimedByMe
+        ? "text-emerald-700"
+        : itemClaimedByOther
+          ? "text-amber-700"
+          : "text-blue-600"
+    }`}
+  >
+    {itemClaimedByMe
+      ? "Вы отвечаете"
+      : itemClaimedByOther
+        ? `Оператор: ${
+            item.supportClaimedBy?.name || "уже назначен"
+          }`
+        : "Ожидает оператора"}
+  </p>
+)}
                           </div>
                         </button>
                       );
@@ -929,77 +1105,133 @@ export default function SupportWidget() {
                     </div>
 
                     {/* Быстрые ответы и поле оператора */}
-                    <div className="border-t border-slate-200 bg-white p-3 sm:p-4">
-                      {selected.status === "closed" ? (
-                        <div className="rounded-xl bg-slate-100 px-4 py-3 text-center text-sm text-slate-500">
-                          Обращение завершено. Отправка сообщений недоступна.
-                        </div>
-                      ) : (
-                        <>
-                          <div className="mb-3 rounded-2xl border border-blue-100 bg-slate-50 p-3">
-                            <div className="mb-2 flex items-center justify-between gap-2">
-                              <p className="text-xs font-bold text-slate-700">
-                                Быстрые ответы
-                              </p>
-                              <span className="text-[10px] text-slate-400">
-                                Отправка в один клик
-                              </span>
-                            </div>
+                    {/* Статус обращения, быстрые ответы и поле оператора */}
+<div className="border-t border-slate-200 bg-white p-3 sm:p-4">
+  {selected.status === "closed" ? (
+    <div className="rounded-xl bg-slate-100 px-4 py-3 text-center text-sm text-slate-500">
+      Обращение завершено. Отправка сообщений недоступна.
+    </div>
+  ) : isClaimedByOther ? (
+    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+          <Headphones size={20} />
+        </div>
 
-                            <div className="flex max-h-28 flex-wrap gap-2 overflow-y-auto">
-                              {SUPPORT_QUICK_REPLIES.map((reply) => (
-                                <button
-                                  key={reply.label}
-                                  type="button"
-                                  disabled={sending || loading}
-                                  onClick={() =>
-                                    handleSend(null, reply.text)
-                                  }
-                                  className="rounded-xl border border-blue-100 bg-white px-3 py-2 text-left text-xs font-semibold text-[#1764d8] transition hover:border-blue-300 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  {reply.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
+        <div className="min-w-0">
+          <p className="font-bold text-amber-900">
+            Обращение уже в работе
+          </p>
 
-                          <form
-                            onSubmit={handleSend}
-                            className="flex items-end gap-2"
-                          >
-                            <textarea
-                              name="operatorReply"
-                              value={text}
-                              onChange={(e) => setText(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (
-                                  e.key === "Enter" &&
-                                  !e.shiftKey &&
-                                  !e.nativeEvent.isComposing
-                                ) {
-                                  e.preventDefault();
-                                  handleSend(e);
-                                }
-                              }}
-                              rows={2}
-                              maxLength={5000}
-                              placeholder="Ответить клиенту..."
-                              disabled={sending || loading}
-                              className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
-                            />
+          <p className="mt-1 text-sm leading-5 text-amber-800">
+            Отвечает оператор{" "}
+            <strong>
+              {selected.supportClaimedBy?.name ||
+                "поддержки BB"}
+            </strong>
+            . Вы можете просматривать переписку, но отправлять сообщения
+            по этому обращению нельзя.
+          </p>
+        </div>
+      </div>
+    </div>
+  ) : !isClaimedByMe ? (
+    <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
+      <p className="font-bold text-slate-900">
+        Обращение ожидает оператора
+      </p>
 
-                            <button
-                              type="submit"
-                              disabled={!text.trim() || sending || loading}
-                              aria-label="Отправить ответ клиенту"
-                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#101d3b] text-white transition hover:bg-[#1764d8] disabled:cursor-not-allowed disabled:bg-slate-300"
-                            >
-                              <Send size={18} />
-                            </button>
-                          </form>
-                        </>
-                      )}
-                    </div>
+      <p className="mt-1 text-sm leading-5 text-slate-600">
+        Нажмите кнопку ниже, чтобы закрепить обращение за собой и начать
+        отвечать клиенту.
+      </p>
+
+      <button
+        type="button"
+        onClick={() => handleClaimSupportConversation(selected)}
+        disabled={loading || sending}
+        className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1764d8] px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <MessageCircle size={18} />
+        {loading ? "Берём обращение..." : "Ответить и взять в работу"}
+      </button>
+    </div>
+  ) : (
+    <>
+      <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3 py-2">
+        <p className="text-xs font-semibold text-emerald-800">
+          <Check size={14} className="mr-1 inline" />
+          Обращение закреплено за вами
+        </p>
+
+        <span className="text-[10px] text-emerald-700">
+          Можно отвечать
+        </span>
+      </div>
+
+      <div className="mb-3 rounded-2xl border border-blue-100 bg-slate-50 p-3">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-xs font-bold text-slate-700">
+            Быстрые ответы
+          </p>
+
+          <span className="text-[10px] text-slate-400">
+            Отправка в один клик
+          </span>
+        </div>
+
+        <div className="flex max-h-28 flex-wrap gap-2 overflow-y-auto">
+          {SUPPORT_QUICK_REPLIES.map((reply) => (
+            <button
+              key={reply.label}
+              type="button"
+              disabled={sending || loading}
+              onClick={() => handleSend(null, reply.text)}
+              className="rounded-xl border border-blue-100 bg-white px-3 py-2 text-left text-xs font-semibold text-[#1764d8] transition hover:border-blue-300 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {reply.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <form
+        onSubmit={handleSend}
+        className="flex items-end gap-2"
+      >
+        <textarea
+          name="operatorReply"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing
+            ) {
+              e.preventDefault();
+              handleSend(e);
+            }
+          }}
+          rows={2}
+          maxLength={5000}
+          placeholder="Ответить клиенту..."
+          disabled={sending || loading}
+          className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
+        />
+
+        <button
+          type="submit"
+          disabled={!text.trim() || sending || loading}
+          aria-label="Отправить ответ клиенту"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#101d3b] text-white transition hover:bg-[#1764d8] disabled:cursor-not-allowed disabled:bg-slate-300"
+        >
+          <Send size={18} />
+        </button>
+      </form>
+    </>
+  )}
+</div>
                   </>
                 )}
               </div>

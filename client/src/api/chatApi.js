@@ -91,3 +91,7 @@ export const rateSupportConversation = (
 
   export const getSupportConversations = () =>
   API.get("/chat/support/conversations");
+
+  // Взять обращение поддержки в работу
+export const claimSupportConversation = (id) =>
+  API.post(`/chat/support/conversations/${id}/claim`);

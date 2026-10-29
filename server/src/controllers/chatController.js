@@ -190,6 +190,33 @@ export const sendMessage = async (req, res) => {
     // Диалог без объявления считается обращением поддержки.
     const isSupportConversation = !conversation.listing;
 
+    const isSupportOperator =
+  req.user.isSupport === true ||
+  req.user.role === "admin";
+
+// Для обращений поддержки ответить может только
+// оператор, который первым закрепил обращение.
+if (isSupportConversation && isSupportOperator) {
+  const claimedById = conversation.supportClaimedBy
+    ? String(conversation.supportClaimedBy)
+    : null;
+
+  if (!claimedById) {
+    return res.status(409).json({
+      message: "Сначала нажмите «Ответить», чтобы взять обращение в работу",
+      code: "SUPPORT_NOT_CLAIMED",
+    });
+  }
+
+  if (claimedById !== currentUserId) {
+    return res.status(403).json({
+      message: "На это обращение уже отвечает другой оператор",
+      code: "SUPPORT_CLAIMED_BY_OTHER",
+      claimedBy: claimedById,
+    });
+  }
+}
+
     // Не разрешаем продолжать закрытые обращения поддержки.
     if (
       isSupportConversation &&
@@ -230,7 +257,7 @@ export const sendMessage = async (req, res) => {
     let receiverId;
 
     if (isSupportConversation) {
-      if (req.user.isSupport === true) {
+      if (isSupportOperator) {
         // Оператор отвечает клиенту.
         receiverId = otherMemberId;
       } else {
@@ -610,15 +637,23 @@ export const closeSupportConversation = async (req, res) => {
     }
 
     const isMember = conversation.members.some(
-      (memberId) =>
-        String(memberId) === String(req.user._id)
-    );
+  (memberId) =>
+    String(memberId) === String(req.user._id)
+);
 
-    if (!isMember) {
-      return res.status(403).json({
-        message: "Нет доступа к этому диалогу",
-      });
-    }
+const isSupportOperator =
+  req.user.isSupport === true ||
+  req.user.role === "admin";
+
+const isClaimedOperator =
+  conversation.supportClaimedBy &&
+  String(conversation.supportClaimedBy) === String(req.user._id);
+
+if (!isMember && !(isSupportOperator && isClaimedOperator)) {
+  return res.status(403).json({
+    message: "Нет доступа к этому диалогу",
+  });
+}
 
     // Поддержка — это диалог без объявления
     if (conversation.listing) {
@@ -798,49 +833,98 @@ if (!conversation.supportAgent) {
 };
 export const getSupportConversations = async (req, res) => {
   try {
-    // Проверяем, что запрос выполняет оператор поддержки
-    if (req.user?.isSupport !== true) {
+    // Доступ только операторам поддержки и администраторам.
+    const isSupportOperator =
+      req.user?.isSupport === true ||
+      req.user?.role === "admin";
+
+    if (!isSupportOperator) {
       return res.status(403).json({
-        message: "Доступ только для операторов поддержки",
+        message: "Нет доступа к обращениям поддержки",
       });
     }
 
-    // Получаем обращения, назначенные именно этому оператору.
-    // Не требуем, чтобы оператор обязательно был в members:
-    // это поможет обнаружить старые обращения с некорректным members.
+    // Находим операторов, чтобы обнаруживать старые
+    // обращения, у которых supportAgent не заполнен.
+    const supportUsers = await User.find({
+      isBlocked: { $ne: true },
+      $or: [
+        { isSupport: true },
+        { role: "admin" },
+      ],
+    }).select("_id");
+
+    const supportUserIds = supportUsers.map(
+      (user) => user._id
+    );
+
+    // Получаем все обращения поддержки, а не только
+    // обращения, закреплённые за текущим оператором.
     const conversations = await Conversation.find({
       listing: null,
-      supportAgent: req.user._id,
+      $or: [
+        {
+          supportAgent: {
+            $exists: true,
+            $ne: null,
+          },
+        },
+        {
+          supportClaimedBy: {
+            $exists: true,
+            $ne: null,
+          },
+        },
+        {
+          members: {
+            $in: supportUserIds,
+          },
+        },
+      ],
     })
-      .populate("members", "name email avatar role isSupport")
-      .populate("supportAgent", "name email avatar role isSupport")
+      .populate(
+        "members",
+        "name email avatar role isSupport"
+      )
+      .populate(
+        "supportAgent",
+        "name email avatar role isSupport"
+      )
+      .populate(
+        "supportClaimedBy",
+        "name email avatar role isSupport"
+      )
       .sort({ updatedAt: -1 })
       .lean();
 
     const result = await Promise.all(
-      conversations.map(async (conversation) => {
-        const [lastMessage, unreadCount] = await Promise.all([
-          Message.findOne({
-            conversationId: conversation._id,
-          })
-            .sort({ createdAt: -1 })
-            .lean(),
+      conversations.map(async (item) => {
+        const [lastMessage, unreadCount] =
+          await Promise.all([
+            Message.findOne({
+              conversationId: item._id,
+            })
+              .sort({ createdAt: -1 })
+              .lean(),
 
-          Message.countDocuments({
-            conversationId: conversation._id,
-            receiverId: req.user._id,
-            isRead: false,
-          }),
-        ]);
+            Message.countDocuments({
+              conversationId: item._id,
+              receiverId: req.user._id,
+              isRead: false,
+            }),
+          ]);
 
+        // Клиент — участник, который не является
+        // оператором поддержки или администратором.
         const customer =
-          conversation.members?.find(
+          item.members?.find(
             (member) =>
-              String(member._id) !== String(req.user._id)
+              member.isSupport !== true &&
+              member.role !== "admin"
           ) || null;
 
         return {
-          ...conversation,
+          ...item,
           customer,
           lastMessage,
           unreadCount,
@@ -849,9 +933,12 @@ export const getSupportConversations = async (req, res) => {
       })
     );
 
-    return res.json(result);
+    return res.status(200).json(result);
   } catch (error) {
-    console.error("GET SUPPORT CONVERSATIONS ERROR:", error);
+    console.error(
+      "GET SUPPORT CONVERSATIONS ERROR:",
+      error
+    );
 
     return res.status(500).json({
       message: "Не удалось загрузить обращения поддержки",
@@ -942,6 +1029,112 @@ export const markConversationAsRead = async (req, res) => {
 
     return res.status(500).json({
       message: "Не удалось отметить сообщения как прочитанные",
+    });
+  }
+};
+export const claimSupportConversation = async (req, res) => {
+  try {
+    const userId = String(req.user._id);
+    const isSupportOperator =
+      req.user.isSupport === true ||
+      req.user.role === "admin";
+
+    if (!isSupportOperator) {
+      return res.status(403).json({
+        message: "Доступ только для операторов поддержки",
+      });
+    }
+
+    const conversationId = req.params.id;
+
+    // Сначала пробуем атомарно закрепить свободное обращение.
+    const claimed = await Conversation.findOneAndUpdate(
+      {
+        _id: conversationId,
+        listing: null,
+        status: "active",
+        supportClaimedBy: null,
+      },
+      {
+        $set: {
+          supportClaimedBy: req.user._id,
+          supportClaimedAt: new Date(),
+
+          // Сохраняем совместимость с текущей логикой
+          // отправки клиентских сообщений и оценки поддержки.
+          supportAgent: req.user._id,
+        },
+      },
+      { returnDocument: "after" }
+    )
+      .populate("members", "name email avatar role isSupport")
+      .populate("supportAgent", "name avatar role isSupport")
+      .populate("supportClaimedBy", "name avatar role isSupport");
+
+    let conversation = claimed;
+
+    // Если не удалось закрепить, проверяем причину.
+    if (!conversation) {
+      conversation = await Conversation.findById(conversationId)
+        .populate("members", "name email avatar role isSupport")
+        .populate("supportAgent", "name avatar role isSupport")
+        .populate("supportClaimedBy", "name avatar role isSupport");
+
+      if (!conversation) {
+        return res.status(404).json({
+          message: "Обращение не найдено",
+        });
+      }
+
+      if (conversation.listing) {
+        return res.status(400).json({
+          message: "Это не обращение поддержки",
+        });
+      }
+
+      if (conversation.status === "closed") {
+        return res.status(403).json({
+          message: "Обращение уже завершено",
+          code: "CHAT_CLOSED",
+        });
+      }
+
+      // Повторное нажатие своего оператора разрешено.
+      if (
+        String(conversation.supportClaimedBy?._id || conversation.supportClaimedBy) !==
+        userId
+      ) {
+        return res.status(409).json({
+          message: "Это обращение уже взял другой оператор",
+          code: "SUPPORT_ALREADY_CLAIMED",
+          claimedBy: conversation.supportClaimedBy,
+        });
+      }
+    }
+
+    // Сообщаем открытым виджетам операторов,
+    // что обращение закреплено.
+    const io = req.app.get("io");
+
+    if (io) {
+      io.emit("supportConversationClaimed", {
+        conversationId: String(conversation._id),
+        claimedBy: {
+          _id: userId,
+          name: req.user.name || "Оператор поддержки",
+        },
+      });
+    }
+
+    return res.json({
+      message: "Обращение закреплено за вами",
+      conversation,
+    });
+  } catch (error) {
+    console.error("CLAIM SUPPORT CONVERSATION ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось взять обращение в работу",
     });
   }
 };
