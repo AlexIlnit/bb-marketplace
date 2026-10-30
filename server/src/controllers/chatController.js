@@ -618,44 +618,27 @@ export const getOrCreateAdminConversation = async (req, res) => {
   try {
     const userId = req.user._id;
 
-    let conversation = await Conversation.findOne({
+    // Ищем только активное обращение.
+    const activeConversation = await Conversation.findOne({
       members: userId,
       listing: null,
       status: "active",
-    })
-      .sort({ updatedAt: -1 });
-
-    // Сначала используем активное обращение клиента.
-    if (conversation) {
-      return res.json(
-        await Conversation.findById(conversation._id)
-          .populate("members", "name avatar role isSupport")
-          .populate("supportAgent", "name avatar role isSupport")
-          .populate("supportClaimedBy", "name avatar role isSupport")
-      );
-    }
-
-    // Если осталось закрытое обращение без оценки,
-    // клиент должен иметь возможность оценить его.
-    conversation = await Conversation.findOne({
-      members: userId,
-      listing: null,
-      status: "closed",
-      supportRating: null,
     }).sort({ updatedAt: -1 });
 
-    if (conversation) {
-      return res.json(
-        await Conversation.findById(conversation._id)
-          .populate("members", "name avatar role isSupport")
-          .populate("supportAgent", "name avatar role isSupport")
-          .populate("supportClaimedBy", "name avatar role isSupport")
-      );
+    // Если активное обращение есть — возвращаем его.
+    if (activeConversation) {
+      const result = await Conversation.findById(
+        activeConversation._id
+      )
+        .populate("members", "name avatar role isSupport")
+        .populate("supportAgent", "name avatar role isSupport")
+        .populate("supportClaimedBy", "name avatar role isSupport");
+
+      return res.json(result);
     }
 
-    // Новое обращение создаётся без предварительного
-    // назначения оператора.
-    conversation = await Conversation.create({
+    // Закрытые обращения больше не блокируют создание нового.
+    const conversation = await Conversation.create({
       members: [userId],
       listing: null,
       supportAgent: null,
@@ -673,7 +656,10 @@ export const getOrCreateAdminConversation = async (req, res) => {
 
     return res.status(201).json(result);
   } catch (err) {
-    console.error("GET OR CREATE ADMIN CONVERSATION ERROR:", err);
+    console.error(
+      "GET OR CREATE ADMIN CONVERSATION ERROR:",
+      err
+    );
 
     return res.status(500).json({
       message: "Не удалось открыть обращение в поддержку",
@@ -886,12 +872,11 @@ export const rateSupportConversation = async (
       });
     }
 
-    if (conversation.status !== "closed") {
-      return res.status(400).json({
-        message:
-          "Сначала необходимо завершить разговор",
-      });
-    }
+   if (conversation.status !== "closed") {
+  return res.status(400).json({
+    message: "Оценить поддержку можно после завершения обращения",
+  });
+}
 
     if (conversation.supportRating) {
       return res.status(400).json({
@@ -1329,6 +1314,8 @@ export const createGuestSupportConversation = async (req, res) => {
         status: conversation.status,
         supportRating: conversation.supportRating,
         supportRatingComment: conversation.supportRatingComment,
+        supportRatingRequestedAt: conversation.supportRatingRequestedAt,
+        supportRatedAt: conversation.supportRatedAt,
       },
       token,
     });
@@ -1342,9 +1329,26 @@ export const createGuestSupportConversation = async (req, res) => {
 };
 
 // Получение истории гостевого обращения.
+// Получение сообщений и актуального состояния гостевого обращения.
 export const getGuestSupportMessages = async (req, res) => {
   try {
     const { conversation } = req.guestSupport;
+
+    // Повторно читаем обращение из базы,
+    // чтобы получить актуальный статус и дату запроса оценки.
+    const currentConversation = await Conversation.findById(
+      conversation._id
+    )
+      .select(
+        "_id status supportRating supportRatingComment supportRatedAt supportRatingRequestedAt closedAt"
+      )
+      .lean();
+
+    if (!currentConversation) {
+      return res.status(404).json({
+        message: "Обращение не найдено",
+      });
+    }
 
     const messages = await Message.find({
       conversationId: conversation._id,
@@ -1353,7 +1357,10 @@ export const getGuestSupportMessages = async (req, res) => {
       .sort({ createdAt: 1 })
       .lean();
 
-    return res.json(messages);
+    return res.json({
+      messages,
+      conversation: currentConversation,
+    });
   } catch (error) {
     console.error("GET GUEST SUPPORT MESSAGES ERROR:", error);
 
@@ -1507,10 +1514,10 @@ export const rateGuestSupportConversation = async (req, res) => {
     }
 
     if (conversation.status !== "closed") {
-      return res.status(400).json({
-        message: "Сначала необходимо завершить разговор",
-      });
-    }
+  return res.status(400).json({
+    message: "Оценить поддержку можно после завершения обращения",
+  });
+}
 
     if (conversation.supportRating != null) {
       return res.status(400).json({

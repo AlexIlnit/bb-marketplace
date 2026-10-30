@@ -32,10 +32,11 @@ export const guestSupportAuth = async (req, res, next) => {
     );
 
     if (
-      !conversation ||
-      conversation.listing ||
-      conversation.visitorId !== decoded.visitorId
-    ) {
+  !conversation ||
+  conversation.listing != null ||
+  String(conversation.visitorId || "") !==
+    String(decoded.visitorId || "")
+) {
       return res.status(404).json({
         message: "Гостевое обращение не найдено",
       });

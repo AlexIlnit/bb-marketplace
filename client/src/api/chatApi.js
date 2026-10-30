@@ -69,6 +69,10 @@ export const sendMessage = ({
 export const closeSupportConversation = (id) =>
   API.post(`/chat/conversation/${id}/close`);
 
+// Оператор запрашивает оценку обращения.
+export const requestSupportRating = (id) =>
+  API.post(`/chat/conversation/${id}/rating-request`);
+
 export const rateSupportConversation = (
   id,
   rating,
