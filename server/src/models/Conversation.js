@@ -86,6 +86,20 @@ const ConversationSchema = new mongoose.Schema(
       maxlength: 1000,
       default: "",
     },
+    visitorId: {
+      type: String,
+      default: null,
+    },
+
+    visitorName: {
+      type: String,
+      default: "",
+    },
+
+    visitorEmail: {
+      type: String,
+        default: "",
+    },
   },
   {
     timestamps: true,

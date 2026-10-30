@@ -9,16 +9,28 @@ const messageSchema = new mongoose.Schema(
     },
 
     senderId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  default: null,
+},
 
-    receiverId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
+receiverId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  default: null,
+},
+
+senderType: {
+  type: String,
+  enum: ["user", "guest"],
+  default: "user",
+},
+
+senderName: {
+  type: String,
+  default: "",
+  trim: true,
+},
     
     text: {
       type: String,

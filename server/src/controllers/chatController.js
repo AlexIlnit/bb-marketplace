@@ -3,6 +3,7 @@ import Message from "../models/Message.js";
 import Deal from "../models/Deal.js";
 import Listing from "../models/Listing.js";
 import User from "../models/User.js";
+import jwt from "jsonwebtoken";
 
 const isSupportStaff = (user) =>
   user?.isSupport === true || user?.role === "admin";
@@ -297,7 +298,15 @@ if (isSupportConversation) {
   receiverId = otherMemberId;
 }
 
-if (!receiverId || receiverId === currentUserId) {
+const isGuestSupportConversation =
+  isSupportConversation &&
+  isSupportOperator &&
+  Boolean(conversation.visitorId);
+
+if (
+  (!receiverId || receiverId === currentUserId) &&
+  !isGuestSupportConversation
+) {
   if (isSupportConversation) {
     return res.status(503).json({
       message:
@@ -313,11 +322,13 @@ if (!receiverId || receiverId === currentUserId) {
 
     // Сохраняем сообщение.
     const message = await Message.create({
-      conversationId: conversation._id,
-      text: messageText,
-      senderId: req.user._id,
-      receiverId,
-    });
+  conversationId: conversation._id,
+  text: messageText,
+  senderId: req.user._id,
+  receiverId: receiverId || null,
+  senderType: "user",
+  senderName: req.user.name || "",
+});
 
     const fullMessage = await Message.findById(message._id)
       .populate("senderId", "name avatar _id");
@@ -447,19 +458,16 @@ if (!conversation.listing && isSupportOperator) {
   // другому техническому получателю.
   const customerId = await getSupportCustomerId(conversation);
 
-  if (
-    customerId &&
-    (
-      String(conversation.supportClaimedBy || "") === userId ||
-      String(conversation.supportAgent || "") === userId
-    )
-  ) {
-    readFilter.senderId = customerId;
-  } else {
-    readFilter.receiverId = req.user._id;
-  }
+  if (customerId && (
+  String(conversation.supportClaimedBy || "") === userId ||
+  String(conversation.supportAgent || "") === userId
+)) {
+  readFilter.senderId = customerId;
+} else if (conversation.visitorId) {
+  readFilter.senderType = "guest";
 } else {
   readFilter.receiverId = req.user._id;
+}
 }
 
 const result = await Message.updateMany(
@@ -976,13 +984,13 @@ export const getSupportConversations = async (req, res) => {
       conversations.map(async (item) => {
         // Сначала определяем клиента.
         const customer =
-          item.members?.find(
-            (member) =>
-              member.isSupport !== true &&
-              member.role !== "admin"
-          ) || null;
+  item.members?.find(
+    (member) =>
+      member.isSupport !== true &&
+      member.role !== "admin"
+  ) || null;
 
-        const [lastMessage, unreadCount] = await Promise.all([
+const [lastMessage, unreadCount] = await Promise.all([
   Message.findOne({
     conversationId: item._id,
   })
@@ -995,16 +1003,24 @@ export const getSupportConversations = async (req, res) => {
         senderId: customer._id,
         isRead: false,
       })
-    : Promise.resolve(0),
+    : item.visitorId
+      ? Message.countDocuments({
+          conversationId: item._id,
+          senderType: "guest",
+          isRead: false,
+        })
+      : Promise.resolve(0),
 ]);
 
-        return {
-          ...item,
-          customer,
-          lastMessage,
-          unreadCount,
-          isSupportChat: true,
-        };
+return {
+  ...item,
+  customer: customer || null,
+  visitorName: item.visitorName || "",
+  visitorEmail: item.visitorEmail || "",
+  lastMessage,
+  unreadCount,
+  isSupportChat: true,
+};
       })
     );
 
@@ -1069,7 +1085,10 @@ if (!conversation.listing && isSupportOperator) {
 
   if (customerId && isAssigned) {
     readFilter.senderId = customerId;
-  } else {
+   } else if (conversation.visitorId) {
+  readFilter.senderType = "guest";
+  }
+  else {
     readFilter.receiverId = req.user._id;
   }
 } else {
@@ -1223,6 +1242,333 @@ export const claimSupportConversation = async (req, res) => {
 
     return res.status(500).json({
       message: "Не удалось взять обращение в работу",
+    });
+  }
+};
+
+const getGuestSupportToken = (conversation) => {
+  return jwt.sign(
+    {
+      type: "guest_support",
+      conversationId: String(conversation._id),
+      visitorId: conversation.visitorId,
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: "30d" }
+  );
+};
+
+// Создание или восстановление гостевого обращения.
+export const createGuestSupportConversation = async (req, res) => {
+  try {
+    const visitorId = String(req.body.visitorId || "").trim();
+    const visitorName = String(req.body.visitorName || "")
+      .trim()
+      .replace(/\s+/g, " ");
+    const visitorEmail = String(req.body.visitorEmail || "")
+      .trim()
+      .toLowerCase();
+
+    if (!visitorId || visitorId.length > 100) {
+      return res.status(400).json({
+        message: "Некорректный идентификатор посетителя",
+      });
+    }
+
+    if (visitorName.length < 2 || visitorName.length > 50) {
+      return res.status(400).json({
+        message: "Имя должно содержать от 2 до 50 символов",
+      });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (
+      visitorEmail.length > 254 ||
+      !emailRegex.test(visitorEmail)
+    ) {
+      return res.status(400).json({
+        message: "Введите корректный email",
+      });
+    }
+
+    let conversation = await Conversation.findOne({
+      visitorId,
+      listing: null,
+      status: "active",
+    }).sort({ updatedAt: -1 });
+
+    if (conversation) {
+      // Обновляем контактные данные, если посетитель их изменил.
+      conversation.visitorName = visitorName;
+      conversation.visitorEmail = visitorEmail;
+      await conversation.save();
+    } else {
+      conversation = await Conversation.create({
+        members: [],
+        listing: null,
+        visitorId,
+        visitorName,
+        visitorEmail,
+        supportAgent: null,
+        supportClaimedBy: null,
+        supportClaimedAt: null,
+        status: "active",
+        lastMessage: "",
+        lastSender: null,
+      });
+    }
+
+    const token = getGuestSupportToken(conversation);
+
+    return res.status(200).json({
+      conversation: {
+        _id: conversation._id,
+        visitorName: conversation.visitorName,
+        visitorEmail: conversation.visitorEmail,
+        status: conversation.status,
+        supportRating: conversation.supportRating,
+        supportRatingComment: conversation.supportRatingComment,
+      },
+      token,
+    });
+  } catch (error) {
+    console.error("CREATE GUEST SUPPORT ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось открыть обращение в поддержку",
+    });
+  }
+};
+
+// Получение истории гостевого обращения.
+export const getGuestSupportMessages = async (req, res) => {
+  try {
+    const { conversation } = req.guestSupport;
+
+    const messages = await Message.find({
+      conversationId: conversation._id,
+    })
+      .populate("senderId", "name avatar _id")
+      .sort({ createdAt: 1 })
+      .lean();
+
+    return res.json(messages);
+  } catch (error) {
+    console.error("GET GUEST SUPPORT MESSAGES ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось загрузить сообщения",
+    });
+  }
+};
+
+// Отправка сообщения гостем.
+export const sendGuestSupportMessage = async (req, res) => {
+  try {
+    const { conversation, visitorName } = req.guestSupport;
+    const messageText = String(req.body.text || "").trim();
+
+    if (conversation.status !== "active") {
+      return res.status(403).json({
+        message: "Обращение завершено. Начните новое обращение.",
+        code: "CHAT_CLOSED",
+      });
+    }
+
+    if (!messageText) {
+      return res.status(400).json({
+        message: "Сообщение не может быть пустым",
+      });
+    }
+
+    if (messageText.length > 5000) {
+      return res.status(400).json({
+        message: "Сообщение слишком длинное",
+      });
+    }
+
+    // Если обращение уже закреплено, адресуем сообщение оператору.
+    // Если ещё нет — оставляем его в общей очереди.
+    const operatorId =
+      conversation.supportClaimedBy ||
+      conversation.supportAgent ||
+      null;
+
+    const message = await Message.create({
+      conversationId: conversation._id,
+      text: messageText,
+      senderId: null,
+      receiverId: operatorId,
+      senderType: "guest",
+      senderName: visitorName,
+      isRead: false,
+    });
+
+    conversation.lastMessage = messageText;
+    conversation.lastSender = null;
+    conversation.updatedAt = new Date();
+    await conversation.save();
+
+    const fullMessage = await Message.findById(message._id)
+      .populate("senderId", "name avatar _id")
+      .lean();
+
+    // Уведомляем операторов через существующую систему Socket.IO.
+    const io = req.app.get("io");
+    const onlineUsers = req.app.get("onlineUsers");
+
+    if (io && onlineUsers) {
+      const supportUsers = await User.find({
+        isBlocked: { $ne: true },
+        $or: [{ isSupport: true }, { role: "admin" }],
+      }).select("_id");
+
+      for (const supportUser of supportUsers) {
+        const socketId = onlineUsers.get(String(supportUser._id));
+
+        if (socketId) {
+          io.to(socketId).emit("newMessage", fullMessage);
+        }
+      }
+    }
+
+    return res.status(201).json(fullMessage);
+  } catch (error) {
+    console.error("SEND GUEST SUPPORT MESSAGE ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось отправить сообщение",
+    });
+  }
+};
+
+// Завершение гостевого обращения.
+export const closeGuestSupportConversation = async (req, res) => {
+  try {
+    const { conversation } = req.guestSupport;
+
+    if (conversation.status === "closed") {
+      return res.json({
+        message: "Разговор уже завершён",
+        conversation,
+      });
+    }
+
+    conversation.status = "closed";
+    conversation.closedAt = new Date();
+    conversation.closedBy = null;
+
+    await conversation.save();
+
+    const io = req.app.get("io");
+
+    if (io) {
+      io.emit("supportConversationClosed", {
+        conversationId: String(conversation._id),
+      });
+    }
+
+    return res.json({
+      message: "Разговор успешно завершён",
+      conversation,
+    });
+  } catch (error) {
+    console.error("CLOSE GUEST SUPPORT ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось завершить разговор",
+    });
+  }
+};
+
+// Оценка гостевого обращения.
+export const rateGuestSupportConversation = async (req, res) => {
+  try {
+    const { conversation } = req.guestSupport;
+    const { rating, comment } = req.body;
+
+    const numericRating = Number(rating);
+
+    if (
+      !Number.isInteger(numericRating) ||
+      numericRating < 1 ||
+      numericRating > 5
+    ) {
+      return res.status(400).json({
+        message: "Оценка должна быть от 1 до 5",
+      });
+    }
+
+    if (conversation.listing) {
+      return res.status(400).json({
+        message: "Это не чат поддержки",
+      });
+    }
+
+    if (conversation.status !== "closed") {
+      return res.status(400).json({
+        message: "Сначала необходимо завершить разговор",
+      });
+    }
+
+    if (conversation.supportRating != null) {
+      return res.status(400).json({
+        message: "Вы уже оценили обслуживание",
+      });
+    }
+
+    const operatorId =
+      conversation.supportClaimedBy ||
+      conversation.supportAgent;
+
+    if (!operatorId) {
+      return res.status(400).json({
+        message: "У разговора не указан оператор",
+      });
+    }
+
+    conversation.supportRating = numericRating;
+    conversation.supportRatedAt = new Date();
+
+    if (typeof comment === "string") {
+      conversation.supportRatingComment =
+        comment.trim().slice(0, 1000);
+    }
+
+    await conversation.save();
+
+    // Уведомляем оператора о новой оценке.
+    const io = req.app.get("io");
+    const onlineUsers = req.app.get("onlineUsers");
+
+    const operatorIdString = String(
+      operatorId._id || operatorId
+    );
+
+    if (io && onlineUsers) {
+      const socketId = onlineUsers.get(operatorIdString);
+
+      if (socketId) {
+        io.to(socketId).emit("supportRatingReceived", {
+          conversationId: String(conversation._id),
+          rating: numericRating,
+        });
+      }
+    }
+
+    return res.json({
+      message: "Спасибо за вашу оценку!",
+      conversation,
+    });
+  } catch (error) {
+    console.error(
+      "RATE GUEST SUPPORT CONVERSATION ERROR:",
+      error
+    );
+
+    return res.status(500).json({
+      message: "Не удалось отправить оценку",
     });
   }
 };

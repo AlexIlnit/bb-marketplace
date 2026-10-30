@@ -13,7 +13,13 @@ import {
   rateSupportConversation,
   getSupportConversations,
   markConversationAsRead,
+  createGuestSupportConversation,
+  getGuestSupportMessages,
+  sendGuestSupportMessage,
+  closeGuestSupportConversation,
+  rateGuestSupportConversation,
 } from "../controllers/chatController.js";
+import { guestSupportAuth } from "../middleware/guestSupportAuth.js";
 
 const router = express.Router();
 
@@ -74,6 +80,37 @@ router.post(
   authMiddleware,
   supportOnly,
   claimSupportConversation
+);
+
+// Гостевая поддержка — без авторизации пользователя.
+router.post(
+  "/guest/conversation",
+  createGuestSupportConversation
+);
+
+router.get(
+  "/guest/messages",
+  guestSupportAuth,
+  getGuestSupportMessages
+);
+
+router.post(
+  "/guest/message",
+  guestSupportAuth,
+  sendGuestSupportMessage
+);
+
+router.post(
+  "/guest/close",
+  guestSupportAuth,
+  closeGuestSupportConversation
+);
+
+// Оценка гостевого обращения
+router.post(
+  "/guest/rating",
+  guestSupportAuth,
+  rateGuestSupportConversation
 );
 
 export default router;

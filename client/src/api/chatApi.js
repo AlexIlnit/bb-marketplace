@@ -95,3 +95,56 @@ export const rateSupportConversation = (
   // Взять обращение поддержки в работу
 export const claimSupportConversation = (id) =>
   API.post(`/chat/support/conversations/${id}/claim`);
+
+
+const guestSupportApi = axios.create({
+  baseURL: "https://api.alexbox.pro/api",
+  withCredentials: true,
+});
+
+export const createGuestSupportConversation = ({
+  visitorId,
+  visitorName,
+  visitorEmail,
+}) =>
+  guestSupportApi.post("/chat/guest/conversation", {
+    visitorId,
+    visitorName,
+    visitorEmail,
+  });
+
+const guestRequest = (token, method, url, data) =>
+  guestSupportApi.request({
+    method,
+    url,
+    data,
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+export const getGuestSupportMessages = (token) =>
+  guestRequest(token, "get", "/chat/guest/messages");
+
+export const sendGuestSupportMessage = (token, text) =>
+  guestRequest(token, "post", "/chat/guest/message", { text });
+
+export const closeGuestSupportConversation = (token) =>
+  guestRequest(token, "post", "/chat/guest/close");
+
+// Оценить гостевое обращение
+export const rateGuestSupportConversation = (
+  token,
+  rating,
+  comment = ""
+) =>
+  guestRequest(
+    token,
+    "post",
+    "/chat/guest/rating",
+    {
+      rating,
+      comment,
+    }
+  );
+

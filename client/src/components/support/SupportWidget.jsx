@@ -22,6 +22,11 @@ import {
   getSupportConversations,
   claimSupportConversation,
   deleteConversation,
+  createGuestSupportConversation,
+  getGuestSupportMessages,
+  sendGuestSupportMessage,
+  closeGuestSupportConversation,
+  rateGuestSupportConversation,
 } from "../../api/chatApi";
 
 import { useAuthStore } from "../../store/authStore";
@@ -117,6 +122,7 @@ const getCustomerName = (item) => {
   );
 };
 
+
 const getLastMessage = (item) => {
   const last = item?.lastMessage;
 
@@ -198,6 +204,35 @@ const canReplyToSelected =
 
   const isClosed = activeConversation?.status === "closed";
 
+  
+const [guestId, setGuestId] = useState("");
+const [visitorEmail, setVisitorEmail] = useState("");
+const [emailInput, setEmailInput] = useState("");
+const [guestToken, setGuestToken] = useState(
+  () => localStorage.getItem("bb-support-guest-token") || ""
+);
+
+useEffect(() => {
+  if (user?._id) return;
+
+  let id = localStorage.getItem("bb-support-guest-id");
+
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem("bb-support-guest-id", id);
+  }
+
+  setGuestId(id);
+
+  const savedName = localStorage.getItem("bb-support-guest-name") || "";
+  const savedEmail = localStorage.getItem("bb-support-guest-email") || "";
+
+  setVisitorName(savedName);
+  setNameInput(savedName);
+  setVisitorEmail(savedEmail);
+  setEmailInput(savedEmail);
+}, [user?._id]);
+
   // Имя клиента сохраняется в браузере.
   useEffect(() => {
     if (!user?._id || isSupportStaff) return;
@@ -214,33 +249,77 @@ const canReplyToSelected =
     }
   }, [user?._id, isSupportStaff]);
 
-  const handleSaveName = (e) => {
-    e.preventDefault();
+  const handleSaveName = async (e) => {
+  e.preventDefault();
 
-    if (!user?._id) return;
+  const name = nameInput.trim().replace(/\s+/g, " ");
+  const email = emailInput.trim().toLowerCase();
 
-    const name = nameInput.trim().replace(/\s+/g, " ");
+  if (name.length < 2 || name.length > 50) {
+    setNameError("Введите имя от 2 до 50 символов.");
+    return;
+  }
 
-    if (name.length < 2) {
-      setNameError("Введите имя — минимум 2 символа.");
-      return;
-    }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setNameError("Введите корректный email.");
+    return;
+  }
 
-    if (name.length > 50) {
-      setNameError("Имя должно быть не длиннее 50 символов.");
-      return;
-    }
+  if (!guestId) {
+    setNameError("Не удалось определить посетителя. Обновите страницу.");
+    return;
+  }
 
-    try {
+  try {
+    setLoading(true);
+
+    if (user?._id) {
       localStorage.setItem(`bb-support-name-${user._id}`, name);
       setVisitorName(name);
       setNameInput(name);
       setNameError("");
-    } catch (error) {
-      console.error("Ошибка сохранения имени:", error);
-      setNameError("Не удалось сохранить имя в браузере.");
+      return;
     }
-  };
+
+    const response = await createGuestSupportConversation({
+      visitorId: guestId,
+      visitorName: name,
+      visitorEmail: email,
+    });
+
+    const { conversation: guestConversation, token } = response.data;
+
+    if (!guestConversation?._id || !token) {
+      throw new Error("Сервер не вернул данные обращения.");
+    }
+
+    localStorage.setItem("bb-support-guest-name", name);
+    localStorage.setItem("bb-support-guest-email", email);
+    localStorage.setItem("bb-support-guest-token", token);
+    localStorage.setItem(
+      "bb-support-guest-conversation",
+      JSON.stringify(guestConversation)
+    );
+
+    setVisitorName(name);
+    setNameInput(name);
+    setVisitorEmail(email);
+    setEmailInput(email);
+    setGuestToken(token);
+    setConversation(guestConversation);
+    setMessages([]);
+    setNameError("");
+  } catch (error) {
+    console.error("Ошибка создания гостевого обращения:", error);
+
+    setNameError(
+      error?.response?.data?.message ||
+        "Не удалось открыть обращение. Попробуйте ещё раз."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   // Непрочитанные сообщения клиента.
   const loadSupportUnreadCount = useCallback(async () => {
@@ -268,10 +347,43 @@ const canReplyToSelected =
 
   // Загрузка диалога клиента.
   const loadConversation = useCallback(async () => {
-    if (!user?._id || isSupportStaff) return;
+    if (isSupportStaff) return;
 
     try {
       setLoading(true);
+
+      if (!user?._id) {
+  const token =
+    localStorage.getItem("bb-support-guest-token") || guestToken;
+
+  const savedConversation = localStorage.getItem(
+    "bb-support-guest-conversation"
+  );
+
+  if (!token || !savedConversation) return;
+
+  const guestConversation = JSON.parse(savedConversation);
+
+  setGuestToken(token);
+  setConversation(guestConversation);
+  setSelectedRating(guestConversation.supportRating || null);
+  setRatingSent(Boolean(guestConversation.supportRating));
+
+  if (guestConversation.status === "closed") {
+    setMessages([]);
+    return;
+  }
+
+  const guestMessages = await getGuestSupportMessages(token);
+
+  setMessages(
+    Array.isArray(guestMessages.data)
+      ? guestMessages.data
+      : []
+  );
+
+  return;
+}
 
       const response = await getOrCreateAdminConversation();
       const conv = response.data;
@@ -306,13 +418,18 @@ const canReplyToSelected =
     } finally {
       setLoading(false);
     }
-  }, [user?._id, isSupportStaff, loadSupportUnreadCount]);
+  }, [
+  user?._id,
+  isSupportStaff,
+  guestToken,
+  loadSupportUnreadCount,
+]);
 
   useEffect(() => {
-    if (!open || !user?._id || isSupportStaff) return;
+  if (!open || isSupportStaff) return;
 
-    loadConversation();
-  }, [open, user?._id, isSupportStaff, loadConversation]);
+  loadConversation();
+}, [open, isSupportStaff, loadConversation]);
 
   // Загрузка обращений оператора.
   const loadOperatorConversations = useCallback(async () => {
@@ -621,18 +738,21 @@ if (isSupportStaff) {
 
       let messageToSend = value;
 
-      if (
-        !isSupportStaff &&
-        messages.length === 0 &&
-        visitorName
-      ) {
+     if (
+  user?._id &&
+  !isSupportStaff &&
+  messages.length === 0 &&
+  visitorName
+) {
         messageToSend = `Меня зовут ${visitorName}.\n\n${value}`;
       }
 
-      const response = await sendMessage({
-        conversationId: target._id,
-        text: messageToSend,
-      });
+      const response = !user?._id
+  ? await sendGuestSupportMessage(guestToken, messageToSend)
+  : await sendMessage({
+      conversationId: target._id,
+      text: messageToSend,
+    });
 
       const newMessage = response.data;
 
@@ -671,6 +791,46 @@ if (isSupportStaff) {
   const handleQuickStart = (messageText) => {
     handleSend(null, messageText);
   };
+
+  useEffect(() => {
+  if (
+    !open ||
+    user?._id ||
+    isSupportStaff ||
+    !guestToken ||
+    !conversation?._id ||
+    conversation.status === "closed"
+  ) {
+    return;
+  }
+
+  const refreshGuestMessages = async () => {
+    try {
+      const response = await getGuestSupportMessages(guestToken);
+
+      setMessages((previous) => {
+        const incoming = Array.isArray(response.data)
+          ? response.data
+          : [];
+
+        return incoming;
+      });
+    } catch (error) {
+      console.error("Ошибка обновления гостевого чата:", error);
+    }
+  };
+
+  const interval = setInterval(refreshGuestMessages, 4000);
+
+  return () => clearInterval(interval);
+}, [
+  open,
+  user?._id,
+  isSupportStaff,
+  guestToken,
+  conversation?._id,
+  conversation?.status,
+]);
 
   // Socket.IO: получение сообщений и закрытие обращений.
   useEffect(() => {
@@ -892,7 +1052,28 @@ const handleNewMessage = async (message) => {
     try {
       setClosing(true);
 
-      const response = await closeSupportConversation(conversation._id);
+      const response = !user?._id
+  ? await closeGuestSupportConversation(guestToken)
+  : await closeSupportConversation(conversation._id);
+
+  const closedConversation =
+  response.data?.conversation || {
+    ...conversation,
+    status: "closed",
+  };
+
+setConversation(closedConversation);
+
+if (!user?._id) {
+  localStorage.setItem(
+    "bb-support-guest-conversation",
+    JSON.stringify(closedConversation)
+  );
+
+  // Для гостевого сценария пока пропускаем оценку:
+  // endpoint оценки добавим отдельным защищённым маршрутом.
+  setRatingSent(true);
+}
 
       setConversation(
         response.data || { ...conversation, status: "closed" }
@@ -918,89 +1099,209 @@ const handleNewMessage = async (message) => {
   };
 
   // Оценка поддержки.
-  const handleRating = async () => {
-    if (
-      !conversation?._id ||
-      !selectedRating ||
-      ratingSending ||
-      ratingSent
-    ) {
-      return;
-    }
+  // Оценка поддержки.
+const handleRating = async () => {
+  if (
+    !conversation?._id ||
+    !selectedRating ||
+    ratingSending ||
+    ratingSent
+  ) {
+    return;
+  }
 
-    try {
-      setRatingSending(true);
+  try {
+    setRatingSending(true);
 
-      const comment = ratingComment.trim();
+    const comment = ratingComment.trim();
+    let response;
 
-      const response = await rateSupportConversation(
+    if (!user?._id) {
+      const token =
+        localStorage.getItem("bb-support-guest-token") ||
+        guestToken;
+
+      if (!token) {
+        alert(
+          "Не удалось восстановить гостевой доступ. Обновите страницу."
+        );
+        return;
+      }
+
+      response = await rateGuestSupportConversation(
+        token,
+        selectedRating,
+        comment
+      );
+    } else {
+      response = await rateSupportConversation(
         conversation._id,
         selectedRating,
         comment
       );
-
-      setRatingSent(true);
-
-      setConversation((previous) => ({
-        ...previous,
-        supportRating: selectedRating,
-        supportRatingComment: comment,
-        supportRatedAt:
-          response?.data?.conversation?.supportRatedAt ||
-          new Date().toISOString(),
-      }));
-    } catch (error) {
-      console.error("Ошибка отправки оценки:", error);
-
-      alert(
-        error?.response?.data?.message ||
-          "Не удалось отправить отзыв."
-      );
-    } finally {
-      setRatingSending(false);
     }
-  };
 
-  // Создание нового обращения клиента.
-  const handleNewConversation = async () => {
-    try {
-      setLoading(true);
-      setMessages([]);
-      setText("");
-      setSelectedClosingTag("");
-      setSelectedRating(null);
-      setRatingComment("");
-      setRatingSent(false);
-      setShowCloseConfirm(false);
+    const updatedConversation = {
+      ...conversation,
+      supportRating: selectedRating,
+      supportRatingComment: comment,
+      supportRatedAt:
+        response?.data?.conversation?.supportRatedAt ||
+        new Date().toISOString(),
+    };
 
-      const response = await getOrCreateAdminConversation();
+    setConversation(updatedConversation);
+    setSelectedRating(selectedRating);
+    setRatingSent(true);
 
-      if (!response.data?._id) {
-        throw new Error("Не удалось создать новый разговор.");
+    // Сохраняем оценку для гостя после перезагрузки страницы.
+    if (!user?._id) {
+      localStorage.setItem(
+        "bb-support-guest-conversation",
+        JSON.stringify(updatedConversation)
+      );
+    }
+  } catch (error) {
+    console.error("Ошибка отправки оценки:", error);
+
+    alert(
+      error?.response?.data?.message ||
+        "Не удалось отправить отзыв."
+    );
+  } finally {
+    setRatingSending(false);
+  }
+};
+
+ // Создание нового обращения клиента.
+const handleNewConversation = async () => {
+  try {
+    setLoading(true);
+
+    setMessages([]);
+    setText("");
+    setSelectedClosingTag("");
+    setSelectedRating(null);
+    setRatingComment("");
+    setRatingSent(false);
+    setShowCloseConfirm(false);
+
+    let newConversation;
+
+    if (!user?._id) {
+      // =========================
+      // НОВОЕ ГОСТЕВОЕ ОБРАЩЕНИЕ
+      // =========================
+
+      const visitorId =
+        localStorage.getItem("bb-support-guest-id") ||
+        `guest-${Date.now()}`;
+
+      const visitorName =
+        localStorage.getItem("bb-support-guest-name") || "";
+
+      const visitorEmail =
+        localStorage.getItem("bb-support-guest-email") || "";
+
+      const response = await createGuestSupportConversation({
+        visitorId,
+        visitorName,
+        visitorEmail,
+      });
+
+      const data = response.data;
+
+      const conversation =
+        data?.conversation || data;
+
+      const token =
+        data?.token ||
+        conversation?.guestToken;
+
+      if (!conversation?._id || !token) {
+        throw new Error(
+          "Сервер не вернул данные нового гостевого обращения."
+        );
       }
 
-      setConversation(response.data);
+      newConversation = conversation;
 
-      if (response.data.status !== "closed") {
-        const messagesResponse = await getMessages(response.data._id);
+      // Сохраняем доступ гостя.
+      localStorage.setItem(
+        "bb-support-guest-id",
+        visitorId
+      );
+
+      localStorage.setItem(
+        "bb-support-guest-token",
+        token
+      );
+
+      localStorage.setItem(
+        "bb-support-guest-conversation",
+        JSON.stringify(newConversation)
+      );
+
+      setGuestToken(token);
+    } else {
+      // =========================
+      // ОБРАЩЕНИЕ АВТОРИЗОВАННОГО
+      // =========================
+
+      const response =
+        await getOrCreateAdminConversation();
+
+      newConversation =
+        response.data?.conversation || response.data;
+
+      if (!newConversation?._id) {
+        throw new Error(
+          "Не удалось создать новый разговор."
+        );
+      }
+    }
+
+    setConversation(newConversation);
+
+    if (newConversation.status !== "closed") {
+      if (user?._id) {
+        const messagesResponse =
+          await getMessages(newConversation._id);
 
         setMessages(
           Array.isArray(messagesResponse.data)
             ? messagesResponse.data
             : []
         );
-      }
-    } catch (error) {
-      console.error("Ошибка создания нового разговора:", error);
+      } else {
+        const token =
+          localStorage.getItem("bb-support-guest-token");
 
-      alert(
-        error?.response?.data?.message ||
-          "Не удалось начать новый разговор."
-      );
-    } finally {
-      setLoading(false);
+        const messagesResponse =
+          await getGuestSupportMessages(token);
+
+        setMessages(
+          Array.isArray(messagesResponse.data)
+            ? messagesResponse.data
+            : messagesResponse.data?.messages || []
+        );
+      }
     }
-  };
+  } catch (error) {
+    console.error(
+      "Ошибка создания нового разговора:",
+      error
+    );
+
+    alert(
+      error?.response?.data?.message ||
+        error.message ||
+        "Не удалось начать новый разговор."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleRefreshOperatorInbox = async () => {
     if (loading) return;
@@ -1013,7 +1314,7 @@ const handleNewMessage = async (message) => {
     }
   };
 
-  if (!user) return null;
+  // if (!user) return null;
 
   // =====================================================
   // ОПЕРАТОРСКИЙ ВИДЖЕТ
@@ -1692,6 +1993,28 @@ return (
                               placeholder="Введите ваше имя"
                               className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                             />
+                            <label
+  htmlFor="support-visitor-email"
+  className="block text-sm font-semibold text-slate-800"
+>
+  Ваш email
+</label>
+
+<input
+  id="support-visitor-email"
+  name="supportVisitorEmail"
+  type="email"
+  autoComplete="email"
+  maxLength={254}
+  required
+  value={emailInput}
+  onChange={(e) => {
+    setEmailInput(e.target.value);
+    setNameError("");
+  }}
+  placeholder="example@mail.com"
+  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+/>
 
                             {nameError && (
                               <p className="text-xs text-red-600">
@@ -1700,13 +2023,17 @@ return (
                             )}
 
                             <button
-                              type="submit"
-                              disabled={nameInput.trim().length < 2}
-                              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#101d3b] px-4 py-3.5 text-sm font-bold text-white transition hover:bg-[#1764d8] disabled:opacity-40"
-                            >
-                              Продолжить
-                              <MessageCircle size={17} />
-                            </button>
+  type="submit"
+  disabled={
+    loading ||
+    nameInput.trim().length < 2 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.trim())
+  }
+  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#101d3b] px-4 py-3.5 text-sm font-bold text-white transition hover:bg-[#1764d8] disabled:opacity-40"
+>
+  {loading ? "Открываем обращение..." : "Начать общение"}
+  <MessageCircle size={17} />
+</button>
                           </form>
                         </>
                       ) : (
