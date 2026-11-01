@@ -55,6 +55,29 @@ const [replyRatingId, setReplyRatingId] = useState(null);
 const [replyText, setReplyText] = useState("");
 const [replyLoading, setReplyLoading] = useState(false);
 
+const [promotionCost, setPromotionCost] = useState(10);
+const [promotingListingId, setPromotingListingId] = useState(null);
+
+
+useEffect(() => {
+  const loadPromotionCost = async () => {
+    try {
+      const { data } = await api.get("/settings");
+
+      setPromotionCost(
+        Math.max(1, Number(data?.promotionCost) || 10)
+      );
+    } catch (error) {
+      console.error(
+        "GET PROMOTION COST ERROR:",
+        error
+      );
+    }
+  };
+
+  loadPromotionCost();
+}, []);
+
 
 const formatPhone = (value) => {
   let digits = value.replace(/\D/g, "");
@@ -323,14 +346,13 @@ useEffect(() => {
   }
 };
 const handlePromote = async (listingId) => {
+  if (promotingListingId) return;
+
+  setPromotingListingId(listingId);
+
   try {
     const { data } = await promoteListing(listingId);
 
-    alert(
-      `⭐ Объявление поднято в ТОП!\nОсталось баллов: ${data.points}`
-    );
-
-    // Обновляем конкретное объявление без перезагрузки страницы
     setListings((prev) =>
       prev.map((item) =>
         item._id === listingId
@@ -339,7 +361,6 @@ const handlePromote = async (listingId) => {
       )
     );
 
-    // Обновляем количество баллов пользователя
     setUser(
       {
         ...user,
@@ -348,11 +369,21 @@ const handlePromote = async (listingId) => {
       localStorage.getItem("token")
     );
 
+    alert(
+      `⭐ Объявление поднято в ТОП!\n\nСписано баллов: ${data.promotionCost}\nОсталось баллов: ${data.points}`
+    );
+
   } catch (error) {
     alert(
       error?.response?.data?.message ||
       "Не удалось поднять объявление в ТОП"
     );
+
+    // Синхронизируем баланс с сервером
+    await refreshUser();
+
+  } finally {
+    setPromotingListingId(null);
   }
 };
 
@@ -572,7 +603,7 @@ setProfileModal(false);
             {user?.points || 0}
           </p>
           <p className="mt-1 text-[11px] text-blue-200/80">
-            Для продвижения объявлений
+            Продвижение — {promotionCost} баллов
           </p>
         </div>
       </div>
@@ -975,25 +1006,28 @@ setProfileModal(false);
             ) : (
 
               <button
-                type="button"
-                onClick={() =>
-                  handlePromote(listing._id)
-                }
-                className="
-                  mb-2
-                  w-full
-                  py-2
-                  rounded-xl
-                  bg-yellow-400
-                  hover:bg-yellow-500
-                  text-yellow-950
-                  text-xs
-                  font-semibold
-                  transition
-                "
-              >
-                ⭐ Поднять в ТОП · 10 баллов
-              </button>
+  type="button"
+  disabled={promotingListingId !== null}
+  onClick={() => handlePromote(listing._id)}
+  className="
+    mb-2
+    w-full
+    py-2.5
+    rounded-xl
+    bg-yellow-400
+    hover:bg-yellow-500
+    text-yellow-950
+    text-xs
+    font-semibold
+    transition
+    disabled:opacity-50
+    disabled:cursor-not-allowed
+  "
+>
+  {promotingListingId === listing._id
+    ? "⏳ Продвижение..."
+    : `⭐ Поднять в ТОП · ${promotionCost} баллов`}
+</button>
 
             )
           )}

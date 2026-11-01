@@ -1415,7 +1415,8 @@ const handleNewConversation = () => {
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Открыть операторскую поддержку"
-            className="fixed bottom-5 right-5 z-9999 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#101d3b] text-white shadow-xl transition hover:-translate-y-1 hover:bg-blue-700"
+            className="fixed bottom-5 right-5 z-9999 flex h-14 w-14 items-center justify-center rounded-2xl   bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
+ text-white shadow-xl transition hover:-translate-y-1"
           >
             <Headphones size={25} />
 

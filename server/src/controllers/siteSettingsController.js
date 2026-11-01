@@ -1,3 +1,4 @@
+
 import SiteSettings from "../models/SiteSettings.js";
 
 // ===============================
@@ -14,6 +15,8 @@ export const getSiteSettings = async (req, res) => {
         domain: "https://bb.by",
         favicon: "",
         smsLoginEnabled: true,
+        promotionCost: 10,
+        publicationReward: 1,
       });
     }
 
@@ -47,12 +50,20 @@ export const updateSiteSettings = async (req, res) => {
       logo,
       description,
       smsLoginEnabled,
+      promotionCost,
+      publicationReward,
     } = req.body;
 
     let settings = await SiteSettings.findOne();
 
     if (!settings) {
-      settings = new SiteSettings();
+      settings = new SiteSettings({
+        siteName: "BB",
+        domain: "https://bb.by",
+        smsLoginEnabled: true,
+        promotionCost: 10,
+        publicationReward: 1,
+      });
     }
 
     if (siteName !== undefined) {
@@ -91,7 +102,7 @@ export const updateSiteSettings = async (req, res) => {
       settings.description = description.trim();
     }
 
-    // Техническая настройка входа по SMS
+    // Вход по SMS
     if (smsLoginEnabled !== undefined) {
       if (typeof smsLoginEnabled !== "boolean") {
         return res.status(400).json({
@@ -102,9 +113,46 @@ export const updateSiteSettings = async (req, res) => {
       settings.smsLoginEnabled = smsLoginEnabled;
     }
 
+    // Стоимость продвижения объявления
+    if (promotionCost !== undefined) {
+      const cost = Number(promotionCost);
+
+      if (
+        !Number.isInteger(cost) ||
+        cost < 1 ||
+        cost > 100000
+      ) {
+        return res.status(400).json({
+          message:
+            "Стоимость продвижения должна быть целым числом от 1 до 100000",
+        });
+      }
+
+      settings.promotionCost = cost;
+    }
+
+    // Баллы за публикацию объявления
+    if (publicationReward !== undefined) {
+      const reward = Number(publicationReward);
+
+      if (
+        !Number.isInteger(reward) ||
+        reward < 0 ||
+        reward > 100000
+      ) {
+        return res.status(400).json({
+          message:
+            "Количество баллов должно быть целым числом от 0 до 100000",
+        });
+      }
+
+      settings.publicationReward = reward;
+    }
+
     await settings.save();
 
-    res.json(settings);
+    return res.json(settings);
+
   } catch (error) {
     console.error(
       "Ошибка сохранения настроек сайта:",

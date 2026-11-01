@@ -62,6 +62,18 @@ const siteSettingsSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    promotionCost: {
+      type: Number,
+      default: 10,
+      min: 1,
+      max: 100000,
+    },
+    publicationReward: {
+      type: Number,
+      default: 1,
+      min: 0,
+      max: 100000,
+    },
   },
   {
     timestamps: true,

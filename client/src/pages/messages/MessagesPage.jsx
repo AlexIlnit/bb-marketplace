@@ -91,7 +91,7 @@ export default function MessagesPage() {
 
         <div className="mx-auto flex min-h-0 w-full max-w-400 flex-1 flex-col px-0 sm:px-4 sm:py-4 lg:px-8 lg:py-6">
           {/* Заголовок страницы */}
-          <header
+          {/* <header
             className={`relative mb-4 hidden shrink-0 items-center justify-between gap-4 overflow-hidden rounded-3xl bg-linear-to-r from-[#101d3b] via-blue-950 to-blue-800 px-6 py-5 text-white shadow-lg shadow-blue-950/10 sm:flex lg:px-8 lg:py-6 ${
               selectedChat ? "" : ""
             }`}
@@ -137,10 +137,10 @@ export default function MessagesPage() {
               <ShieldCheck size={18} className="text-cyan-300" />
               <span>Общайтесь напрямую</span>
             </div>
-          </header>
+          </header> */}
 
           {/* Мобильная шапка */}
-          <div className="flex shrink-0 items-center gap-3 border-b border-slate-200/80 bg-white px-4 py-3 sm:hidden">
+          {/* <div className="flex shrink-0 items-center gap-3 border-b border-slate-200/80 bg-white px-4 py-3 sm:hidden">
             {selectedChat ? (
               <button
                 type="button"
@@ -173,7 +173,7 @@ export default function MessagesPage() {
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
               <MessageCircle size={18} />
             </div>
-          </div>
+          </div> */}
 
           {/* Основная область чатов */}
           <div className="relative flex min-h-0 w-full flex-1 overflow-hidden bg-white sm:rounded-3xl sm:border sm:border-slate-200/80 sm:shadow-[0_12px_45px_rgba(15,23,42,0.06)]">
@@ -185,7 +185,8 @@ export default function MessagesPage() {
             >
               <div className="flex h-full min-h-0 flex-col overflow-hidden">
                 {/* Заголовок списка */}
-                <div className="relative flex shrink-0 items-center gap-3 border-b border-slate-100 px-4 py-4 sm:px-5 sm:py-5">
+                <div className="relative flex shrink-0 items-center gap-3 border-b border-slate-100 px-4 py-4 sm:px-5 sm:py-5   bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
+">
                   <div className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-blue-600 via-indigo-500 to-cyan-400" />
 
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-50 to-indigo-50 text-blue-700 ring-1 ring-blue-100/80">
@@ -193,10 +194,10 @@ export default function MessagesPage() {
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-sm font-bold text-slate-900 sm:text-base">
+                    <h2 className="text-sm font-bold text-white sm:text-base">
                       Ваши диалоги
                     </h2>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-white">
                       История ваших сообщений
                     </p>
                   </div>

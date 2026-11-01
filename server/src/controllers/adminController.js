@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
 import { createNotification } from "../utils/createNotification.js";
+import SiteSettings from "../models/SiteSettings.js";
 
 /* =====================================================
    GET ALL USERS — ADMIN
@@ -146,20 +147,16 @@ export const getAdminListings = async (req, res) => {
 
 export const approveListing = async (req, res) => {
   try {
-    const listing = await Listing.findById(req.params.id);
+    // Проверяем объявление и его владельца.
+    const currentListing = await Listing.findById(req.params.id);
 
-    if (!listing) {
+    if (!currentListing) {
       return res.status(404).json({
         message: "Объявление не найдено",
       });
     }
 
-    const wasAlreadyApproved = listing.status === "approved";
-
-    listing.status = "approved";
-    await listing.save();
-
-    let user = await User.findById(listing.user);
+    let user = await User.findById(currentListing.user);
 
     if (!user) {
       return res.status(404).json({
@@ -167,14 +164,85 @@ export const approveListing = async (req, res) => {
       });
     }
 
-    // Начисляем балл только при первом переходе
-    // объявления в статус approved.
-    if (!wasAlreadyApproved) {
-      user.points = (user.points || 0) + 1;
-      await user.save();
+    // Атомарно переводим объявление в approved.
+    // Только один запрос сможет выполнить этот переход.
+    const listing = await Listing.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        status: { $ne: "approved" },
+      },
+      {
+        $set: { status: "approved" },
+      },
+      { new: true }
+    );
+
+    // Если объявление уже было одобрено,
+    // повторно ничего не начисляем.
+    if (!listing) {
+      const existingListing = await Listing.findById(
+        req.params.id
+      );
+
+      return res.json({
+        success: true,
+        listing: existingListing,
+        user: {
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          points: user.points,
+        },
+        pointsAdded: 0,
+        message: "Объявление уже опубликовано",
+      });
     }
 
-    // Уведомление отправляем при повторной публикации тоже.
+    let pointsAdded = 0;
+
+    // Атомарно помечаем награду как выданную.
+    // Если она уже выдавалась, запрос ничего не изменит.
+    const rewardClaim = await Listing.findOneAndUpdate(
+      {
+        _id: listing._id,
+        publicationRewardGranted: { $ne: true },
+      },
+      {
+        $set: { publicationRewardGranted: true },
+      },
+      { new: true }
+    );
+
+    if (rewardClaim) {
+      const settings = await SiteSettings.findOne().lean();
+
+      const reward = Math.max(
+        0,
+        Math.floor(
+          Number(settings?.publicationReward ?? 1)
+        )
+      );
+
+      if (reward > 0) {
+        await User.findByIdAndUpdate(
+          listing.user,
+          {
+            $inc: { points: reward },
+          }
+        );
+
+        pointsAdded = reward;
+      }
+    }
+
+    // Получаем актуальные данные пользователя.
+    user = await User.findById(listing.user);
+
+    // Получаем актуальное объявление.
+    const updatedListing = await Listing.findById(
+      listing._id
+    );
+
     await createNotification(
       listing.user,
       "Ваше объявление опубликовано ✅",
@@ -184,15 +252,16 @@ export const approveListing = async (req, res) => {
 
     return res.json({
       success: true,
-      listing,
+      listing: updatedListing,
       user: {
         _id: user._id,
         name: user.name,
         email: user.email,
         points: user.points,
       },
-      pointsAdded: wasAlreadyApproved ? 0 : 1,
+      pointsAdded,
     });
+
   } catch (err) {
     console.error("APPROVE LISTING ERROR:", err);
 

@@ -1100,7 +1100,7 @@ return (
               block: "start",
             })
           }
-          className="bb-hero-primary group inline-flex min-h-10 items-center justify-center gap-4 rounded-full px-8 py-4 text-lg font-black text-[#06183d] transition duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#06183d] sm:min-w-61.25"
+          className="bb-hero-primary group inline-flex min-h-10 items-center justify-center gap-4 rounded-full px-8 py-4 text-lg font-black text-[#06183d] transition duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#06183d] sm:min-w-50"
         >
           Смотреть
           <ArrowRight
@@ -1113,7 +1113,7 @@ return (
         <button
           type="button"
           onClick={() => navigate("/create-listing")}
-          className="inline-flex min-h-10 items-center justify-center gap-3 rounded-full border-2 border-[#159bff] bg-[#071e48]/65 px-7 py-4 text-base font-bold text-white shadow-[inset_0_0_25px_rgba(0,114,255,0.08)] backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:bg-blue-500/20 hover:shadow-[0_0_30px_rgba(0,145,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 sm:min-w-78.75 sm:text-lg"
+          className="inline-flex min-h-10 items-center justify-center gap-3 rounded-full border-2 border-[#159bff] bg-[#071e48]/65 px-7 py-4 text-base font-bold text-white shadow-[inset_0_0_25px_rgba(0,114,255,0.08)] backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:bg-blue-500/20 hover:shadow-[0_0_30px_rgba(0,145,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 sm:min-w-70 sm:text-lg"
         >
           <Plus size={29} strokeWidth={2.5} />
           Подать объявление

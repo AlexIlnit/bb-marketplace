@@ -452,7 +452,7 @@ export default function ConversationsList({
 
      
 {/* Вкладки сделок */}
-<div className="px-4 pb-3 sm:px-6">
+<div className="px-4 p-3 sm:px-6">
   <div
     className="
       flex w-full items-center gap-1.5
@@ -488,7 +488,7 @@ export default function ConversationsList({
             sm:px-4 sm:text-sm
             ${
               active
-                ? "bg-linear-to-r from-slate-900 to-blue-950 text-white shadow-md shadow-slate-900/15"
+                ? "bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500 text-white shadow-xl transition shadow-slate-900/15"
                 : "text-gray-500 hover:bg-white hover:text-gray-900"
             }
           `}
@@ -523,17 +523,11 @@ export default function ConversationsList({
         filteredConversations.length > 0 && (
           <div
             className="
-              px-4
-              sm:px-6
-              py-2.5
-              border-y
-              border-gray-100
-              bg-gray-50
-              flex
-              items-center
-              justify-between
-              gap-3
-            "
+  flex items-center justify-between gap-3
+  border-b border-gray-100
+  bg-slate-50/80
+  px-4 sm:px-5 py-3
+"
           >
 
             <button

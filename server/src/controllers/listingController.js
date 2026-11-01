@@ -4,6 +4,7 @@ import { createNotification } from "../utils/createNotification.js";
 import User from "../models/User.js";
 import cloudinary from "../config/cloudinary.js";
 import Category from "../models/Category.js";
+import SiteSettings from "../models/SiteSettings.js";
 
 
 // =====================================
@@ -627,6 +628,9 @@ export const getListingsCount = async (req, res) => {
   }
 };
 export const promoteListing = async (req, res) => {
+  let chargedUserId = null;
+  let chargedCost = 0;
+
   try {
     const user = await User.findById(req.user._id);
 
@@ -650,7 +654,6 @@ export const promoteListing = async (req, res) => {
       });
     }
 
-    // Только владелец может продвигать своё объявление
     if (
       listing.user.toString() !==
       req.user._id.toString()
@@ -666,51 +669,125 @@ export const promoteListing = async (req, res) => {
       });
     }
 
-    // Если уже активно
+    const now = new Date();
+
     if (
       listing.isTop &&
       listing.topUntil &&
-      new Date(listing.topUntil) > new Date()
+      new Date(listing.topUntil) > now
     ) {
       return res.status(400).json({
         message: "Объявление уже находится в ТОП",
       });
     }
 
-    const COST = 10;
+    // Получаем актуальную стоимость из технических настроек
+    const settings = await SiteSettings.findOne().lean();
 
-    if ((user.points || 0) < COST) {
+    const COST = Math.max(
+      1,
+      Math.floor(Number(settings?.promotionCost) || 10)
+    );
+
+    // Атомарно списываем баллы.
+    // Одновременные запросы не смогут потратить один баланс дважды.
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        points: { $gte: COST },
+      },
+      {
+        $inc: { points: -COST },
+      },
+      {
+        new: true,
+      }
+    );
+
+    if (!updatedUser) {
       return res.status(400).json({
-        message: "Недостаточно баллов",
+        message: `Недостаточно баллов. Для продвижения необходимо ${COST} баллов.`,
         required: COST,
-        points: user.points || 0,
+        points: Number(user.points) || 0,
       });
     }
 
-    // Списываем 10 баллов
-    user.points -= COST;
+    chargedUserId = user._id;
+    chargedCost = COST;
 
     // ТОП на 7 дней
     const topUntil = new Date();
     topUntil.setDate(topUntil.getDate() + 7);
 
-    listing.isTop = true;
-    listing.topUntil = topUntil;
+    // Атомарно активируем ТОП, чтобы два запроса
+    // не смогли одновременно продвинуть одно объявление.
+    const updatedListing = await Listing.findOneAndUpdate(
+      {
+        _id: listing._id,
+        user: user._id,
+        status: "approved",
+        $or: [
+          { isTop: { $ne: true } },
+          { topUntil: { $lte: now } },
+          { topUntil: null },
+        ],
+      },
+      {
+        $set: {
+          isTop: true,
+          topUntil,
+        },
+      },
+      {
+        new: true,
+      }
+    );
 
-    await user.save();
-    await listing.save();
+    if (!updatedListing) {
+      // Возвращаем списанные баллы, если объявление
+      // уже успели продвинуть другим запросом.
+      await User.updateOne(
+        { _id: chargedUserId },
+        { $inc: { points: chargedCost } }
+      );
 
-    res.json({
+      chargedUserId = null;
+      chargedCost = 0;
+
+      return res.status(400).json({
+        message: "Объявление уже находится в ТОП или недоступно для продвижения.",
+      });
+    }
+
+    // Списание успешно завершено
+    chargedUserId = null;
+    chargedCost = 0;
+
+    return res.json({
       message: "Объявление поднято в ТОП",
-      listing,
-      points: user.points,
+      listing: updatedListing,
+      points: updatedUser.points,
+      promotionCost: COST,
+      topUntil,
     });
 
   } catch (error) {
+    // Возвращаем баллы при неожиданной ошибке после списания
+    if (chargedUserId && chargedCost > 0) {
+      try {
+        await User.updateOne(
+          { _id: chargedUserId },
+          { $inc: { points: chargedCost } }
+        );
+      } catch (refundError) {
+        console.error("PROMOTION REFUND ERROR:", refundError);
+      }
+    }
+
     console.error("PROMOTE LISTING ERROR:", error);
 
-    res.status(500).json({
-      message: error.message,
+    return res.status(500).json({
+      message: "Не удалось продвинуть объявление",
     });
   }
 };
