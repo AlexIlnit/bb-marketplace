@@ -599,3 +599,45 @@ export const getSupportRatings = async (req, res) => {
     });
   }
 };
+
+export const toggleModerator = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "Пользователь не найден",
+      });
+    }
+
+    if (String(user._id) === String(req.user._id)) {
+      return res.status(400).json({
+        message: "Нельзя изменить собственную роль",
+      });
+    }
+
+    if (user.role === "admin") {
+      return res.status(400).json({
+        message: "Администратору нельзя назначить роль модератора",
+      });
+    }
+
+    user.role =
+      user.role === "moderator" ? "user" : "moderator";
+
+    await user.save();
+
+    const result = user.toObject();
+
+    delete result.password;
+    delete result.__v;
+
+    return res.json(result);
+  } catch (error) {
+    console.error("TOGGLE MODERATOR ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось изменить роль модератора",
+    });
+  }
+};

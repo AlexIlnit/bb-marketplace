@@ -36,6 +36,7 @@ import AdminCategories from "./AdminCategories";
 import AdminTechnicalSettings from "./AdminTechnicalSettings";
 
 import { Helmet } from "react-helmet-async";
+import { useAuthStore } from "../../store/authStore";
 
 const navigation = [
   {
@@ -68,12 +69,12 @@ const navigation = [
     icon: FolderTree,
     description: "Структура каталога",
   },
-  {
-    id: "settings",
-    label: "Настройки",
-    icon: Settings,
-    description: "Параметры приложения",
-  },
+  // {
+  //   id: "settings",
+  //   label: "Настройки",
+  //   icon: Settings,
+  //   description: "Параметры приложения",
+  // },
   {
     id: "siteSettings",
     label: "Настройки сайта",
@@ -124,30 +125,52 @@ const statusOptions = [
 ];
 
 export default function AdminDashboard() {
+  const user = useAuthStore((state) => state.user);
+
+  const isAdmin = user?.role === "admin";
+  const isModerator = user?.role === "moderator";
+
   const [tab, setTab] = useState("listings");
   const [statusTab, setStatusTab] = useState("pending");
 
   const [users, setUsers] = useState([]);
   const [listings, setListings] = useState([]);
 
+  const visibleNavigation = isAdmin
+    ? navigation
+    : navigation.filter((item) => item.id === "listings");
+
+  const visibleStatusOptions = isAdmin
+    ? statusOptions
+    : statusOptions.filter((item) => item.id === "pending");
+
+  useEffect(() => {
+    setTab("listings");
+    setStatusTab("pending");
+  }, [user?.role]);
+
   useEffect(() => {
     loadData();
-  }, []);
+  }, [user?.role]);
 
   const loadData = async () => {
     try {
-      const [usersRes, listingsRes] = await Promise.all([
-        getAdminUsers(),
-        getAdminListings(),
-      ]);
-
-      setUsers(
-        Array.isArray(usersRes.data) ? usersRes.data : []
-      );
+      const listingsRes = await getAdminListings();
 
       setListings(
         Array.isArray(listingsRes.data) ? listingsRes.data : []
       );
+
+      // Пользователей загружает только администратор
+      if (isAdmin) {
+        const usersRes = await getAdminUsers();
+
+        setUsers(
+          Array.isArray(usersRes.data) ? usersRes.data : []
+        );
+      } else {
+        setUsers([]);
+      }
     } catch (error) {
       console.error(
         "Ошибка загрузки данных админ-панели:",
@@ -157,52 +180,75 @@ export default function AdminDashboard() {
   };
 
   const filteredListings = listings.filter((listing) => {
+    if (isModerator) {
+      return listing.status === "pending";
+    }
+
     if (statusTab === "all") return true;
+
     return listing.status === statusTab;
   });
 
   const countByStatus = (status) =>
     listings.filter((listing) => listing.status === status).length;
 
-  const stats = [
-    {
-      label: "Всего объявлений",
-      value: listings.length,
-      icon: Package,
-      iconClass: "bg-blue-100 text-blue-700",
-    },
-    {
-      label: "На модерации",
-      value: countByStatus("pending"),
-      icon: Clock3,
-      iconClass: "bg-amber-100 text-amber-700",
-    },
-    {
-      label: "Опубликовано",
-      value: countByStatus("approved"),
-      icon: CheckCircle2,
-      iconClass: "bg-emerald-100 text-emerald-700",
-    },
-    {
-      label: "Пользователи",
-      value: users.length,
-      icon: Users,
-      iconClass: "bg-violet-100 text-violet-700",
-    },
-  ];
+  const stats = isAdmin
+    ? [
+        {
+          label: "Всего объявлений",
+          value: listings.length,
+          icon: Package,
+          iconClass: "bg-blue-100 text-blue-700",
+        },
+        {
+          label: "На модерации",
+          value: countByStatus("pending"),
+          icon: Clock3,
+          iconClass: "bg-amber-100 text-amber-700",
+        },
+        {
+          label: "Опубликовано",
+          value: countByStatus("approved"),
+          icon: CheckCircle2,
+          iconClass: "bg-emerald-100 text-emerald-700",
+        },
+        {
+          label: "Пользователи",
+          value: users.length,
+          icon: Users,
+          iconClass: "bg-violet-100 text-violet-700",
+        },
+      ]
+    : [
+        {
+          label: "Ожидают проверки",
+          value: countByStatus("pending"),
+          icon: Clock3,
+          iconClass: "bg-amber-100 text-amber-700",
+        },
+      ];
 
   const currentPage =
-    navigation.find((item) => item.id === tab) || navigation[0];
+    visibleNavigation.find((item) => item.id === tab) ||
+    visibleNavigation[0];
 
   return (
     <MainLayout>
       <Helmet>
-        <title>Панель администратора | BB — доска объявлений</title>
-        <meta
-          name="description"
-          content="Управление объявлениями, пользователями, категориями и настройками BB."
-        />
-      </Helmet>
+  <title>
+    {isModerator
+      ? "Модерация объявлений | BB"
+      : "Администрирование | BB"}
+  </title>
+  <meta
+    name="description"
+    content={
+      isModerator
+        ? "Проверка и модерация объявлений BB."
+        : "Управление объявлениями, пользователями, категориями и настройками BB."
+    }
+  />
+</Helmet>
 
       <div className="mx-auto w-full max-w-400 min-w-0 px-3 pb-10 pt-4 sm:px-5 sm:pt-6 lg:px-8">
         {/* Шапка панели */}
@@ -214,11 +260,11 @@ export default function AdminDashboard() {
             <div className="min-w-0">
               <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-blue-100 backdrop-blur-sm">
                 <ShieldCheck size={15} />
-                Панель управления BB
+                {isModerator ? "Рабочее место модератора" : "Панель управления BB"}
               </div>
 
               <h1 className="flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">
-                Администрирование
+                {isModerator ? "Модерация объявлений" : "Администрирование"}
                 <Sparkles
                   size={25}
                   className="shrink-0 text-cyan-300"
@@ -226,8 +272,9 @@ export default function AdminDashboard() {
               </h1>
 
               <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">
-                Управляйте объявлениями, пользователями и настройками
-                маркетплейса из одного места.
+                {isModerator
+  ? "Проверяйте объявления пользователей и принимайте решения о публикации."
+  : "Управляйте объявлениями, пользователями и настройками маркетплейса из одного места."}
               </p>
             </div>
 
@@ -238,10 +285,13 @@ export default function AdminDashboard() {
     </div>
 
     <div>
-      <p className="text-sm font-bold">BB Admin</p>
-      <p className="mt-0.5 text-xs text-blue-100">
-        Центр управления
-      </p>
+      <p className="text-sm font-bold">
+  {isModerator ? "BB Moderator" : "BB Admin"}
+</p>
+
+<p className="mt-0.5 text-xs text-blue-100">
+  {isModerator ? "Рабочее место модератора" : "Центр управления"}
+</p>
     </div>
   </div>
 
@@ -258,7 +308,13 @@ export default function AdminDashboard() {
         </section>
 
         {/* Сводная статистика */}
-        <section className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <section
+  className={`mb-8 grid gap-3 sm:gap-4 ${
+    isModerator
+      ? "grid-cols-1"
+      : "grid-cols-2 xl:grid-cols-4"
+  }`}
+>
           {stats.map((stat) => {
             const Icon = stat.icon;
 
@@ -299,7 +355,7 @@ export default function AdminDashboard() {
               Разделы панели
             </h2>
             <span className="text-xs text-slate-400">
-              {navigation.length} разделов
+              {visibleNavigation.length} разделов
             </span>
           </div>
 
@@ -307,7 +363,7 @@ export default function AdminDashboard() {
             aria-label="Разделы админ-панели"
             className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
           >
-            {navigation.map((item) => {
+            {visibleNavigation.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
 
@@ -375,15 +431,18 @@ export default function AdminDashboard() {
               <div className="mb-5 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-4">
                 <div className="mb-3 px-1">
                   <h3 className="text-sm font-bold text-slate-800">
-                    Фильтр по статусу
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Выберите объявления для просмотра и модерации.
-                  </p>
+  {isModerator ? "Очередь модерации" : "Фильтр по статусу"}
+</h3>
+
+<p className="mt-1 text-xs text-slate-500">
+  {isModerator
+    ? "Здесь отображаются объявления, ожидающие проверки."
+    : "Выберите объявления для просмотра и модерации."}
+</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {statusOptions.map((option) => {
+                  {visibleStatusOptions.map((option) => {
                     const Icon = option.icon;
                     const active = statusTab === option.id;
 
@@ -486,11 +545,11 @@ export default function AdminDashboard() {
           )}
 
           {/* Настройки */}
-          {tab === "settings" && (
+          {/* {tab === "settings" && (
             <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-5">
               <AdminSettings />
             </div>
-          )}
+          )} */}
 
           {/* Настройки сайта */}
           {tab === "siteSettings" && (
@@ -510,9 +569,13 @@ export default function AdminDashboard() {
         {/* Нижняя подпись */}
         <footer className="mt-8 flex flex-wrap items-center justify-center gap-2 border-t border-slate-200/80 py-5 text-center text-xs text-slate-400">
           <ShieldCheck size={15} />
-          <span>BB Admin</span>
-          <span>·</span>
-          <span>Панель управления маркетплейсом</span>
+          <span>{isModerator ? "BB Moderator" : "BB Admin"}</span>
+<span>·</span>
+<span>
+  {isModerator
+    ? "Модерация объявлений"
+    : "Панель управления маркетплейсом"}
+</span>
         </footer>
       </div>
     </MainLayout>

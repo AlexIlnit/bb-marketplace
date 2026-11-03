@@ -670,7 +670,7 @@ export const getOrCreateAdminConversation = async (req, res) => {
 
 export const deleteConversation = async (req, res) => {
   try {
-    // 1. Удалять может только администратор.
+    // Удалять диалоги может только администратор.
     if (req.user?.role !== "admin") {
       return res.status(403).json({
         message: "Удалять обращения может только администратор",
@@ -680,7 +680,7 @@ export const deleteConversation = async (req, res) => {
 
     const { id } = req.params;
 
-    // 2. Проверяем существование диалога.
+    // Проверяем существование диалога.
     const conversation = await Conversation.findById(id);
 
     if (!conversation) {
@@ -690,29 +690,20 @@ export const deleteConversation = async (req, res) => {
       });
     }
 
-    // 3. Не разрешаем удаление активного диалога.
-    if (conversation.status !== "closed") {
-      return res.status(403).json({
-        message: "Нельзя удалить обращение, пока диалог не завершён",
-        code: "CONVERSATION_NOT_CLOSED",
-      });
-    }
-
-    // 4. Удаляем связанные сообщения.
+    // Удаляем все сообщения, независимо от статуса диалога.
     await Message.deleteMany({
       conversationId: conversation._id,
     });
-    
 
-    // 5. Удаляем связанную сделку, если она существует.
+    // Удаляем связанную сделку, если она существует.
     await Deal.deleteMany({
       conversation: conversation._id,
     });
 
-    // 6. Удаляем сам диалог.
+    // Удаляем сам диалог.
     await conversation.deleteOne();
 
-    // 7. Уведомляем подключённых клиентов и операторов.
+    // Уведомляем подключённых пользователей и операторов.
     const io = req.app.get("io");
 
     if (io) {
@@ -722,14 +713,15 @@ export const deleteConversation = async (req, res) => {
     }
 
     return res.status(200).json({
-      message: "Завершённое обращение успешно удалено",
+      success: true,
+      message: "Диалог успешно удалён",
       conversationId: String(conversation._id),
     });
   } catch (err) {
     console.error("DELETE CONVERSATION ERROR:", err);
 
     return res.status(500).json({
-      message: "Не удалось удалить обращение",
+      message: "Не удалось удалить диалог",
     });
   }
 };

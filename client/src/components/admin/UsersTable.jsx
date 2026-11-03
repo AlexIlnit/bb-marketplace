@@ -1,477 +1,1001 @@
 import { useState } from "react";
+
 import {
   deleteUser,
   toggleUserBlock,
   toggleAdmin,
   toggleSupport,
+  toggleModerator,
 } from "../../api/adminApi";
 
-export default function UsersTable({ users, reload, setUsers}) {
+import {
+  ShieldCheck,
+  Headphones,
+  UserCog,
+  X,
+  Shield,
+  Trash2,
+  Ban,
+  CheckCircle,
+  Search,
+  Users,
+  Calendar,
+  Star,
+  Megaphone,
+  LoaderCircle,
+  Mail,
+  ChevronRight,
+} from "lucide-react";
+
+export default function UsersTable({ users, reload, setUsers }) {
   const [search, setSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState(null);
+  const [loadingAction, setLoadingAction] = useState("");
 
+  const [roleFilter, setRoleFilter] = useState("all");
 
-  const admins = users.filter(
-    (u) => u.role === "admin"
+  // Статистика
+  const admins = users.filter((u) => u.role === "admin").length;
+
+  const moderators = users.filter(
+    (u) => u.role === "moderator"
+  ).length;
+
+  const operators = users.filter(
+    (u) => u.isSupport === true
   ).length;
 
   const regularUsers = users.filter(
-    (u) => u.role !== "admin"
+    (u) => u.role !== "admin" && u.role !== "moderator"
   ).length;
 
-  const filteredUsers = users.filter((u) =>
-    [u.name, u.email]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
-const handleToggleBlock = async (id) => {
-  const res = await toggleUserBlock(id);
+  // Поиск
+  const filteredUsers = users.filter((u) => {
+  const matchesSearch = [u.name, u.email, u._id]
+    .join(" ")
+    .toLowerCase()
+    .includes(search.toLowerCase());
 
-  setUsers((prev) =>
-    prev.map((u) =>
-      u._id === id ? res.data : u
-    )
-  );
-};
+  let matchesRole = true;
 
-const handleToggleAdmin = async (id) => {
-  const res = await toggleAdmin(id);
+  switch (roleFilter) {
+    case "admin":
+      matchesRole = u.role === "admin";
+      break;
 
-  setUsers((prev) =>
-    prev.map((u) =>
-      u._id === id ? res.data : u
-    )
-  );
+    case "moderator":
+      matchesRole = u.role === "moderator";
+      break;
 
-  if (selectedUser?._id === id) {
-    setSelectedUser(res.data);
+    case "support":
+      matchesRole = u.isSupport === true;
+      break;
+
+    case "user":
+      matchesRole =
+        u.role !== "admin" &&
+        u.role !== "moderator" &&
+        !u.isSupport;
+      break;
+
+    case "blocked":
+      matchesRole = u.isBlocked === true;
+      break;
+
+    default:
+      matchesRole = true;
   }
-};
-const handleToggleSupport = async (id) => {
-  try {
-    const res = await toggleSupport(id);
 
+  return matchesSearch && matchesRole;
+});
+
+  // Обновление пользователя
+  const updateUser = (updatedUser) => {
     setUsers((prev) =>
       prev.map((u) =>
-        u._id === id ? res.data : u
+        u._id === updatedUser._id ? updatedUser : u
       )
     );
 
-    if (selectedUser?._id === id) {
-      setSelectedUser(res.data);
+    setSelectedUser((prev) =>
+      prev?._id === updatedUser._id ? updatedUser : prev
+    );
+  };
+
+  // Изменение ролей и блокировки
+  const handleAction = async (action) => {
+    if (!selectedUser || loadingAction) return;
+
+    const user = selectedUser;
+    const key = `${user._id}-${action}`;
+
+    try {
+      setLoadingAction(key);
+
+      let res;
+
+      switch (action) {
+        case "admin":
+          res = await toggleAdmin(user._id);
+          break;
+
+        case "moderator":
+          res = await toggleModerator(user._id);
+          break;
+
+        case "support":
+          res = await toggleSupport(user._id);
+          break;
+
+        case "block":
+          res = await toggleUserBlock(user._id);
+          break;
+
+        default:
+          return;
+      }
+
+      updateUser(res.data);
+    } catch (error) {
+      console.error("USER ACTION ERROR:", error);
+
+      alert(
+        error?.response?.data?.message ||
+          "Не удалось выполнить действие"
+      );
+    } finally {
+      setLoadingAction("");
     }
-  } catch (error) {
-    console.error(
-      "Ошибка изменения статуса оператора:",
-      error
-    );
+  };
 
-    alert(
-      error?.response?.data?.message ||
-        "Не удалось изменить статус оператора"
-    );
-  }
-};
+  // Удаление пользователя
+  const handleDelete = async () => {
+    if (!selectedUser || loadingAction) return;
 
-  return (
-    <div className="space-y-6">
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-
-        <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="text-gray-500 text-sm">
-            Всего пользователей
-          </div>
-          <div className="text-2xl font-bold">
-            {users.length}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="text-gray-500 text-sm">
-            Администраторов
-          </div>
-          <div className="text-2xl font-bold text-red-600">
-            {admins}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="text-gray-500 text-sm">
-            Обычных пользователей
-          </div>
-          <div className="text-2xl font-bold text-blue-600">
-            {regularUsers}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="text-gray-500 text-sm">
-            Найдено по поиску
-          </div>
-          <div className="text-2xl font-bold text-blue-600">
-            {filteredUsers.length}
-          </div>
-        </div>
-
-      </div>
-
-      <div className="bg-white rounded-xl p-4 shadow-sm">
-        <input
-          type="text"
-          name="search"
-          placeholder="Поиск по имени или email..."
-          value={search}
-          onChange={(e) =>
-            setSearch(e.target.value)
-          }
-          className="
-            w-full
-            border
-            rounded-xl
-            p-3
-            outline-none
-            focus:border-blue-500
-          "
-        />
-      </div>
-
-      <div
-        className="
-          grid
-          grid-cols-2
-          sm:grid-cols-3
-          lg:grid-cols-4
-          xl:grid-cols-5
-          gap-4
-        "
-      >
-        {filteredUsers.map((u) => (
-          <div
-            key={u._id}
-            onClick={() => setSelectedUser(u)}
-            className="
-              bg-white
-              rounded-xl
-              shadow-sm
-              border
-              p-4
-              hover:shadow-md
-              transition
-            "
-          >
-            <div className="flex items-center gap-3 mb-4">
-
-              <div
-  className="
-    w-12
-    h-12
-    rounded-full
-    overflow-hidden
-    bg-gray-100
-    flex
-    items-center
-    justify-center
-  "
->
-  {u.avatar ? (
-    <img
-      src={u.avatar}
-      alt={u.name}
-      className="w-full h-full object-cover"
-    />
-  ) : (
-    <span className="font-bold text-green-700">
-      {u.name?.charAt(0)?.toUpperCase()}
-    </span>
-  )}
-</div>
-
-              <div className="min-w-0">
-                <div className="font-semibold truncate">
-                  {u.name}
-                </div>
-
-                <div className="text-xs text-gray-500 truncate">
-                  {u.email}
-                </div>
-              </div>
-
-            </div>
-
-            <div className="space-y-2 text-sm">
-
-              <div>
-                <span
-                  className={`px-2 py-1 rounded-full text-xs ${
-                    u.role === "admin"
-                      ? "bg-red-100 text-red-700"
-                      : "bg-blue-100 text-blue-700"
-                  }`}
-                >
-                  {u.role}
-                </span>
-              </div>
-
-              <div>
-  <span
-    className={`px-2 py-1 rounded-full text-xs ${
-      u.isBlocked
-        ? "bg-red-100 text-red-700"
-        : "bg-green-100 text-green-700"
-    }`}
-  >
-    {u.isBlocked
-      ? "Заблокирован"
-      : "Активен"}
-  </span>
-</div>
-
-              <div>
-                <strong>ID:</strong>{" "}
-                {u._id.slice(-8)}
-              </div>
-
-              <div>
-                <strong>Дата:</strong>{" "}
-                {u.createdAt
-                  ? new Date(
-                      u.createdAt
-                    ).toLocaleDateString("ru-RU")
-                  : "-"}
-              </div>
-              <div>
-  <strong>Объявления:</strong>{" "}
-  <span className="font-semibold text-green-600">
-    {u.listingsCount || 0}
-  </span>
-</div>
-<div>
-  <strong>Рейтинг:</strong>{" "}
-  <span className="font-semibold text-yellow-500">
-    ⭐ {Number(u.rating?.average || 0).toFixed(1)}
-  </span>
-
-  <span className="text-xs text-gray-500 ml-1">
-    ({u.rating?.count || 0})
-  </span>
-</div>
-
-            </div>
-<div className="mt-4 space-y-2">
-            <button
- onClick={(e) => {
-  e.stopPropagation();
-  handleToggleBlock(u._id);
-}}
-  className={`
-    mt-4
-    w-full
-    py-2
-    rounded-xl
-    text-white
-    ${u.isBlocked
-      ? "bg-green-600 hover:bg-green-700"
-      : "bg-red-600 hover:bg-red-700"}
-  `}
->
-  {u.isBlocked ? "Разблокировать" : "Заблокировать"}
-</button>
-<button
-  onClick={async (e) => {
-    e.stopPropagation();
+    const user = selectedUser;
 
     const ok = window.confirm(
-      `Удалить пользователя ${u.name}? Это действие нельзя отменить.`
+      `Вы действительно хотите удалить пользователя ${user.name}?\n\nЭто действие нельзя отменить.`
     );
 
     if (!ok) return;
 
-    await deleteUser(u._id);
-    reload();
-  }}
-  className="
-    w-full py-2 rounded-xl
-    bg-gray-900 hover:bg-black
-    text-white
-  "
->
-  Удалить
-</button>
-<button
-  onClick={(e) => {
-    e.stopPropagation();
-    handleToggleAdmin(u._id);
-  }}
-  className={`w-full py-2 rounded-xl text-white ${
-    u.role === "admin"
-      ? "bg-orange-500 hover:bg-orange-600"
-      : "bg-indigo-600 hover:bg-indigo-700"
-  }`}
->
-  {u.role === "admin"
-    ? "Снять admin"
-    : "Назначить admin"}
-</button>
-<button
-  onClick={(e) => {
-    e.stopPropagation();
-    handleToggleSupport(u._id);
-  }}
-  className={`w-full py-2 rounded-xl text-white ${
-    u.isSupport
-      ? "bg-emerald-700 hover:bg-emerald-800"
-      : "bg-teal-600 hover:bg-teal-700"
-  }`}
->
-  {u.isSupport
-    ? "Снять оператора"
-    : "Назначить оператором"}
-</button>
-</div>
-          </div>
-        ))}
-      </div>
+    try {
+      setLoadingAction(`${user._id}-delete`);
 
-{selectedUser && (
-  <div
-    className="
-      fixed
-      inset-0
-      bg-black/50
-      z-50
-      flex
-      items-center
-      justify-center
-    "
-    onClick={() => setSelectedUser(null)}
-  >
-    <div
-      onClick={(e) => e.stopPropagation()}
-      className="
-        bg-white
-        rounded-2xl
-        p-6
-        w-full
-        max-w-md
-      "
-    >
-      <h2 className="text-xl font-bold mb-4 text-center">
-        Профиль пользователя
-      </h2>
-      <div className="flex justify-center mb-4">
-  {selectedUser.avatar ? (
-    <img
-      src={selectedUser.avatar}
-      alt={selectedUser.name}
-      className="
-        w-24
-        h-24
-        rounded-full
-        object-cover
-        border
-      "
-    />
-  ) : (
-    <div
-      className="
-        w-24
-        h-24
-        rounded-full
-        bg-green-100
-        flex
-        items-center
-        justify-center
-        text-3xl
-        font-bold
-        text-green-700
-      "
-    >
-      {selectedUser.name?.charAt(0)?.toUpperCase()}
-    </div>
-  )}
-</div>
+      await deleteUser(user._id);
 
-      <div className="space-y-3">
+      setUsers((prev) =>
+        prev.filter((u) => u._id !== user._id)
+      );
 
-        <p>
-          <strong>Имя:</strong>{" "}
-          {selectedUser.name}
-        </p>
+      setSelectedUser(null);
 
-        <p>
-          <strong>Email:</strong>{" "}
-          {selectedUser.email}
-        </p>
+      await reload();
+    } catch (error) {
+      console.error("DELETE USER ERROR:", error);
 
-        <p>
-          <strong>Роль:</strong>{" "}
-          {selectedUser.role}
-        </p>
-
-        <p>
-          <strong>ID:</strong>{" "}
-          {selectedUser._id}
-        </p>
-        <p>
-  <strong>Объявления:</strong>{" "}
-  <span className="font-semibold text-green-600">
-    {selectedUser.listingsCount || 0}
-  </span>
-</p>
-<p>
-  <strong>Рейтинг:</strong>{" "}
-  <span className="font-semibold text-yellow-500">
-    ⭐ {Number(
-      selectedUser.rating?.average || 0
-    ).toFixed(1)}
-  </span>
-
-  <span className="text-sm text-gray-500 ml-1">
-    ({selectedUser.rating?.count || 0} отзывов)
-  </span>
-</p>
-
-        <p>
-  <strong>Статус:</strong>{" "}
-  <span
-    className={
-      selectedUser.isBlocked
-        ? "text-red-600 font-semibold"
-        : "text-green-600 font-semibold"
+      alert(
+        error?.response?.data?.message ||
+          "Не удалось удалить пользователя"
+      );
+    } finally {
+      setLoadingAction("");
     }
-  >
-    {selectedUser.isBlocked ? "Заблокирован" : "Активен"}
-  </span>
-</p>
+  };
 
-        <p>
-          <strong>Регистрация:</strong>{" "}
-          {selectedUser.createdAt
-            ? new Date(
-                selectedUser.createdAt
-              ).toLocaleString("ru-RU")
-            : "-"}
-        </p>
+  // Роли
+  const roleItems = [
+    {
+      key: "admin",
+      title: "Администратор",
+      description: "Полный доступ к управлению платформой",
+      icon: ShieldCheck,
+      active: (u) => u.role === "admin",
+      color: "red",
+    },
+    {
+      key: "moderator",
+      title: "Модератор",
+      description: "Модерация объявлений и пользователей",
+      icon: Shield,
+      active: (u) => u.role === "moderator",
+      color: "purple",
+      disabled: (u) => u.role === "admin",
+    },
+    {
+      key: "support",
+      title: "Оператор поддержки",
+      description: "Обработка обращений пользователей",
+      icon: Headphones,
+      active: (u) => u.isSupport === true,
+      color: "emerald",
+    },
+  ];
+
+  const currentRoleNames = (u) => {
+    const roles = [];
+
+    if (u.role === "admin") roles.push("Администратор");
+    if (u.role === "moderator") roles.push("Модератор");
+    if (u.isSupport) roles.push("Оператор");
+
+    return roles.length ? roles : ["Пользователь"];
+  };
+
+  return (
+    <div className="space-y-5">
+
+      {/* СТАТИСТИКА */}
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+
+        <StatCard
+          title="Всего пользователей"
+          value={users.length}
+          icon={Users}
+          color="blue"
+        />
+
+        <StatCard
+          title="Администраторы"
+          value={admins}
+          icon={ShieldCheck}
+          color="red"
+        />
+
+        <StatCard
+          title="Модераторы"
+          value={moderators}
+          icon={Shield}
+          color="purple"
+        />
+
+        <StatCard
+          title="Операторы"
+          value={operators}
+          icon={Headphones}
+          color="emerald"
+        />
+
+        <StatCard
+          title="Обычные"
+          value={regularUsers}
+          icon={Users}
+          color="gray"
+        />
+
+        <StatCard
+          title="Найдено"
+          value={filteredUsers.length}
+          icon={Search}
+          color="blue"
+        />
 
       </div>
+
+      {/* СПИСОК ПОЛЬЗОВАТЕЛЕЙ */}
+
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+
+        {/* ПОИСК И ЗАГОЛОВОК */}
+
+        <div className="p-4 border-b border-gray-100 space-y-4">
+
+  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+
+    <div>
+      <h2 className="text-lg font-bold text-gray-900">
+        Пользователи
+      </h2>
+
+      <p className="text-xs text-gray-500 mt-1">
+        Управление аккаунтами и правами доступа
+      </p>
+    </div>
+
+    <div className="relative w-full sm:max-w-xs">
+
+      <Search
+        size={17}
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+      />
+
+      <input
+        type="text"
+        name="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Имя, email или ID..."
+        className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none focus:bg-white focus:border-indigo-500 transition"
+      />
+
+    </div>
+
+  </div>
+
+  {/* ФИЛЬТР ПО РОЛЯМ */}
+
+  <div className="flex flex-wrap items-center gap-2">
+
+    <span className="text-xs font-semibold text-gray-500 mr-1">
+      Роль:
+    </span>
+
+    {[
+      { value: "all", label: "Все", count: users.length },
+      { value: "admin", label: "Администраторы", count: admins },
+      { value: "moderator", label: "Модераторы", count: moderators },
+      { value: "support", label: "Операторы", count: operators },
+      { value: "user", label: "Пользователи", count: regularUsers },
+      {
+        value: "blocked",
+        label: "Заблокированные",
+        count: users.filter((u) => u.isBlocked).length,
+      },
+    ].map((item) => (
 
       <button
-        onClick={() => setSelectedUser(null)}
-        className="
-          mt-6
-          w-full
-          bg-gray-200
-          py-2
-          rounded-xl
-        "
+        key={item.value}
+        onClick={() => setRoleFilter(item.value)}
+        className={`px-3 py-2 rounded-lg text-xs font-semibold border transition flex items-center gap-2 ${
+          roleFilter === item.value
+            ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
+            : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+        }`}
       >
-        Закрыть
+        {item.label}
+
+        <span className={`px-1.5 py-0.5 rounded-md text-[10px] ${
+          roleFilter === item.value
+            ? "bg-white/20 text-white"
+            : "bg-gray-100 text-gray-500"
+        }`}>
+          {item.count}
+        </span>
+
       </button>
-    </div>
+
+    ))}
+
   </div>
-)}
+
+</div>
+
+        {/* ЗАГОЛОВОК ТАБЛИЦЫ */}
+
+        <div className="hidden md:grid grid-cols-[minmax(180px,1.5fr)_minmax(130px,1fr)_90px_100px_100px_35px] gap-3 px-5 py-3 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div>Пользователь</div>
+          <div>Роли</div>
+          <div>Статус</div>
+          <div>Объявления</div>
+          <div>Рейтинг</div>
+          <div></div>
+        </div>
+
+        {/* СТРОКИ */}
+
+        <div className="divide-y divide-gray-100">
+
+          {filteredUsers.map((u) => (
+
+            <button
+              type="button"
+              key={u._id}
+              onClick={() => setSelectedUser(u)}
+              className="w-full text-left grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(180px,1.5fr)_minmax(130px,1fr)_90px_100px_100px_35px] gap-3 items-center px-4 md:px-5 py-3 hover:bg-gray-50 transition group"
+            >
+
+              {/* ПОЛЬЗОВАТЕЛЬ */}
+
+              <div className="flex items-center gap-3 min-w-0">
+
+                {u.avatar ? (
+                  <img
+                    src={u.avatar}
+                    alt={u.name}
+                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-gray-100"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold shrink-0">
+                    {u.name?.charAt(0)?.toUpperCase() || "?"}
+                  </div>
+                )}
+
+                <div className="min-w-0">
+
+                  <div className="font-semibold text-sm text-gray-900 truncate">
+                    {u.name}
+                  </div>
+
+                  <div className="text-xs text-gray-500 truncate">
+                    {u.email}
+                  </div>
+
+                  <div className="md:hidden flex flex-wrap gap-1 mt-1.5">
+                    {currentRoleNames(u).map((role) => (
+                      <span
+                        key={role}
+                        className="text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded-md"
+                      >
+                        {role}
+                      </span>
+                    ))}
+                  </div>
+
+                </div>
+
+              </div>
+
+              {/* РОЛИ */}
+
+              <div className="hidden md:flex flex-wrap gap-1">
+
+                {u.role === "admin" && (
+                  <RoleBadge color="red">
+                    Админ
+                  </RoleBadge>
+                )}
+
+                {u.role === "moderator" && (
+                  <RoleBadge color="purple">
+                    Модератор
+                  </RoleBadge>
+                )}
+
+                {u.isSupport && (
+                  <RoleBadge color="emerald">
+                    Оператор
+                  </RoleBadge>
+                )}
+
+                {u.role !== "admin" &&
+                  u.role !== "moderator" &&
+                  !u.isSupport && (
+                    <RoleBadge color="blue">
+                      Пользователь
+                    </RoleBadge>
+                  )}
+
+              </div>
+
+              {/* СТАТУС */}
+
+              <div className="hidden md:block">
+                <span className={`text-xs font-medium px-2 py-1 rounded-full ${
+                  u.isBlocked
+                    ? "bg-red-50 text-red-600"
+                    : "bg-green-50 text-green-700"
+                }`}>
+                  {u.isBlocked ? "Блок" : "Активен"}
+                </span>
+              </div>
+
+              {/* ОБЪЯВЛЕНИЯ */}
+
+              <div className="hidden md:block text-sm font-semibold text-gray-700">
+                {u.listingsCount || 0}
+              </div>
+
+              {/* РЕЙТИНГ */}
+
+              <div className="hidden md:block text-sm text-gray-700">
+                <span className="text-yellow-500">★</span>{" "}
+                {Number(u.rating?.average || 0).toFixed(1)}
+                <span className="text-xs text-gray-400 ml-1">
+                  ({u.rating?.count || 0})
+                </span>
+              </div>
+
+              {/* ПЕРЕХОД */}
+
+              <div className="flex items-center justify-end">
+                <ChevronRight
+                  size={19}
+                  className="text-gray-300 group-hover:text-indigo-600 transition"
+                />
+              </div>
+
+              {/* МОБИЛЬНАЯ ИНФОРМАЦИЯ */}
+
+              <div className="col-span-2 md:hidden flex items-center justify-between text-xs text-gray-500 -mt-1 pl-">
+
+                <span>
+                  {u.isBlocked ? (
+                    <span className="text-red-600">Заблокирован</span>
+                  ) : (
+                    <span className="text-green-600">Активен</span>
+                  )}
+                  {" · "}
+                  {u.listingsCount || 0} объявл.
+                </span>
+
+                <span>
+                  ★ {Number(u.rating?.average || 0).toFixed(1)}
+                </span>
+
+              </div>
+
+            </button>
+
+          ))}
+
+          {filteredUsers.length === 0 && (
+            <div className="py-14 text-center">
+
+              <Users
+                size={35}
+                className="mx-auto text-gray-300 mb-3"
+              />
+
+              <p className="font-semibold text-gray-600">
+                Пользователи не найдены
+              </p>
+
+              <p className="text-sm text-gray-400 mt-1">
+                Измените поисковый запрос
+              </p>
+
+            </div>
+          )}
+
+        </div>
+
+        {/* ПОДВАЛ */}
+
+        <div className="px-5 py-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+
+          <span>
+            Всего: {filteredUsers.length}
+          </span>
+
+          <span>
+            Нажмите на пользователя для управления
+          </span>
+
+        </div>
+
+      </div>
+
+      {/* ЕДИНОЕ МОДАЛЬНОЕ ОКНО */}
+
+      {selectedUser && (
+
+        <div
+          className="fixed inset-0 z-100 bg-gray-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+          onClick={() => {
+            if (!loadingAction) setSelectedUser(null);
+          }}
+        >
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-lg max-h-[92vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+          >
+
+            {/* ШАПКА */}
+
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
+
+              <div>
+                <h2 className="font-bold text-lg text-gray-900">
+                  Управление пользователем
+                </h2>
+
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Профиль, роли и действия
+                </p>
+              </div>
+
+              <button
+                disabled={!!loadingAction}
+                onClick={() => setSelectedUser(null)}
+                className="p-2 rounded-xl text-gray-500 hover:bg-gray-100 disabled:opacity-40"
+              >
+                <X size={21} />
+              </button>
+
+            </div>
+
+            {/* ПРОФИЛЬ */}
+
+            <div className="p-5 bg-gray-50 border-b border-gray-100 shrink-0">
+
+              <div className="flex items-center gap-4">
+
+                {selectedUser.avatar ? (
+                  <img
+                    src={selectedUser.avatar}
+                    alt={selectedUser.name}
+                    className="w-16 h-16 rounded-full object-cover border-2 border-white shadow-sm"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl font-bold">
+                    {selectedUser.name?.charAt(0)?.toUpperCase() || "?"}
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1">
+
+                  <h3 className="font-bold text-lg text-gray-900 truncate">
+                    {selectedUser.name}
+                  </h3>
+
+                  <div className="flex items-center gap-1.5 text-sm text-gray-500 mt-1 min-w-0">
+                    <Mail size={14} className="shrink-0" />
+                    <span className="truncate">
+                      {selectedUser.email}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1 mt-2">
+
+                    {currentRoleNames(selectedUser).map((role) => (
+                      <span
+                        key={role}
+                        className="px-2 py-1 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-700"
+                      >
+                        {role}
+                      </span>
+                    ))}
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 mt-5">
+
+                <InfoBox
+                  icon={Megaphone}
+                  label="Объявления"
+                  value={selectedUser.listingsCount || 0}
+                />
+
+                <InfoBox
+                  icon={Star}
+                  label="Рейтинг"
+                  value={Number(selectedUser.rating?.average || 0).toFixed(1)}
+                />
+
+                <InfoBox
+                  icon={Calendar}
+                  label="Отзывы"
+                  value={selectedUser.rating?.count || 0}
+                />
+
+              </div>
+
+              <div className="mt-3 text-xs text-gray-500 break-all">
+                ID: {selectedUser._id}
+              </div>
+
+              <div className="mt-1 text-xs text-gray-500">
+                Регистрация:{" "}
+                {selectedUser.createdAt
+                  ? new Date(selectedUser.createdAt).toLocaleString("ru-RU")
+                  : "-"}
+              </div>
+
+            </div>
+
+            {/* ОСНОВНАЯ ЧАСТЬ */}
+
+            <div className="p-5 overflow-y-auto space-y-5">
+
+              {/* УПРАВЛЕНИЕ РОЛЯМИ */}
+
+              <section>
+
+                <div className="mb-3">
+                  <h3 className="font-bold text-gray-900">
+                    Права доступа
+                  </h3>
+
+                  <p className="text-xs text-gray-500 mt-1">
+                    Назначайте или снимайте полномочия пользователя
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+
+                  {roleItems.map((role) => {
+
+                    const Icon = role.icon;
+                    const active = role.active(selectedUser);
+                    const disabled = role.disabled?.(selectedUser) || false;
+
+                    const loading =
+                      loadingAction === `${selectedUser._id}-${role.key}`;
+
+                    return (
+
+                      <div
+                        key={role.key}
+                        className={`flex items-center gap-3 p-3 rounded-xl border transition ${
+                          active
+                            ? "bg-indigo-50/60 border-indigo-200"
+                            : "bg-white border-gray-200"
+                        } ${disabled ? "opacity-50" : ""}`}
+                      >
+
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          role.color === "red"
+                            ? "bg-red-100 text-red-600"
+                            : role.color === "purple"
+                            ? "bg-purple-100 text-purple-600"
+                            : "bg-emerald-100 text-emerald-600"
+                        }`}>
+                          <Icon size={20} />
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+
+                          <div className="text-sm font-semibold text-gray-900">
+                            {role.title}
+                          </div>
+
+                          <div className="text-xs text-gray-500 mt-0.5">
+                            {role.description}
+                          </div>
+
+                          <div className={`text-xs mt-1 font-medium ${
+                            active
+                              ? "text-green-600"
+                              : "text-gray-400"
+                          }`}>
+                            {active ? "Активно" : "Не назначено"}
+                          </div>
+
+                        </div>
+
+                        <button
+                          disabled={disabled || !!loadingAction}
+                          onClick={() => handleAction(role.key)}
+                          className={`px-3 py-2 rounded-lg text-xs font-semibold transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${
+                            active
+                              ? "bg-gray-200 hover:bg-gray-300 text-gray-700"
+                              : "bg-indigo-600 hover:bg-indigo-700 text-white"
+                          }`}
+                        >
+                          {loading ? (
+                            <LoaderCircle size={16} className="animate-spin" />
+                          ) : active ? (
+                            "Снять"
+                          ) : (
+                            "Назначить"
+                          )}
+                        </button>
+
+                      </div>
+
+                    );
+
+                  })}
+
+                </div>
+
+                {selectedUser.role === "admin" && (
+                  <p className="text-xs text-amber-600 mt-3">
+                    Администратору нельзя одновременно назначить роль модератора.
+                  </p>
+                )}
+
+              </section>
+
+              {/* СТАТУС АККАУНТА */}
+
+              <section>
+
+                <h3 className="font-bold text-gray-900 mb-3">
+                  Статус аккаунта
+                </h3>
+
+                <div className={`flex items-center justify-between p-4 rounded-xl border ${
+                  selectedUser.isBlocked
+                    ? "bg-red-50 border-red-200"
+                    : "bg-green-50 border-green-200"
+                }`}>
+
+                  <div className="flex items-center gap-3">
+
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                      selectedUser.isBlocked
+                        ? "bg-red-100 text-red-600"
+                        : "bg-green-100 text-green-600"
+                    }`}>
+                      {selectedUser.isBlocked ? (
+                        <Ban size={20} />
+                      ) : (
+                        <CheckCircle size={20} />
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="text-sm font-semibold text-gray-900">
+                        {selectedUser.isBlocked
+                          ? "Пользователь заблокирован"
+                          : "Аккаунт активен"}
+                      </div>
+
+                      <div className="text-xs text-gray-500 mt-1">
+                        {selectedUser.isBlocked
+                          ? "Доступ к аккаунту ограничен"
+                          : "Пользователь может пользоваться платформой"}
+                      </div>
+                    </div>
+
+                  </div>
+
+                </div>
+
+                <button
+                  disabled={!!loadingAction}
+                  onClick={() => {
+                    const action = selectedUser.isBlocked
+                      ? "разблокировать"
+                      : "заблокировать";
+
+                    if (
+                      window.confirm(
+                        `Вы действительно хотите ${action} пользователя ${selectedUser.name}?`
+                      )
+                    ) {
+                      handleAction("block");
+                    }
+                  }}
+                  className={`w-full mt-3 py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition disabled:opacity-50 ${
+                    selectedUser.isBlocked
+                      ? "bg-green-600 hover:bg-green-700 text-white"
+                      : "bg-red-600 hover:bg-red-700 text-white"
+                  }`}
+                >
+                  {loadingAction === `${selectedUser._id}-block` ? (
+                    <LoaderCircle size={17} className="animate-spin" />
+                  ) : (
+                    <Ban size={17} />
+                  )}
+
+                  {selectedUser.isBlocked
+                    ? "Разблокировать пользователя"
+                    : "Заблокировать пользователя"}
+                </button>
+
+              </section>
+
+              {/* УДАЛЕНИЕ */}
+
+              <section className="border border-red-100 bg-red-50/50 rounded-xl p-4">
+
+                <div className="flex items-start gap-3">
+
+                  <div className="w-9 h-9 bg-red-100 text-red-600 rounded-lg flex items-center justify-center shrink-0">
+                    <Trash2 size={18} />
+                  </div>
+
+                  <div className="flex-1">
+                    <h3 className="text-sm font-bold text-gray-900">
+                      Удаление аккаунта
+                    </h3>
+
+                    <p className="text-xs text-gray-500 mt-1">
+                      Удаление пользователя является необратимым действием.
+                    </p>
+                  </div>
+
+                </div>
+
+                <button
+                  disabled={!!loadingAction}
+                  onClick={handleDelete}
+                  className="w-full mt-3 py-2.5 rounded-xl border border-red-200 bg-white hover:bg-red-600 hover:text-white hover:border-red-600 text-red-600 text-sm font-semibold transition disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {loadingAction === `${selectedUser._id}-delete` ? (
+                    <LoaderCircle size={17} className="animate-spin" />
+                  ) : (
+                    <Trash2 size={17} />
+                  )}
+
+                  Удалить пользователя
+                </button>
+
+              </section>
+
+            </div>
+
+            {/* ПОДВАЛ */}
+
+            <div className="p-4 border-t border-gray-100 shrink-0">
+
+              <button
+                disabled={!!loadingAction}
+                onClick={() => setSelectedUser(null)}
+                className="w-full py-3 rounded-xl bg-gray-900 hover:bg-black text-white text-sm font-semibold transition disabled:opacity-50"
+              >
+                Закрыть
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
+    </div>
+  );
+}
+
+// СТАТИСТИКА
+
+function StatCard({ title, value, icon: Icon, color }) {
+  const colors = {
+    blue: "bg-blue-50 text-blue-600",
+    red: "bg-red-50 text-red-600",
+    purple: "bg-purple-50 text-purple-600",
+    emerald: "bg-emerald-50 text-emerald-600",
+    gray: "bg-gray-100 text-gray-600",
+  };
+
+  return (
+    <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
+
+      <div className="flex items-center justify-between gap-2">
+
+        <div className="text-xs text-gray-500 leading-tight">
+          {title}
+        </div>
+
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${colors[color]}`}>
+          <Icon size={16} />
+        </div>
+
+      </div>
+
+      <div className="text-2xl font-bold text-gray-900 mt-2 tabular-nums">
+        {value}
+      </div>
+
+    </div>
+  );
+}
+
+// БЕЙДЖИ
+
+function RoleBadge({ children, color }) {
+  const colors = {
+    red: "bg-red-50 text-red-700",
+    purple: "bg-purple-50 text-purple-700",
+    emerald: "bg-emerald-50 text-emerald-700",
+    blue: "bg-blue-50 text-blue-700",
+  };
+
+  return (
+    <span className={`px-2 py-1 rounded-md text-[10px] font-semibold whitespace-nowrap ${colors[color]}`}>
+      {children}
+    </span>
+  );
+}
+
+// ИНФОРМАЦИЯ В ПРОФИЛЕ
+
+function InfoBox({ icon: Icon, label, value }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-3 min-w-0">
+
+      <div className="flex items-center gap-1.5 text-gray-400">
+        <Icon size={14} />
+        <span className="text-[10px] truncate">
+          {label}
+        </span>
+      </div>
+
+      <div className="font-bold text-gray-900 text-lg mt-1">
+        {value}
+      </div>
+
     </div>
   );
 }

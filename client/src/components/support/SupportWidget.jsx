@@ -754,32 +754,45 @@ const handleQuickReply = async (reply) => {
   try {
     setSending(true);
 
-    // 1. Отправляем клиенту заключительное сообщение.
-    const response = await sendMessage({
-      conversationId: target._id,
-      text: reply.text,
-    });
-
-    if (response.data?._id) {
-      setMessages((previous) => {
-        if (previous.some((m) => getId(m) === getId(response.data))) {
-          return previous;
-        }
-
-        return [...previous, response.data];
+    // Пытаемся отправить заключительное сообщение.
+    // Если отправка не удалась, всё равно закрываем обращение.
+    try {
+      const response = await sendMessage({
+        conversationId: target._id,
+        text: reply.text,
       });
+
+      if (response.data?._id) {
+        setMessages((previous) => {
+          if (
+            previous.some(
+              (message) => getId(message) === getId(response.data)
+            )
+          ) {
+            return previous;
+          }
+
+          return [...previous, response.data];
+        });
+      }
+    } catch (messageError) {
+      console.error(
+        "Не удалось отправить заключительное сообщение:",
+        messageError
+      );
     }
 
-    // 2. Завершаем обращение на сервере.
+    // Закрываем обращение независимо от результата отправки сообщения.
     setClosing(true);
 
     const closeResponse = await closeSupportConversation(target._id);
 
     const closedConversation = {
-  ...target,
-  ...(closeResponse.data?.conversation || closeResponse.data || {}),
-  status: "closed",
-};
+      ...target,
+      ...(closeResponse.data?.conversation || closeResponse.data || {}),
+      status: "closed",
+    };
+
     setSelectedSupportConversation(closedConversation);
     setConversation(closedConversation);
 
@@ -794,14 +807,13 @@ const handleQuickReply = async (reply) => {
     setText("");
     setShowCloseConfirm(false);
 
-    // 3. Обновляем список обращений.
     await loadOperatorConversations();
   } catch (error) {
     console.error("Ошибка завершения обращения:", error);
 
     alert(
       error?.response?.data?.message ||
-        "Не удалось завершить обращение. Проверьте его статус."
+        "Не удалось завершить обращение."
     );
   } finally {
     setSending(false);
@@ -1241,7 +1253,6 @@ const handleNewMessage = async (message) => {
     loadSupportUnreadCount,
   ]);
 
-  // Завершение разговора клиентом.
  // Завершение разговора клиентом.
 const handleCloseConversation = async () => {
   if (!conversation?._id || closing) return;
@@ -1807,7 +1818,8 @@ return (
           type="submit"
           disabled={!text.trim() || sending || loading}
           aria-label="Отправить ответ клиенту"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#101d3b] text-white transition hover:bg-[#1764d8] disabled:cursor-not-allowed disabled:bg-slate-300"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl   bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
+ text-white transition hover:bg-[#1764d8] disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           <Send size={18} />
         </button>
@@ -2026,7 +2038,8 @@ return (
   type="button"
   onClick={handleNewConversation}
   disabled={loading}
-  className="mt-4 mb-2 h-12 w-full max-w-80 shrink-0 rounded-xl bg-[#101d3b] font-semibold text-white transition hover:bg-[#1764d8] disabled:opacity-50"
+  className="mt-4 mb-2 h-12 w-full max-w-80 shrink-0 rounded-xl   bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
+ font-semibold text-white transition hover:bg-[#1764d8] disabled:opacity-50"
 >
   {loading ? "Открываем..." : "Начать новый разговор"}
 </button>
@@ -2217,23 +2230,21 @@ return (
                       rows={1}
                       maxLength={5000}
                       placeholder="Напишите сообщение..."
-                      disabled={
-                        sending || loading || !conversation?._id || isClosed
-                      }
+                      disabled={sending || loading || isClosed}
                       className="min-h-11 max-h-25 min-w-0 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
                     />
 
                     <button
                       type="submit"
                       disabled={
-                        !text.trim() ||
-                        sending ||
-                        loading ||
-                        !conversation?._id ||
-                        isClosed
-                      }
+  !text.trim() ||
+  sending ||
+  loading ||
+  isClosed
+}
                       aria-label="Отправить сообщение"
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#101d3b] text-white transition hover:bg-[#1764d8] disabled:cursor-not-allowed disabled:bg-slate-300"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl   bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
+ text-white transition hover:bg-[#1764d8] disabled:cursor-not-allowed disabled:bg-slate-300"
                     >
                       <Send size={18} />
                     </button>

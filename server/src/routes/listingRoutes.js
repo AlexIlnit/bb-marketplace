@@ -1,4 +1,6 @@
+
 import express from "express";
+
 import {
   getListings,
   getListingById,
@@ -6,25 +8,50 @@ import {
   deleteListing,
   updateListing,
   promoteListing,
-  getListingsCount
+  getListingsCount,
 } from "../controllers/listingController.js";
 
-import { authMiddleware } from "../middleware/auth.js";
-import { upload } from "../middleware/upload.js";
+import {
+  authMiddleware,
+  activeUserOnly,
+} from "../middleware/auth.js";
 
+import { upload } from "../middleware/upload.js";
 
 const router = express.Router();
 
-router.patch("/:id/promote", authMiddleware, promoteListing);
+// Продвижение объявления
+router.patch(
+  "/:id/promote",
+  authMiddleware,
+  activeUserOnly,
+  promoteListing
+);
 
+// Получение объявлений
 router.get("/count", getListingsCount);
 router.get("/", getListings);
 router.get("/:id", getListingById);
 
-// 🔒 auth
-// router.post("/", authMiddleware, createListing);
+// Удаление своего объявления
 router.delete("/:id", authMiddleware, deleteListing);
-router.put( "/:id", authMiddleware, upload.array("images", 5), updateListing);
-router.post("/", authMiddleware, upload.array("images", 5), createListing);
+
+// Редактирование объявления
+router.put(
+  "/:id",
+  authMiddleware,
+  activeUserOnly,
+  upload.array("images", 5),
+  updateListing
+);
+
+// Создание объявления
+router.post(
+  "/",
+  authMiddleware,
+  activeUserOnly,
+  upload.array("images", 5),
+  createListing
+);
 
 export default router;

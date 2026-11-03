@@ -4,11 +4,11 @@ import Listing from "../models/Listing.js";
 import { adminOnly } from "../middleware/adminMiddleware.js";
 import { createNotification } from "../utils/createNotification.js";
 import { authMiddleware } from "../middleware/auth.js";
-import { changeAdminPassword, toggleAdmin, approveListing } from "../controllers/adminController.js";
+import { changeAdminPassword, toggleAdmin, approveListing, toggleModerator} from "../controllers/adminController.js";
 import bcrypt from "bcryptjs";
 import { getSupportRatings } from "../controllers/adminController.js";
 import { toggleUserSupport } from "../controllers/toggleUserSupport.js";
-import { supportOnly} from "../middleware/auth.js";
+import { supportOnly, moderatorOrAdmin} from "../middleware/auth.js";
 import { getSupportConversations } from "../controllers/chatController.js";
 
 
@@ -55,6 +55,8 @@ router.delete("/users/:id", authMiddleware, adminOnly, async (req, res) => {
   res.json({ success: true });
 });
 
+router.patch("/users/:id/moderator", authMiddleware, adminOnly, toggleModerator);
+
 router.patch("/users/:id/admin", authMiddleware, adminOnly, toggleAdmin);
 
 router.patch("/users/:id/block", authMiddleware, adminOnly, async (req, res) => {
@@ -80,47 +82,112 @@ router.patch("/users/:id/block", authMiddleware, adminOnly, async (req, res) => 
   }
 });
 
+
 /* ================= LISTINGS ================= */
 
-router.get("/listings", authMiddleware, adminOnly, async (req, res) => {
-  const listings = await Listing.find()
-    .populate("user")
-    .populate("category", "name slug") // 👈 ДОБАВИТЬ
-    .sort({ createdAt: -1 });
+// Администратор видит все объявления.
+// Модератор — только ожидающие модерации.
+router.get(
+  "/listings",
+  authMiddleware,
+  moderatorOrAdmin,
+  async (req, res) => {
+    try {
+      const filter =
+        req.user.role === "moderator"
+          ? { status: "pending" }
+          : {};
 
-  res.json(listings);
-});
+      const listings = await Listing.find(filter)
+        .populate(
+          "user",
+          "name email avatar phone role points rating createdAt"
+        )
+        .populate("category", "name slug")
+        .sort({ createdAt: -1 })
+        .lean();
 
-router.patch("/listings/:id/approve", authMiddleware, adminOnly, approveListing);
+      return res.json(listings);
+    } catch (err) {
+      console.error("GET ADMIN LISTINGS ERROR:", err);
 
-router.patch("/listings/:id/reject", authMiddleware, adminOnly, async (req, res) => {
-  try {
-    const listing = await Listing.findById(req.params.id);
-
-    if (!listing) {
-      return res.status(404).json({ message: "Listing не найден" });
+      return res.status(500).json({
+        message: "Не удалось загрузить объявления",
+      });
     }
-
-    listing.status = "rejected";
-    await listing.save();
-
-    await createNotification(
-      listing.user,
-      "Ваше объявление отклонено ❌. Исправьте его и отправьте снова.",
-      "error"
-    );
-
-    res.json(listing);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: err.message });
   }
-});
+);
 
-router.delete("/listings/:id", authMiddleware, adminOnly, async (req, res) => {
-  await Listing.findByIdAndDelete(req.params.id);
-  res.json({ success: true });
-});
+// Одобрение — администратор или модератор.
+router.patch(
+  "/listings/:id/approve",
+  authMiddleware,
+  moderatorOrAdmin,
+  approveListing
+);
+
+// Отклонение — администратор или модератор.
+router.patch(
+  "/listings/:id/reject",
+  authMiddleware,
+  moderatorOrAdmin,
+  async (req, res) => {
+    try {
+      const listing = await Listing.findById(req.params.id);
+
+      if (!listing) {
+        return res.status(404).json({
+          message: "Объявление не найдено",
+        });
+      }
+
+      listing.status = "rejected";
+      await listing.save();
+
+      await createNotification(
+        listing.user,
+        "Ваше объявление отклонено ❌. Исправьте его и отправьте снова.",
+        "error"
+      );
+
+      return res.json(listing);
+    } catch (err) {
+      console.error("REJECT LISTING ERROR:", err);
+
+      return res.status(500).json({
+        message: "Не удалось отклонить объявление",
+      });
+    }
+  }
+);
+
+// Удаление объявлений — только администратор.
+router.delete(
+  "/listings/:id",
+  authMiddleware,
+  adminOnly,
+  async (req, res) => {
+    try {
+      const listing = await Listing.findByIdAndDelete(
+        req.params.id
+      );
+
+      if (!listing) {
+        return res.status(404).json({
+          message: "Объявление не найдено",
+        });
+      }
+
+      return res.json({
+        success: true,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        message: err.message,
+      });
+    }
+  }
+);
 
 router.put("/me/avatar", authMiddleware, adminOnly, async (req, res) => {
   try {

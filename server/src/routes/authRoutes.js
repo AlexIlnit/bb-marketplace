@@ -15,9 +15,25 @@ import bcrypt from "bcryptjs";
 const router = express.Router();
 
 router.get("/me", authMiddleware, async (req, res) => {
-  const user = await User.findById(req.user._id).select("-password");
+  try {
+    const user = await User.findById(req.user._id).select(
+      "-password -loginCode -loginCodeExpires"
+    );
 
-  res.json(user);
+    if (!user) {
+      return res.status(404).json({
+        message: "Пользователь не найден",
+      });
+    }
+
+    return res.json(user);
+  } catch (error) {
+    console.error("GET /auth/me ERROR:", error);
+
+    return res.status(500).json({
+      message: "Ошибка получения профиля",
+    });
+  }
 });
 
 router.post("/register", register);

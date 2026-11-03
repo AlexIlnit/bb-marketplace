@@ -1,6 +1,9 @@
 import express from "express";
 
-import { authMiddleware } from "../middleware/auth.js";
+import {
+  authMiddleware,
+  activeUserOnly,
+} from "../middleware/auth.js";
 
 import {
   createRating,
@@ -17,16 +20,17 @@ router.post(
   createRating
 );
 
-// Получить отзывы продавца
+// Получить отзывы продавца — доступно всем
 router.get(
   "/:sellerId",
   getSellerRatings
 );
 
-// Ответить на отзыв
+// Ответить на отзыв или изменить ответ
 router.patch(
   "/:ratingId/reply",
   authMiddleware,
+  activeUserOnly,
   replyToRating
 );
 

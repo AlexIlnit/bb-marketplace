@@ -39,3 +39,6 @@ export const getSupportRatings = async () => {
 
 export const toggleSupport = (id) =>
   api.patch(`/admin/users/${id}/support`);
+
+export const toggleModerator = (id) =>
+  api.patch(`/admin/users/${id}/moderator`);

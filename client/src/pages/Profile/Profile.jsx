@@ -10,7 +10,12 @@ import { uploadImage } from "../../api/uploadApi";
 import { getMe } from "../../api/userApi";
 import api from "../../api/axios";
 import { Helmet } from "react-helmet-async";
-import { LogOut } from "lucide-react";
+import {
+  LogOut,
+  ShieldAlert,
+  MessageCircle,
+  AlertTriangle,
+} from "lucide-react";
 import { updateProfile } from "../../api/userApi";
 import { promoteListing } from "../../api/listingApi";
 import { getSellerRatings, replyToRating } from "../../api/ratingApi";
@@ -20,6 +25,11 @@ import { getSellerRatings, replyToRating } from "../../api/ratingApi";
 export default function Profile() {
   const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
+
+  const isAdmin = user?.role === "admin";
+  const isModerator = user?.role === "moderator";
+  const isStaff = isAdmin || isModerator;
+  const isBlocked = user?.isBlocked === true;
 
   const [searchParams] = useSearchParams();
 
@@ -176,7 +186,7 @@ const checkPasswordStrength = (password) => {
 };
 
 const handleReplyToRating = async (ratingId) => {
-  if (!replyText.trim()) {
+  if (isBlocked || !replyText.trim()) {
     return;
   }
 
@@ -198,7 +208,6 @@ const handleReplyToRating = async (ratingId) => {
 
     setReplyRatingId(null);
     setReplyText("");
-
   } catch (error) {
     alert(
       error?.response?.data?.message ||
@@ -519,6 +528,70 @@ setProfileModal(false);
           Профиль
         </h1>
 
+        {/* УВЕДОМЛЕНИЕ О БЛОКИРОВКЕ */}
+{user?.isBlocked && (
+  <section
+    className="mb-6 overflow-hidden rounded-2xl border border-red-200 bg-white shadow-sm"
+    role="alert"
+  >
+    <div className="flex items-start gap-3 border-b border-red-100 bg-red-50 p-4 sm:p-5">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+        <ShieldAlert size={25} />
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <h2 className="text-lg font-extrabold text-red-800">
+          Ваш аккаунт заблокирован
+        </h2>
+
+        <p className="mt-1 text-sm leading-6 text-red-700">
+          Администрация BB ограничила доступ к некоторым возможностям
+          вашего аккаунта.
+        </p>
+      </div>
+
+      <span className="hidden rounded-full border border-red-200 bg-white px-3 py-1 text-xs font-bold text-red-700 sm:inline-flex">
+        Блокировка
+      </span>
+    </div>
+
+    <div className="space-y-3 p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <AlertTriangle
+          size={18}
+          className="mt-0.5 shrink-0 text-amber-600"
+        />
+
+        <div>
+          <p className="text-sm font-bold text-slate-800">
+            Что ограничено?
+          </p>
+
+          <p className="mt-1 text-sm leading-6 text-slate-600">
+            Вы не можете размещать новые объявления, редактировать
+            существующие и продвигать их в ТОП.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-slate-500">
+          Если вы считаете блокировку ошибочной, обратитесь в службу поддержки.
+        </p>
+
+        <button
+          type="button"
+          onClick={handleContactAdmin}
+          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"
+        >
+          <MessageCircle size={16} />
+          Связаться с поддержкой
+        </button>
+      </div>
+    </div>
+  </section>
+)}
+
 {/* PROFILE HEADER */}
 <section className="relative mb-7 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-sm">
   {/* Верхняя декоративная панель */}
@@ -622,6 +695,16 @@ setProfileModal(false);
       </Link>
     )}
 
+    {isStaff && (
+  <Link
+    to="/admin"
+    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-slate-800"
+  >
+    <span>🛡️</span>
+    {isModerator ? "Панель модератора" : "Панель администратора"}
+  </Link>
+)}
+
     <button
       type="button"
       onClick={() => setProfileModal(true)}
@@ -652,11 +735,11 @@ setProfileModal(false);
       </span>
     </div>
 
-    {user?.isBlocked && (
+    {/* {user?.isBlocked && (
       <div className="w-full rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
         Размещение и редактирование объявлений временно недоступны.
       </div>
-    )}
+    )} */}
   </div>
 </section>
 
@@ -1385,42 +1468,33 @@ setProfileModal(false);
                   {hasReply ? "Вы ответили на этот отзыв" : "Ответьте, чтобы поддержать диалог"}
                 </span>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isReplyOpen) {
-                      setReplyRatingId(null);
-                      setReplyText("");
-                    } else {
-                      setReplyRatingId(rating?._id);
-                      setReplyText(rating?.sellerReply?.text || "");
-                    }
-                  }}
-                  className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition focus:outline-none focus:ring-4 ${
-                    isReplyOpen
-                      ? "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 focus:ring-slate-100"
-                      : hasReply
-                        ? "border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 focus:ring-emerald-100"
-                        : "bg-blue-600 text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 focus:ring-blue-100"
-                  }`}
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                    {isReplyOpen ? (
-                      <path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" />
-                    ) : (
-                      <path d="m12 20 9-11-9-5-9 5 9 11Zm0 0V9" strokeLinecap="round" strokeLinejoin="round" />
-                    )}
-                  </svg>
-                  {isReplyOpen
-                    ? "Закрыть"
-                    : hasReply
-                      ? "Изменить ответ"
-                      : "Ответить на отзыв"}
-                </button>
+                {!isBlocked && (
+  <button
+    type="button"
+    onClick={() => {
+      if (isReplyOpen) {
+        setReplyRatingId(null);
+        setReplyText("");
+      } else {
+        setReplyRatingId(rating?._id);
+        setReplyText(rating?.sellerReply?.text || "");
+      }
+    }}
+    className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition focus:outline-none focus:ring-4 ${
+      isReplyOpen
+        ? "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 focus:ring-slate-100"
+        : hasReply
+          ? "border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 focus:ring-emerald-100"
+          : "bg-blue-600 text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 focus:ring-blue-100"
+    }`}
+  >
+    {isReplyOpen ? "Закрыть" : hasReply ? "Изменить ответ" : "Ответить на отзыв"}
+  </button>
+)}
               </div>
 
               {/* ФОРМА ОТВЕТА */}
-              {isReplyOpen && (
+              {!isBlocked && isReplyOpen && (
                 <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/50 p-4 sm:ml-18 sm:p-5">
                   <label
                     htmlFor={`reply-${rating?._id}`}

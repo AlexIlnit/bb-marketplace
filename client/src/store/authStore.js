@@ -19,6 +19,7 @@ export const useAuthStore = create((set) => ({
     const normalizedUser = {
       ...user,
       _id: user._id || user.id,
+      isBlocked: Boolean(user.isBlocked),
     };
 
     const currentToken = token || localStorage.getItem("token");
@@ -32,6 +33,24 @@ export const useAuthStore = create((set) => ({
     set({
       user: normalizedUser,
       token: currentToken || null,
+    });
+  },
+
+  // Обновление отдельных полей пользователя без потери остальных данных
+  updateUser: (updates) => {
+    set((state) => {
+      if (!state.user) return state;
+
+      const updatedUser = {
+        ...state.user,
+        ...updates,
+      };
+
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+
+      return {
+        user: updatedUser,
+      };
     });
   },
 
