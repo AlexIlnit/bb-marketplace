@@ -847,7 +847,8 @@ export const sendAdminNotification = async (req, res) => {
 export const addUserPoints = async (req, res) => {
   try {
     const { userId } = req.params;
-    const { amount, reason } = req.body;
+    const amount = Number(req.body.amount);
+    const reason = String(req.body.reason || "").trim();
 
     if (!mongoose.Types.ObjectId.isValid(userId)) {
       return res.status(400).json({
@@ -855,28 +856,57 @@ export const addUserPoints = async (req, res) => {
       });
     }
 
-    const points = Number(amount);
-
     if (
-      !Number.isSafeInteger(points) ||
-      points < 1 ||
-      points > 100000
+      !Number.isSafeInteger(amount) ||
+      amount === 0 ||
+      Math.abs(amount) > 100000
     ) {
       return res.status(400).json({
-        message: "Количество баллов должно быть целым числом от 1 до 100000",
+        message: "Сумма должна быть целым числом от 1 до 100000",
       });
     }
 
-    const user = await User.findByIdAndUpdate(
-      userId,
-      {
-        $inc: { points },
-      },
-      {
-        new: true,
-        runValidators: true,
+    let user;
+
+    if (amount > 0) {
+      // Начисление
+      user = await User.findByIdAndUpdate(
+        userId,
+        { $inc: { points: amount } },
+        { new: true, runValidators: true }
+      );
+    } else {
+      // Списание с проверкой достаточного баланса
+      const deduction = Math.abs(amount);
+
+      user = await User.findOneAndUpdate(
+        {
+          _id: userId,
+          points: { $gte: deduction },
+        },
+        {
+          $inc: { points: -deduction },
+        },
+        {
+          new: true,
+          runValidators: true,
+        }
+      );
+
+      if (!user) {
+        const existingUser = await User.findById(userId);
+
+        if (!existingUser) {
+          return res.status(404).json({
+            message: "Пользователь не найден",
+          });
+        }
+
+        return res.status(400).json({
+          message: `Недостаточно баллов. Баланс пользователя: ${existingUser.points || 0}`,
+        });
       }
-    ).select("-password -__v");
+    }
 
     if (!user) {
       return res.status(404).json({
@@ -885,17 +915,21 @@ export const addUserPoints = async (req, res) => {
     }
 
     return res.json({
-      success: true,
-      message: `Начислено ${points} баллов`,
-      pointsAdded: points,
+      message:
+        amount > 0
+          ? `Начислено ${amount} баллов`
+          : `Списано ${Math.abs(amount)} баллов`,
+      pointsAdded: amount > 0 ? amount : 0,
+      pointsDeducted: amount < 0 ? Math.abs(amount) : 0,
       points: user.points,
+      reason,
       user,
     });
   } catch (error) {
-    console.error("ADD USER POINTS ERROR:", error);
+    console.error("Ошибка изменения баллов:", error);
 
     return res.status(500).json({
-      message: "Не удалось начислить баллы",
+      message: "Не удалось изменить баланс пользователя",
     });
   }
 };

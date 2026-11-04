@@ -29,6 +29,8 @@ import {
   ChevronRight,
   Bell,
   Send,
+  Plus,
+  Minus
 } from "lucide-react";
 
 export default function UsersTable({ users, reload, setUsers }) {
@@ -56,6 +58,8 @@ const [savingPoints, setSavingPoints] = useState(false);
 const [pointsError, setPointsError] = useState("");
 const [pointsSuccess, setPointsSuccess] = useState("");
 
+const [pointsAction, setPointsAction] = useState("add");
+
 // Открытие окна отправки уведомления
 const openNotificationModal = (user = null) => {
   setNotificationTarget(user);
@@ -75,15 +79,22 @@ const openPointsModal = () => {
   setPointsError("");
   setPointsSuccess("");
   setPointsModal(true);
+  setPointsAction("add");
 };
 
 const handleAddPoints = async () => {
-  if (!selectedUser || savingPoints) return;
-
   const amount = Number(pointsAmount);
 
-  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 100000) {
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 100000) {
     setPointsError("Введите целое число от 1 до 100000");
+    return;
+  }
+
+  if (
+    pointsAction === "subtract" &&
+    amount > Number(selectedUser?.points || 0)
+  ) {
+    setPointsError("Недостаточно баллов на балансе пользователя");
     return;
   }
 
@@ -92,32 +103,36 @@ const handleAddPoints = async () => {
     setPointsError("");
     setPointsSuccess("");
 
+    const signedAmount =
+      pointsAction === "subtract" ? -amount : amount;
+
     const response = await addUserPoints(selectedUser._id, {
-      amount,
-      reason: pointsReason.trim(),
+      amount: signedAmount,
+      reason: pointsReason,
     });
 
-    const updatedUser = response.data?.user;
+    const updatedUser = response.data.user;
 
-    if (!updatedUser) {
-      throw new Error("Сервер не вернул обновлённые данные пользователя");
-    }
+    setSelectedUser(updatedUser);
 
-    updateUser(updatedUser);
-
-    setPointsSuccess(
-      `Успешно начислено ${response.data.pointsAdded} баллов`
+    setUsers((prev) =>
+      prev.map((user) =>
+        user._id === updatedUser._id ? updatedUser : user
+      )
     );
 
-    setPointsAmount("10");
+    setPointsSuccess(
+      pointsAction === "add"
+        ? `Успешно начислено ${amount} баллов`
+        : `Успешно списано ${amount} баллов`
+    );
+
+    setPointsAmount("");
     setPointsReason("");
   } catch (error) {
-    console.error("ADD USER POINTS ERROR:", error);
-
     setPointsError(
-      error?.response?.data?.message ||
-        error.message ||
-        "Не удалось начислить баллы"
+      error.response?.data?.message ||
+        "Не удалось изменить баланс пользователя"
     );
   } finally {
     setSavingPoints(false);
@@ -545,7 +560,7 @@ const handleSendNotification = async () => {
       onClick={() => setSelectedUser(u)}
       className="
         w-full text-left
-        grid grid-cols-[minmax(0,1fr)_auto]
+        grid grid-cols-1
         md:grid-cols-[minmax(180px,1.5fr)_minmax(130px,1fr)_80px_90px_90px_90px_24px]
         gap-3 items-center
         px-4 md:px-5 py-3
@@ -666,7 +681,7 @@ const handleSendNotification = async () => {
 
       {/* МОБИЛЬНАЯ ИНФОРМАЦИЯ */}
 
-      <div className="col-span-2 md:hidden flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 -mt-1">
+      <div className="md:hidden flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 -mt-1">
 
         <span>
           {u.isBlocked ? (
@@ -967,12 +982,50 @@ const handleSendNotification = async () => {
             <Star size={22} />
           </div>
         </div>
+<div className="grid grid-cols-2 gap-2 p-1 bg-gray-100 rounded-xl">
+  <button
+    type="button"
+    onClick={() => {
+      setPointsAction("add");
+      setPointsError("");
+      setPointsSuccess("");
+    }}
+    className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition ${
+      pointsAction === "add"
+        ? "bg-white text-emerald-700 shadow-sm"
+        : "text-gray-500 hover:text-gray-700"
+    }`}
+  >
+    <Plus size={16} />
+    Начислить
+  </button>
 
+  <button
+    type="button"
+    onClick={() => {
+      setPointsAction("subtract");
+      setPointsError("");
+      setPointsSuccess("");
+    }}
+    className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition ${
+      pointsAction === "subtract"
+        ? "bg-white text-red-600 shadow-sm"
+        : "text-gray-500 hover:text-gray-700"
+    }`}
+  >
+    <Minus size={16} />
+    Списать
+  </button>
+</div>
         {/* Количество */}
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">
-            Количество баллов
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+  {pointsAction === "add"
+    ? "Количество баллов для начисления"
+    : "Количество баллов для списания"}
+</label>
+
+          
 
           <input
             type="number"
@@ -987,27 +1040,54 @@ const handleSendNotification = async () => {
           />
 
           <p className="text-xs text-gray-400 mt-2">
-            Можно начислить от 1 до 100 000 баллов.
-          </p>
+  {pointsAction === "add"
+    ? "Можно начислить от 1 до 100 000 баллов."
+    : `Можно списать от 1 до ${Number(selectedUser.points || 0).toLocaleString("ru-RU")} баллов.`}
+</p>
         </div>
+
+        
 
         {/* Предварительный результат */}
         {Number.isSafeInteger(Number(pointsAmount)) &&
-          Number(pointsAmount) > 0 &&
-          Number(pointsAmount) <= 100000 && (
-            <div className="rounded-xl bg-indigo-50 border border-indigo-100 p-3 flex items-center justify-between">
-              <span className="text-sm text-gray-600">
-                Баланс после начисления
-              </span>
+  Number(pointsAmount) > 0 &&
+  Number(pointsAmount) <= 100000 && (
+    <div
+      className={`rounded-xl p-3 text-sm ${
+        pointsAction === "add"
+          ? "bg-emerald-50 text-emerald-700"
+          : "bg-red-50 text-red-700"
+      }`}
+    >
+      <div className="flex justify-between items-center gap-2">
+        <span>
+          {pointsAction === "add" ? "Будет начислено:" : "Будет списано:"}
+        </span>
+        <strong>
+          {pointsAction === "subtract" ? "−" : "+"}
+          {Number(pointsAmount).toLocaleString("ru-RU")} баллов
+        </strong>
+      </div>
 
-              <span className="font-bold text-indigo-700">
-                {(
-                  Number(selectedUser.points || 0) +
-                  Number(pointsAmount)
-                ).toLocaleString("ru-RU")} баллов
-              </span>
-            </div>
-          )}
+      <div className="flex justify-between items-center gap-2 mt-2">
+        <span>Баланс после операции:</span>
+        <strong>
+          {(
+            Number(selectedUser.points || 0) +
+            (pointsAction === "subtract" ? -1 : 1) *
+              Number(pointsAmount)
+          ).toLocaleString("ru-RU")} баллов
+        </strong>
+      </div>
+
+      {pointsAction === "subtract" &&
+        Number(pointsAmount) > Number(selectedUser.points || 0) && (
+          <p className="mt-2 font-medium">
+            Недостаточно баллов для списания.
+          </p>
+        )}
+    </div>
+  )}
 
         {pointsError && (
           <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
@@ -1033,11 +1113,12 @@ const handleSendNotification = async () => {
 
           <button
             disabled={
-              savingPoints ||
-              !Number.isSafeInteger(Number(pointsAmount)) ||
-              Number(pointsAmount) < 1 ||
-              Number(pointsAmount) > 100000
-            }
+  savingPoints ||
+  !Number(pointsAmount) ||
+  Number(pointsAmount) <= 0 ||
+  (pointsAction === "subtract" &&
+    Number(pointsAmount) > Number(selectedUser?.points || 0))
+}
             onClick={handleAddPoints}
             className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center justify-center gap-2 transition disabled:opacity-50"
           >
@@ -1047,7 +1128,11 @@ const handleSendNotification = async () => {
               <Star size={17} />
             )}
 
-            {savingPoints ? "Начисление..." : "Начислить"}
+            {savingPoints
+  ? "Обработка..."
+  : pointsAction === "add"
+    ? "Начислить баллы"
+    : "Списать баллы"}
           </button>
         </div>
       </div>
@@ -1353,7 +1438,7 @@ const handleSendNotification = async () => {
     className="w-full mt-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center justify-center gap-2 transition disabled:opacity-50"
   >
     <Star size={17} />
-    Начислить баллы
+    Баллы: управление
   </button>
 </section>
 
