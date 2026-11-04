@@ -6,7 +6,7 @@ import { createNotification } from "../utils/createNotification.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { changeAdminPassword, toggleAdmin, approveListing, toggleModerator} from "../controllers/adminController.js";
 import bcrypt from "bcryptjs";
-import { getSupportRatings, clearSupportRatings, sendAdminNotification} from "../controllers/adminController.js";
+import { getSupportRatings, clearSupportRatings, sendAdminNotification, addUserPoints} from "../controllers/adminController.js";
 import { toggleUserSupport } from "../controllers/toggleUserSupport.js";
 import { supportOnly, moderatorOrAdmin} from "../middleware/auth.js";
 import { getSupportConversations } from "../controllers/chatController.js";
@@ -231,5 +231,7 @@ router.patch("/users/:id/support", authMiddleware, adminOnly, toggleUserSupport)
 router.get("/support/conversations", authMiddleware, supportOnly, getSupportConversations);
 
 router.post("/notifications/send", authMiddleware, adminOnly, sendAdminNotification);
+
+router.post("/users/:userId/points", authMiddleware, adminOnly, addUserPoints);
 
 export default router;

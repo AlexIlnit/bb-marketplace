@@ -21,7 +21,7 @@ export default function SocketProvider({ children }) {
       currentUserId = user._id;
 
       const handleConnect = () => {
-        console.log("🟢 Socket connected");
+        
         socket.emit("addUser", user._id);
       };
 

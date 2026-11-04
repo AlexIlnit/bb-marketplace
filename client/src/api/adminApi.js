@@ -51,3 +51,6 @@ export const toggleModerator = (id) =>
 // Отправка уведомления пользователю или всем пользователям
 export const sendAdminNotification = (data) =>
   api.post("/admin/notifications/send", data);
+
+export const addUserPoints = (userId, data) =>
+  api.post(`/admin/users/${userId}/points`, data);

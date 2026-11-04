@@ -843,3 +843,59 @@ export const sendAdminNotification = async (req, res) => {
     });
   }
 };
+
+export const addUserPoints = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { amount, reason } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({
+        message: "Некорректный ID пользователя",
+      });
+    }
+
+    const points = Number(amount);
+
+    if (
+      !Number.isSafeInteger(points) ||
+      points < 1 ||
+      points > 100000
+    ) {
+      return res.status(400).json({
+        message: "Количество баллов должно быть целым числом от 1 до 100000",
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      userId,
+      {
+        $inc: { points },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    ).select("-password -__v");
+
+    if (!user) {
+      return res.status(404).json({
+        message: "Пользователь не найден",
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `Начислено ${points} баллов`,
+      pointsAdded: points,
+      points: user.points,
+      user,
+    });
+  } catch (error) {
+    console.error("ADD USER POINTS ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось начислить баллы",
+    });
+  }
+};

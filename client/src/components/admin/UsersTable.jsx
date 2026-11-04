@@ -7,6 +7,7 @@ import {
   toggleSupport,
   toggleModerator,
   sendAdminNotification,
+  addUserPoints,
 } from "../../api/adminApi";
 
 import {
@@ -48,6 +49,13 @@ const [sendingNotification, setSendingNotification] = useState(false);
 const [notificationError, setNotificationError] = useState("");
 const [notificationSuccess, setNotificationSuccess] = useState("");
 
+const [pointsModal, setPointsModal] = useState(false);
+const [pointsAmount, setPointsAmount] = useState("10");
+const [pointsReason, setPointsReason] = useState("");
+const [savingPoints, setSavingPoints] = useState(false);
+const [pointsError, setPointsError] = useState("");
+const [pointsSuccess, setPointsSuccess] = useState("");
+
 // Открытие окна отправки уведомления
 const openNotificationModal = (user = null) => {
   setNotificationTarget(user);
@@ -59,6 +67,61 @@ const openNotificationModal = (user = null) => {
   setNotificationSuccess("");
 
   setNotificationModal(true);
+};
+
+const openPointsModal = () => {
+  setPointsAmount("10");
+  setPointsReason("");
+  setPointsError("");
+  setPointsSuccess("");
+  setPointsModal(true);
+};
+
+const handleAddPoints = async () => {
+  if (!selectedUser || savingPoints) return;
+
+  const amount = Number(pointsAmount);
+
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 100000) {
+    setPointsError("Введите целое число от 1 до 100000");
+    return;
+  }
+
+  try {
+    setSavingPoints(true);
+    setPointsError("");
+    setPointsSuccess("");
+
+    const response = await addUserPoints(selectedUser._id, {
+      amount,
+      reason: pointsReason.trim(),
+    });
+
+    const updatedUser = response.data?.user;
+
+    if (!updatedUser) {
+      throw new Error("Сервер не вернул обновлённые данные пользователя");
+    }
+
+    updateUser(updatedUser);
+
+    setPointsSuccess(
+      `Успешно начислено ${response.data.pointsAdded} баллов`
+    );
+
+    setPointsAmount("10");
+    setPointsReason("");
+  } catch (error) {
+    console.error("ADD USER POINTS ERROR:", error);
+
+    setPointsError(
+      error?.response?.data?.message ||
+        error.message ||
+        "Не удалось начислить баллы"
+    );
+  } finally {
+    setSavingPoints(false);
+  }
 };
 
 // Отправка уведомления
@@ -102,13 +165,6 @@ const handleSendNotification = async () => {
 
     setNotificationMessage("");
     setNotificationLink("");
-
-    setNotificationSuccess(
-  `Уведомление успешно отправлено. Получателей: ${count}.`
-);
-
-setNotificationMessage("");
-setNotificationLink("");
 
   } catch (error) {
     console.error("SEND ADMIN NOTIFICATION ERROR:", error);
@@ -465,182 +521,198 @@ setNotificationLink("");
 
         {/* ЗАГОЛОВОК ТАБЛИЦЫ */}
 
-        <div className="hidden md:grid grid-cols-[minmax(180px,1.5fr)_minmax(130px,1fr)_90px_100px_100px_35px] gap-3 px-5 py-3 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-          <div>Пользователь</div>
-          <div>Роли</div>
-          <div>Статус</div>
-          <div>Объявления</div>
-          <div>Рейтинг</div>
-          <div></div>
-        </div>
+<div className="hidden md:grid grid-cols-[minmax(180px,1.5fr)_minmax(130px,1fr)_80px_90px_90px_90px_24px] gap-3 px-5 py-3 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+  <div>Пользователь</div>
+  <div>Роли</div>
+  <div>Статус</div>
+  <div>Объявления</div>
+  <div>Рейтинг</div>
+  <div>Баллы</div>
+  <div></div>
+</div>
 
         {/* СТРОКИ */}
 
-        <div className="divide-y divide-gray-100">
+        {/* СТРОКИ */}
 
-          {filteredUsers.map((u) => (
+<div className="divide-y divide-gray-100">
 
-            <button
-              type="button"
-              key={u._id}
-              onClick={() => setSelectedUser(u)}
-              className="w-full text-left grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(180px,1.5fr)_minmax(130px,1fr)_90px_100px_100px_35px] gap-3 items-center px-4 md:px-5 py-3 hover:bg-gray-50 transition group"
-            >
+  {filteredUsers.map((u) => (
 
-              {/* ПОЛЬЗОВАТЕЛЬ */}
+    <button
+      type="button"
+      key={u._id}
+      onClick={() => setSelectedUser(u)}
+      className="
+        w-full text-left
+        grid grid-cols-[minmax(0,1fr)_auto]
+        md:grid-cols-[minmax(180px,1.5fr)_minmax(130px,1fr)_80px_90px_90px_90px_24px]
+        gap-3 items-center
+        px-4 md:px-5 py-3
+        hover:bg-gray-50 transition group
+      "
+    >
 
-              <div className="flex items-center gap-3 min-w-0">
+      {/* ПОЛЬЗОВАТЕЛЬ */}
 
-                {u.avatar ? (
-                  <img
-                    src={u.avatar}
-                    alt={u.name}
-                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-gray-100"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold shrink-0">
-                    {u.name?.charAt(0)?.toUpperCase() || "?"}
-                  </div>
-                )}
+      <div className="flex items-center gap-3 min-w-0">
 
-                <div className="min-w-0">
+        {u.avatar ? (
+          <img
+            src={u.avatar}
+            alt={u.name}
+            className="w-10 h-10 rounded-full object-cover shrink-0 border border-gray-100"
+          />
+        ) : (
+          <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold shrink-0">
+            {u.name?.charAt(0)?.toUpperCase() || "?"}
+          </div>
+        )}
 
-                  <div className="font-semibold text-sm text-gray-900 truncate">
-                    {u.name}
-                  </div>
+        <div className="min-w-0">
 
-                  <div className="text-xs text-gray-500 truncate">
-                    {u.email}
-                  </div>
+          <div className="font-semibold text-sm text-gray-900 truncate">
+            {u.name}
+          </div>
 
-                  <div className="md:hidden flex flex-wrap gap-1 mt-1.5">
-                    {currentRoleNames(u).map((role) => (
-                      <span
-                        key={role}
-                        className="text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded-md"
-                      >
-                        {role}
-                      </span>
-                    ))}
-                  </div>
+          <div className="text-xs text-gray-500 truncate">
+            {u.email}
+          </div>
 
-                </div>
-
-              </div>
-
-              {/* РОЛИ */}
-
-              <div className="hidden md:flex flex-wrap gap-1">
-
-                {u.role === "admin" && (
-                  <RoleBadge color="red">
-                    Админ
-                  </RoleBadge>
-                )}
-
-                {u.role === "moderator" && (
-                  <RoleBadge color="purple">
-                    Модератор
-                  </RoleBadge>
-                )}
-
-                {u.isSupport && (
-                  <RoleBadge color="emerald">
-                    Оператор
-                  </RoleBadge>
-                )}
-
-                {u.role !== "admin" &&
-                  u.role !== "moderator" &&
-                  !u.isSupport && (
-                    <RoleBadge color="blue">
-                      Пользователь
-                    </RoleBadge>
-                  )}
-
-              </div>
-
-              {/* СТАТУС */}
-
-              <div className="hidden md:block">
-                <span className={`text-xs font-medium px-2 py-1 rounded-full ${
-                  u.isBlocked
-                    ? "bg-red-50 text-red-600"
-                    : "bg-green-50 text-green-700"
-                }`}>
-                  {u.isBlocked ? "Блок" : "Активен"}
-                </span>
-              </div>
-
-              {/* ОБЪЯВЛЕНИЯ */}
-
-              <div className="hidden md:block text-sm font-semibold text-gray-700">
-                {u.listingsCount || 0}
-              </div>
-
-              {/* РЕЙТИНГ */}
-
-              <div className="hidden md:block text-sm text-gray-700">
-                <span className="text-yellow-500">★</span>{" "}
-                {Number(u.rating?.average || 0).toFixed(1)}
-                <span className="text-xs text-gray-400 ml-1">
-                  ({u.rating?.count || 0})
-                </span>
-              </div>
-
-              {/* ПЕРЕХОД */}
-
-              <div className="flex items-center justify-end">
-                <ChevronRight
-                  size={19}
-                  className="text-gray-300 group-hover:text-indigo-600 transition"
-                />
-              </div>
-
-              {/* МОБИЛЬНАЯ ИНФОРМАЦИЯ */}
-
-              <div className="col-span-2 md:hidden flex items-center justify-between text-xs text-gray-500 -mt-1 pl-">
-
-                <span>
-                  {u.isBlocked ? (
-                    <span className="text-red-600">Заблокирован</span>
-                  ) : (
-                    <span className="text-green-600">Активен</span>
-                  )}
-                  {" · "}
-                  {u.listingsCount || 0} объявл.
-                </span>
-
-                <span>
-                  ★ {Number(u.rating?.average || 0).toFixed(1)}
-                </span>
-
-              </div>
-
-            </button>
-
-          ))}
-
-          {filteredUsers.length === 0 && (
-            <div className="py-14 text-center">
-
-              <Users
-                size={35}
-                className="mx-auto text-gray-300 mb-3"
-              />
-
-              <p className="font-semibold text-gray-600">
-                Пользователи не найдены
-              </p>
-
-              <p className="text-sm text-gray-400 mt-1">
-                Измените поисковый запрос
-              </p>
-
-            </div>
-          )}
+          <div className="md:hidden flex flex-wrap gap-1 mt-1.5">
+            {currentRoleNames(u).map((role) => (
+              <span
+                key={role}
+                className="text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded-md"
+              >
+                {role}
+              </span>
+            ))}
+          </div>
 
         </div>
+
+      </div>
+
+      {/* РОЛИ */}
+
+      <div className="hidden md:flex flex-wrap gap-1">
+
+        {u.role === "admin" && (
+          <RoleBadge color="red">Админ</RoleBadge>
+        )}
+
+        {u.role === "moderator" && (
+          <RoleBadge color="purple">Модератор</RoleBadge>
+        )}
+
+        {u.isSupport && (
+          <RoleBadge color="emerald">Оператор</RoleBadge>
+        )}
+
+        {u.role !== "admin" &&
+          u.role !== "moderator" &&
+          !u.isSupport && (
+            <RoleBadge color="blue">Пользователь</RoleBadge>
+          )}
+
+      </div>
+
+      {/* СТАТУС */}
+
+      <div className="hidden md:block">
+        <span
+          className={`text-xs font-medium px-2 py-1 rounded-full whitespace-nowrap ${
+            u.isBlocked
+              ? "bg-red-50 text-red-600"
+              : "bg-green-50 text-green-700"
+          }`}
+        >
+          {u.isBlocked ? "Блок" : "Активен"}
+        </span>
+      </div>
+
+      {/* ОБЪЯВЛЕНИЯ */}
+
+      <div className="hidden md:block text-sm font-semibold text-gray-700">
+        {u.listingsCount || 0}
+      </div>
+
+      {/* РЕЙТИНГ */}
+
+      <div className="hidden md:block text-sm text-gray-700 whitespace-nowrap">
+        <span className="text-yellow-500">★</span>{" "}
+        {Number(u.rating?.average || 0).toFixed(1)}
+        <span className="text-xs text-gray-400 ml-1">
+          ({u.rating?.count || 0})
+        </span>
+      </div>
+
+      {/* БАЛЛЫ */}
+
+      <div className="hidden md:flex items-center gap-1.5 text-sm font-bold text-indigo-700 whitespace-nowrap">
+        <Star size={14} className="text-indigo-500 shrink-0" />
+        {Number(u.points || 0).toLocaleString("ru-RU")}
+      </div>
+
+      {/* ПЕРЕХОД */}
+
+      <div className="flex items-center justify-end">
+        <ChevronRight
+          size={19}
+          className="text-gray-300 group-hover:text-indigo-600 transition"
+        />
+      </div>
+
+      {/* МОБИЛЬНАЯ ИНФОРМАЦИЯ */}
+
+      <div className="col-span-2 md:hidden flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 -mt-1">
+
+        <span>
+          {u.isBlocked ? (
+            <span className="text-red-600">Заблокирован</span>
+          ) : (
+            <span className="text-green-600">Активен</span>
+          )}
+          {" · "}
+          {u.listingsCount || 0} объявл.
+        </span>
+
+        <span>
+          ★ {Number(u.rating?.average || 0).toFixed(1)}
+        </span>
+
+        <span className="font-semibold text-indigo-700">
+          <Star size={12} className="inline mr-1" />
+          {Number(u.points || 0).toLocaleString("ru-RU")} баллов
+        </span>
+
+      </div>
+
+    </button>
+
+  ))}
+
+  {filteredUsers.length === 0 && (
+    <div className="py-14 text-center">
+
+      <Users
+        size={35}
+        className="mx-auto text-gray-300 mb-3"
+      />
+
+      <p className="font-semibold text-gray-600">
+        Пользователи не найдены
+      </p>
+
+      <p className="text-sm text-gray-400 mt-1">
+        Измените поисковый запрос
+      </p>
+
+    </div>
+  )}
+
+</div>
 
         {/* ПОДВАЛ */}
 
@@ -846,6 +918,143 @@ setNotificationLink("");
   </div>
 )}
 
+{/* МОДАЛЬНОЕ ОКНО НАЧИСЛЕНИЯ БАЛЛОВ */}
+
+{pointsModal && selectedUser && (
+  <div
+    className="fixed inset-0 z-120 bg-gray-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+    onClick={() => {
+      if (!savingPoints) setPointsModal(false);
+    }}
+  >
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden"
+    >
+      {/* Заголовок */}
+      <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div>
+          <h2 className="font-bold text-lg text-gray-900">
+            Начисление баллов
+          </h2>
+          <p className="text-xs text-gray-500 mt-1">
+            Пользователь: {selectedUser.name}
+          </p>
+        </div>
+
+        <button
+          disabled={savingPoints}
+          onClick={() => setPointsModal(false)}
+          className="p-2 rounded-xl hover:bg-gray-100 text-gray-500 disabled:opacity-40"
+        >
+          <X size={20} />
+        </button>
+      </div>
+
+      <div className="p-5 space-y-4">
+        {/* Текущий баланс */}
+        <div className="rounded-xl bg-amber-50 border border-amber-100 p-4 flex items-center justify-between">
+          <div>
+            <div className="text-xs text-gray-500">
+              Текущий баланс
+            </div>
+            <div className="text-2xl font-bold text-amber-700 mt-1">
+              {Number(selectedUser.points || 0).toLocaleString("ru-RU")}
+            </div>
+          </div>
+
+          <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+            <Star size={22} />
+          </div>
+        </div>
+
+        {/* Количество */}
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-2">
+            Количество баллов
+          </label>
+
+          <input
+            type="number"
+            min="1"
+            max="100000"
+            step="1"
+            value={pointsAmount}
+            onChange={(e) => setPointsAmount(e.target.value)}
+            disabled={savingPoints}
+            placeholder="Например, 100"
+            className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-amber-500 outline-none text-lg font-semibold transition disabled:opacity-50"
+          />
+
+          <p className="text-xs text-gray-400 mt-2">
+            Можно начислить от 1 до 100 000 баллов.
+          </p>
+        </div>
+
+        {/* Предварительный результат */}
+        {Number.isSafeInteger(Number(pointsAmount)) &&
+          Number(pointsAmount) > 0 &&
+          Number(pointsAmount) <= 100000 && (
+            <div className="rounded-xl bg-indigo-50 border border-indigo-100 p-3 flex items-center justify-between">
+              <span className="text-sm text-gray-600">
+                Баланс после начисления
+              </span>
+
+              <span className="font-bold text-indigo-700">
+                {(
+                  Number(selectedUser.points || 0) +
+                  Number(pointsAmount)
+                ).toLocaleString("ru-RU")} баллов
+              </span>
+            </div>
+          )}
+
+        {pointsError && (
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
+            {pointsError}
+          </div>
+        )}
+
+        {pointsSuccess && (
+          <div className="p-3 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm flex items-center gap-2">
+            <CheckCircle size={18} />
+            {pointsSuccess}
+          </div>
+        )}
+
+        <div className="flex gap-2 pt-1">
+          <button
+            disabled={savingPoints}
+            onClick={() => setPointsModal(false)}
+            className="flex-1 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold transition disabled:opacity-50"
+          >
+            Закрыть
+          </button>
+
+          <button
+            disabled={
+              savingPoints ||
+              !Number.isSafeInteger(Number(pointsAmount)) ||
+              Number(pointsAmount) < 1 ||
+              Number(pointsAmount) > 100000
+            }
+            onClick={handleAddPoints}
+            className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center justify-center gap-2 transition disabled:opacity-50"
+          >
+            {savingPoints ? (
+              <LoaderCircle size={17} className="animate-spin" />
+            ) : (
+              <Star size={17} />
+            )}
+
+            {savingPoints ? "Начисление..." : "Начислить"}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
       {/* ЕДИНОЕ МОДАЛЬНОЕ ОКНО */}
 
       {selectedUser && (
@@ -916,6 +1125,7 @@ setNotificationLink("");
                       {selectedUser.email}
                     </span>
                   </div>
+                  
 
                   <div className="flex flex-wrap gap-1 mt-2">
 
@@ -933,8 +1143,9 @@ setNotificationLink("");
                 </div>
 
               </div>
+              
 
-              <div className="grid grid-cols-3 gap-2 mt-5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-5">
 
                 <InfoBox
                   icon={Megaphone}
@@ -954,11 +1165,17 @@ setNotificationLink("");
                   value={selectedUser.rating?.count || 0}
                 />
 
+                <InfoBox
+  icon={Star}
+  label="Баллы"
+  value={Number(selectedUser.points || 0).toLocaleString("ru-RU")}
+/>
+
               </div>
 
-              <div className="mt-3 text-xs text-gray-500 break-all">
+              {/* <div className="mt-3 text-xs text-gray-500 break-all">
                 ID: {selectedUser._id}
-              </div>
+              </div> */}
 
               <div className="mt-1 text-xs text-gray-500">
                 Регистрация:{" "}
@@ -1105,6 +1322,38 @@ setNotificationLink("");
   >
     <Send size={17} />
     Написать уведомление
+  </button>
+</section>
+
+{/* НАЧИСЛЕНИЕ БАЛЛОВ */}
+
+<section className="rounded-xl border border-amber-100 bg-amber-50/50 p-4">
+  <div className="flex items-start gap-3">
+    <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+      <Star size={20} />
+    </div>
+
+    <div className="flex-1 min-w-0">
+      <h3 className="text-sm font-bold text-gray-900">
+        Баллы пользователя
+      </h3>
+
+      <p className="text-xs text-gray-500 mt-1">
+        Текущий баланс:{" "}
+        <span className="font-bold text-amber-700">
+          {Number(selectedUser.points || 0).toLocaleString("ru-RU")}
+        </span>
+      </p>
+    </div>
+  </div>
+
+  <button
+    disabled={!!loadingAction || savingPoints}
+    onClick={openPointsModal}
+    className="w-full mt-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center justify-center gap-2 transition disabled:opacity-50"
+  >
+    <Star size={17} />
+    Начислить баллы
   </button>
 </section>
 
