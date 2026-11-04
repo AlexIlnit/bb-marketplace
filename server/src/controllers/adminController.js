@@ -5,6 +5,8 @@ import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
 import { createNotification } from "../utils/createNotification.js";
 import SiteSettings from "../models/SiteSettings.js";
+import SupportRating from "../models/SupportRating.js";
+import mongoose from "mongoose";
 
 /* =====================================================
    GET ALL USERS — ADMIN
@@ -477,27 +479,73 @@ export const toggleAdmin = async (
 };
 
 
+// Перенос старых оценок из Conversation в отдельную коллекцию.
+const migrateLegacySupportRatings = async () => {
+  const conversations = await Conversation.find({
+    supportRating: { $gte: 1, $lte: 5 },
+  })
+    .select(
+      "_id members supportAgent supportClaimedBy supportRating supportRatingComment supportRatedAt visitorName"
+    )
+    .lean();
+
+  if (!conversations.length) return;
+
+  const operations = [];
+
+  for (const conversation of conversations) {
+    const operatorId =
+      conversation.supportClaimedBy || conversation.supportAgent;
+
+    if (!operatorId) continue;
+
+    const customerId =
+      conversation.members?.find(
+        (member) => String(member) !== String(operatorId)
+      ) || null;
+
+    operations.push({
+      updateOne: {
+        filter: { conversationId: conversation._id },
+        update: {
+          $setOnInsert: {
+            conversationId: conversation._id,
+            operator: operatorId,
+            customer: customerId,
+            customerName: conversation.visitorName || "",
+            rating: conversation.supportRating,
+            comment: conversation.supportRatingComment || "",
+            ratedAt: conversation.supportRatedAt || new Date(),
+          },
+        },
+        upsert: true,
+      },
+    });
+  }
+
+  if (operations.length) {
+    await SupportRating.bulkWrite(operations, { ordered: false });
+  }
+};
+
 export const getSupportRatings = async (req, res) => {
   try {
-    // Все назначенные операторы, включая тех, у кого пока нет оценок.
-    const operators = await User.find({
-      isSupport: true,
-    })
+    // Сначала сохраняем старые оценки, пока обращения ещё существуют.
+    await migrateLegacySupportRatings();
+
+    const operators = await User.find({ isSupport: true })
       .select("_id name email avatar role isSupport isBlocked")
       .sort({ name: 1 })
       .lean();
 
-    // Все обращения, которым поставили оценку.
-    const ratedConversations = await Conversation.find({
-      supportAgent: { $ne: null },
-      supportRating: { $gte: 1, $lte: 5 },
+    const savedRatings = await SupportRating.find({
+      rating: { $gte: 1, $lte: 5 },
     })
-      .populate("supportAgent", "_id name email avatar")
-      .populate("members", "_id name email avatar")
-      .sort({ supportRatedAt: -1 })
+      .populate("operator", "_id name email avatar")
+      .populate("customer", "_id name email avatar")
+      .sort({ ratedAt: -1 })
       .lean();
 
-    // Подготавливаем статистику для каждого оператора.
     const statistics = new Map();
 
     for (const operator of operators) {
@@ -516,14 +564,13 @@ export const getSupportRatings = async (req, res) => {
 
     const reviews = [];
 
-    for (const conversation of ratedConversations) {
-      const operator = conversation.supportAgent;
+    for (const savedRating of savedRatings) {
+      const operator = savedRating.operator;
 
       if (!operator?._id) continue;
 
       const operatorId = String(operator._id);
 
-      // Не теряем статистику, если оператор уже снят с назначения.
       if (!statistics.has(operatorId)) {
         statistics.set(operatorId, {
           _id: operator._id,
@@ -539,7 +586,7 @@ export const getSupportRatings = async (req, res) => {
       }
 
       const item = statistics.get(operatorId);
-      const rating = Number(conversation.supportRating);
+      const rating = Number(savedRating.rating);
 
       item.totalRatings += 1;
       item.averageRating += rating;
@@ -550,22 +597,28 @@ export const getSupportRatings = async (req, res) => {
       if (rating === 2) item.twoStars += 1;
       if (rating === 1) item.oneStar += 1;
 
-      const user =
-        conversation.members?.find(
-          (member) => String(member._id) !== operatorId
-        ) || null;
-
       reviews.push({
-        _id: conversation._id,
-        user,
+        _id: savedRating._id,
+        user: savedRating.customer
+          ? {
+              ...savedRating.customer,
+              name:
+                savedRating.customer.name ||
+                savedRating.customerName ||
+                "Пользователь",
+            }
+          : {
+              _id: null,
+              name: savedRating.customerName || "Гость",
+              avatar: "",
+            },
         operator,
         rating,
-        comment: conversation.supportRatingComment || "",
-        ratedAt: conversation.supportRatedAt,
+        comment: savedRating.comment || "",
+        ratedAt: savedRating.ratedAt,
       });
     }
 
-    // Средний рейтинг.
     const result = Array.from(statistics.values())
       .map((item) => ({
         ...item,
@@ -600,6 +653,65 @@ export const getSupportRatings = async (req, res) => {
   }
 };
 
+/// Очистка рейтинга конкретного оператора — только для администратора
+// Очистка рейтинга конкретного оператора — только для администратора
+export const clearSupportRatings = async (req, res) => {
+  try {
+    const { operatorId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(operatorId)) {
+      return res.status(400).json({
+        message: "Некорректный ID оператора",
+      });
+    }
+
+    // Удаляем оценки только выбранного оператора
+    const result = await SupportRating.deleteMany({
+      operator: operatorId,
+    });
+
+    // Сбрасываем оценки в обращениях выбранного оператора.
+    // Если обращение закреплено за другим оператором,
+    // учитываем только фактического исполнителя.
+    const conversationsResult = await Conversation.updateMany(
+      {
+        supportRating: { $ne: null },
+        $or: [
+          {
+            supportClaimedBy: operatorId,
+          },
+          {
+            supportClaimedBy: null,
+            supportAgent: operatorId,
+          },
+        ],
+      },
+      {
+        $set: {
+          supportRating: null,
+          supportRatedAt: null,
+          supportRatingComment: "",
+        },
+      }
+    );
+
+    return res.json({
+      success: true,
+      message: "Рейтинг оператора очищен",
+      deletedCount: result.deletedCount,
+      updatedConversations: conversationsResult.modifiedCount,
+    });
+  } catch (error) {
+    console.error("CLEAR SUPPORT RATINGS ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось очистить рейтинг оператора",
+      ...(process.env.NODE_ENV !== "production" && {
+        error: error.message,
+      }),
+    });
+  }
+};
 export const toggleModerator = async (req, res) => {
   try {
     const user = await User.findById(req.params.id);

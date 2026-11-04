@@ -4,6 +4,7 @@ import Deal from "../models/Deal.js";
 import Listing from "../models/Listing.js";
 import User from "../models/User.js";
 import jwt from "jsonwebtoken";
+import SupportRating from "../models/SupportRating.js";
 
 const isSupportStaff = (user) =>
   user?.isSupport === true || user?.role === "admin";
@@ -24,6 +25,52 @@ const getSupportCustomerId = async (conversation) => {
   );
 
   return customer?._id || null;
+};
+
+// Сохраняем оценку независимо от существования переписки.
+const saveSupportRatingRecord = async ({
+  conversation,
+  operatorId,
+  rating,
+  comment = "",
+}) => {
+  const normalizedOperatorId =
+    operatorId?._id || operatorId;
+
+  if (!normalizedOperatorId) {
+    throw new Error("Не указан оператор поддержки");
+  }
+
+  const customerId = await getSupportCustomerId(conversation);
+
+  const customer = customerId
+    ? await User.findById(customerId)
+        .select("name")
+        .lean()
+    : null;
+
+  await SupportRating.findOneAndUpdate(
+    { conversationId: conversation._id },
+    {
+      $setOnInsert: {
+        conversationId: conversation._id,
+        operator: normalizedOperatorId,
+        customer: customerId,
+        customerName:
+          customer?.name ||
+          conversation.visitorName ||
+          "Гость",
+        rating,
+        comment,
+        ratedAt: conversation.supportRatedAt || new Date(),
+      },
+    },
+    {
+      upsert: true,
+      new: true,
+      setDefaultsOnInsert: true,
+    }
+  );
 };
 
 
@@ -690,6 +737,43 @@ export const deleteConversation = async (req, res) => {
       });
     }
 
+    // Сохраняем оценку отдельно от обращения.
+// Удаление переписки больше не затронет рейтинг оператора.
+if (
+  conversation.supportRating != null &&
+  conversation.supportRating >= 1 &&
+  conversation.supportRating <= 5
+) {
+  const operatorId =
+    conversation.supportClaimedBy ||
+    conversation.supportAgent;
+
+  if (operatorId) {
+    const customerId = await getSupportCustomerId(conversation);
+
+    const customer = customerId
+      ? await User.findById(customerId).select("name").lean()
+      : null;
+
+    await SupportRating.findOneAndUpdate(
+      { conversationId: conversation._id },
+      {
+        $setOnInsert: {
+          conversationId: conversation._id,
+          operator: operatorId,
+          customer: customerId,
+          customerName:
+            customer?.name || conversation.visitorName || "Гость",
+          rating: conversation.supportRating,
+          comment: conversation.supportRatingComment || "",
+          ratedAt: conversation.supportRatedAt || new Date(),
+        },
+      },
+      { upsert: true, new: true }
+    );
+  }
+}
+
     // Удаляем все сообщения, независимо от статуса диалога.
     await Message.deleteMany({
       conversationId: conversation._id,
@@ -818,13 +902,9 @@ export const closeSupportConversation = async (req, res) => {
 
 
 
-export const rateSupportConversation = async (
-  req,
-  res
-) => {
+export const rateSupportConversation = async (req, res) => {
   try {
     const { rating, comment } = req.body;
-
     const numericRating = Number(rating);
 
     if (
@@ -837,9 +917,7 @@ export const rateSupportConversation = async (
       });
     }
 
-    const conversation = await Conversation.findById(
-      req.params.id
-    );
+    const conversation = await Conversation.findById(req.params.id);
 
     if (!conversation) {
       return res.status(404).json({
@@ -848,8 +926,7 @@ export const rateSupportConversation = async (
     }
 
     const isMember = conversation.members.some(
-      (memberId) =>
-        String(memberId) === String(req.user._id)
+      (memberId) => String(memberId) === String(req.user._id)
     );
 
     if (!isMember) {
@@ -864,69 +941,75 @@ export const rateSupportConversation = async (
       });
     }
 
-   if (conversation.status !== "closed") {
-  return res.status(400).json({
-    message: "Оценить поддержку можно после завершения обращения",
-  });
-}
+    if (conversation.status !== "closed") {
+      return res.status(400).json({
+        message: "Оценить поддержку можно после завершения обращения",
+      });
+    }
 
-    if (conversation.supportRating) {
+    if (conversation.supportRating != null) {
       return res.status(400).json({
         message: "Вы уже оценили обслуживание",
       });
     }
 
-const operatorId =
-  conversation.supportClaimedBy ||
-  conversation.supportAgent;
+    const operatorId =
+      conversation.supportClaimedBy ||
+      conversation.supportAgent;
 
-if (!operatorId) {
-  return res.status(400).json({
-    message: "У разговора не указан оператор",
-  });
-}
+    if (!operatorId) {
+      return res.status(400).json({
+        message: "У разговора не указан оператор",
+      });
+    }
 
-conversation.supportRating = numericRating;
-conversation.supportRatedAt = new Date();
+    const normalizedComment =
+      typeof comment === "string"
+        ? comment.trim().slice(0, 1000)
+        : "";
 
-if (typeof comment === "string") {
-  conversation.supportRatingComment =
-    comment.trim().slice(0, 1000);
-}
+    conversation.supportRating = numericRating;
+    conversation.supportRatedAt = new Date();
+    conversation.supportRatingComment = normalizedComment;
 
-await conversation.save();
+    await conversation.save();
 
-    // Сообщаем оператору об оценке
-   const io = req.app.get("io");
-const onlineUsers = req.app.get("onlineUsers");
-
-const operatorIdString = String(
-  operatorId._id || operatorId
-);
-
-if (io && onlineUsers) {
-  const socketId = onlineUsers.get(operatorIdString);
-
-  if (socketId) {
-    io.to(socketId).emit("supportRatingReceived", {
-      conversationId: String(conversation._id),
+    // ВАЖНО: сохраняем оценку отдельно от переписки.
+    await saveSupportRatingRecord({
+      conversation,
+      operatorId,
       rating: numericRating,
+      comment: normalizedComment,
     });
-  }
-}
 
-    res.json({
+    // Уведомляем оператора о новой оценке.
+    const io = req.app.get("io");
+    const onlineUsers = req.app.get("onlineUsers");
+
+    const operatorIdString = String(
+      operatorId._id || operatorId
+    );
+
+    if (io && onlineUsers) {
+      const socketId = onlineUsers.get(operatorIdString);
+
+      if (socketId) {
+        io.to(socketId).emit("supportRatingReceived", {
+          conversationId: String(conversation._id),
+          rating: numericRating,
+        });
+      }
+    }
+
+    return res.json({
       message: "Спасибо за вашу оценку!",
       conversation,
     });
   } catch (err) {
-    console.error(
-      "RATE SUPPORT CONVERSATION ERROR:",
-      err
-    );
+    console.error("RATE SUPPORT CONVERSATION ERROR:", err);
 
-    res.status(500).json({
-      message: err.message,
+    return res.status(500).json({
+      message: "Не удалось сохранить оценку",
     });
   }
 };
@@ -1506,10 +1589,10 @@ export const rateGuestSupportConversation = async (req, res) => {
     }
 
     if (conversation.status !== "closed") {
-  return res.status(400).json({
-    message: "Оценить поддержку можно после завершения обращения",
-  });
-}
+      return res.status(400).json({
+        message: "Оценить поддержку можно после завершения обращения",
+      });
+    }
 
     if (conversation.supportRating != null) {
       return res.status(400).json({
@@ -1527,17 +1610,26 @@ export const rateGuestSupportConversation = async (req, res) => {
       });
     }
 
+    const normalizedComment =
+      typeof comment === "string"
+        ? comment.trim().slice(0, 1000)
+        : "";
+
     conversation.supportRating = numericRating;
     conversation.supportRatedAt = new Date();
-
-    if (typeof comment === "string") {
-      conversation.supportRatingComment =
-        comment.trim().slice(0, 1000);
-    }
+    conversation.supportRatingComment = normalizedComment;
 
     await conversation.save();
 
-    // Уведомляем оператора о новой оценке.
+    // Сохраняем оценку независимо от гостевой переписки.
+    await saveSupportRatingRecord({
+      conversation,
+      operatorId,
+      rating: numericRating,
+      comment: normalizedComment,
+    });
+
+    // Уведомляем оператора.
     const io = req.app.get("io");
     const onlineUsers = req.app.get("onlineUsers");
 
@@ -1567,7 +1659,7 @@ export const rateGuestSupportConversation = async (req, res) => {
     );
 
     return res.status(500).json({
-      message: "Не удалось отправить оценку",
+      message: "Не удалось сохранить оценку",
     });
   }
 };

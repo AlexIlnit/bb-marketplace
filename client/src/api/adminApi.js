@@ -37,6 +37,11 @@ export const getSupportRatings = async () => {
   return response.data;
 };
 
+export const clearSupportRatings = (operatorId) =>
+  api
+    .delete(`/admin/support/ratings/${operatorId}`)
+    .then((res) => res.data);
+
 export const toggleSupport = (id) =>
   api.patch(`/admin/users/${id}/support`);
 

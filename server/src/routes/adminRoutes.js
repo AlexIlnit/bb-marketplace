@@ -6,7 +6,7 @@ import { createNotification } from "../utils/createNotification.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { changeAdminPassword, toggleAdmin, approveListing, toggleModerator} from "../controllers/adminController.js";
 import bcrypt from "bcryptjs";
-import { getSupportRatings } from "../controllers/adminController.js";
+import { getSupportRatings, clearSupportRatings } from "../controllers/adminController.js";
 import { toggleUserSupport } from "../controllers/toggleUserSupport.js";
 import { supportOnly, moderatorOrAdmin} from "../middleware/auth.js";
 import { getSupportConversations } from "../controllers/chatController.js";
@@ -223,6 +223,8 @@ router.put("/me/password", authMiddleware, adminOnly, async (req, res) => {
 router.put("/change-password", authMiddleware, changeAdminPassword);
 
 router.get( "/support/ratings", authMiddleware, adminOnly, getSupportRatings);
+
+router.delete("/support/ratings/:operatorId", authMiddleware, adminOnly, clearSupportRatings);
 
 router.patch("/users/:id/support", authMiddleware, adminOnly, toggleUserSupport);
 
