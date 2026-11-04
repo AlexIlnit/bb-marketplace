@@ -6,6 +6,7 @@ import {
   toggleAdmin,
   toggleSupport,
   toggleModerator,
+  sendAdminNotification,
 } from "../../api/adminApi";
 
 import {
@@ -25,6 +26,8 @@ import {
   LoaderCircle,
   Mail,
   ChevronRight,
+  Bell,
+  Send,
 } from "lucide-react";
 
 export default function UsersTable({ users, reload, setUsers }) {
@@ -33,6 +36,91 @@ export default function UsersTable({ users, reload, setUsers }) {
   const [loadingAction, setLoadingAction] = useState("");
 
   const [roleFilter, setRoleFilter] = useState("all");
+
+  const [notificationModal, setNotificationModal] = useState(false);
+
+const [notificationTarget, setNotificationTarget] = useState(null);
+
+const [notificationMessage, setNotificationMessage] = useState("");
+const [notificationLink, setNotificationLink] = useState("");
+
+const [sendingNotification, setSendingNotification] = useState(false);
+const [notificationError, setNotificationError] = useState("");
+const [notificationSuccess, setNotificationSuccess] = useState("");
+
+// Открытие окна отправки уведомления
+const openNotificationModal = (user = null) => {
+  setNotificationTarget(user);
+
+  setNotificationMessage("");
+  setNotificationLink("");
+
+  setNotificationError("");
+  setNotificationSuccess("");
+
+  setNotificationModal(true);
+};
+
+// Отправка уведомления
+const handleSendNotification = async () => {
+  const message = notificationMessage.trim();
+
+  if (!message) {
+    setNotificationError("Введите текст уведомления");
+    return;
+  }
+
+  if (sendingNotification) return;
+
+  const isBroadcast = !notificationTarget;
+
+  if (
+    isBroadcast &&
+    !window.confirm(
+      "Вы действительно хотите отправить уведомление ВСЕМ пользователям?"
+    )
+  ) {
+    return;
+  }
+
+  try {
+    setSendingNotification(true);
+    setNotificationError("");
+    setNotificationSuccess("");
+
+    const response = await sendAdminNotification({
+      userId: notificationTarget?._id || null,
+      message,
+      link: notificationLink.trim(),
+    });
+
+    const count = response.data?.sentCount ?? 0;
+
+    setNotificationSuccess(
+      `Уведомление успешно отправлено. Получателей: ${count}.`
+    );
+
+    setNotificationMessage("");
+    setNotificationLink("");
+
+    setNotificationSuccess(
+  `Уведомление успешно отправлено. Получателей: ${count}.`
+);
+
+setNotificationMessage("");
+setNotificationLink("");
+
+  } catch (error) {
+    console.error("SEND ADMIN NOTIFICATION ERROR:", error);
+
+    setNotificationError(
+      error?.response?.data?.message ||
+        "Не удалось отправить уведомление"
+    );
+  } finally {
+    setSendingNotification(false);
+  }
+};
 
   // Статистика
   const admins = users.filter((u) => u.role === "admin").length;
@@ -311,6 +399,19 @@ export default function UsersTable({ users, reload, setUsers }) {
       />
 
     </div>
+    <button
+  onClick={() => openNotificationModal(null)}
+  className="
+    inline-flex items-center justify-center gap-2
+    px-4 py-2.5 rounded-xl
+    bg-indigo-600 hover:bg-indigo-700
+    text-white text-sm font-semibold
+    shadow-sm transition shrink-0
+  "
+>
+  <Bell size={17} />
+  Уведомить всех
+</button>
 
   </div>
 
@@ -557,6 +658,194 @@ export default function UsersTable({ users, reload, setUsers }) {
 
       </div>
 
+      {/* МОДАЛЬНОЕ ОКНО УВЕДОМЛЕНИЯ */}
+{notificationModal && (
+  <div
+    className="
+      fixed inset-0 z-110
+      bg-gray-950/60 backdrop-blur-sm
+      flex items-center justify-center p-3 sm:p-5
+    "
+    onClick={() => {
+      if (!sendingNotification) {
+        setNotificationModal(false);
+      }
+    }}
+  >
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="
+        bg-white w-full max-w-md
+        rounded-2xl shadow-2xl overflow-hidden
+      "
+    >
+      {/* Заголовок */}
+      <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div>
+          <h2 className="font-bold text-lg text-gray-900">
+            Новое уведомление
+          </h2>
+
+          <p className="text-xs text-gray-500 mt-1">
+            {notificationTarget
+              ? `Получатель: ${notificationTarget.name}`
+              : "Массовая рассылка всем пользователям"}
+          </p>
+        </div>
+
+        <button
+          disabled={sendingNotification}
+          onClick={() => setNotificationModal(false)}
+          className="p-2 rounded-xl hover:bg-gray-100 text-gray-500 disabled:opacity-40"
+        >
+          <X size={20} />
+        </button>
+      </div>
+
+      {/* Форма */}
+      <div className="p-5 space-y-4">
+        {/* Получатель */}
+        <div className="rounded-xl bg-indigo-50 border border-indigo-100 p-3 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
+            {notificationTarget ? (
+              <UserCog size={18} />
+            ) : (
+              <Users size={18} />
+            )}
+          </div>
+
+          <div>
+            <div className="text-xs text-gray-500">
+              Получатель
+            </div>
+
+            <div className="text-sm font-semibold text-gray-900">
+              {notificationTarget
+                ? notificationTarget.name
+                : "Все пользователи"}
+            </div>
+          </div>
+        </div>
+
+        {/* Текст */}
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-2">
+            Текст уведомления *
+          </label>
+
+          <textarea
+            value={notificationMessage}
+            onChange={(e) => setNotificationMessage(e.target.value)}
+            placeholder="Введите текст уведомления..."
+            rows={5}
+            maxLength={1000}
+            disabled={sendingNotification}
+            className="
+              w-full px-4 py-3 rounded-xl
+              border border-gray-200
+              bg-gray-50 focus:bg-white
+              focus:border-indigo-500
+              outline-none resize-none
+              text-sm transition
+              disabled:opacity-50
+            "
+          />
+
+          <div className="text-right text-xs text-gray-400 mt-1">
+            {notificationMessage.length}/1000
+          </div>
+        </div>
+
+        {/* Ссылка */}
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-2">
+            Ссылка для перехода
+            <span className="font-normal text-gray-400 ml-1">
+              (необязательно)
+            </span>
+          </label>
+
+          <input
+            type="text"
+            value={notificationLink}
+            onChange={(e) => setNotificationLink(e.target.value)}
+            placeholder="/profile или /favorites"
+            maxLength={500}
+            disabled={sendingNotification}
+            className="
+              w-full px-4 py-3 rounded-xl
+              border border-gray-200
+              bg-gray-50 focus:bg-white
+              focus:border-indigo-500
+              outline-none text-sm transition
+              disabled:opacity-50
+            "
+          />
+        </div>
+
+        {/* Ошибка */}
+        {notificationError && (
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
+            {notificationError}
+          </div>
+        )}
+
+        {/* Успех */}
+        {notificationSuccess && (
+          <div className="p-3 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm flex items-center gap-2">
+            <CheckCircle size={18} />
+            {notificationSuccess}
+          </div>
+        )}
+
+        {/* Кнопки */}
+        <div className="flex gap-2 pt-1">
+          <button
+            disabled={sendingNotification}
+            onClick={() => setNotificationModal(false)}
+            className="
+              flex-1 py-3 rounded-xl
+              bg-gray-100 hover:bg-gray-200
+              text-gray-700 text-sm font-semibold
+              transition disabled:opacity-50
+            "
+          >
+            Отмена
+          </button>
+
+          <button
+            disabled={
+              sendingNotification ||
+              !notificationMessage.trim()
+            }
+            onClick={handleSendNotification}
+            className="
+              flex-1 py-3 rounded-xl
+              bg-indigo-600 hover:bg-indigo-700
+              text-white text-sm font-semibold
+              flex items-center justify-center gap-2
+              transition disabled:opacity-50
+            "
+          >
+            {sendingNotification ? (
+              <LoaderCircle
+                size={17}
+                className="animate-spin"
+              />
+            ) : (
+              <Send size={17} />
+            )}
+
+            {sendingNotification
+              ? "Отправка..."
+              : "Отправить"}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
       {/* ЕДИНОЕ МОДАЛЬНОЕ ОКНО */}
 
       {selectedUser && (
@@ -784,6 +1073,41 @@ export default function UsersTable({ users, reload, setUsers }) {
 
               </section>
 
+              {/* УВЕДОМЛЕНИЕ ПОЛЬЗОВАТЕЛЮ */}
+<section className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
+  <div className="flex items-start gap-3">
+    <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+      <Bell size={20} />
+    </div>
+
+    <div className="flex-1 min-w-0">
+      <h3 className="text-sm font-bold text-gray-900">
+        Отправить уведомление
+      </h3>
+
+      <p className="text-xs text-gray-500 mt-1">
+        Отправить личное уведомление пользователю
+        {` ${selectedUser.name}`}
+      </p>
+    </div>
+  </div>
+
+  <button
+    disabled={!!loadingAction || sendingNotification}
+    onClick={() => openNotificationModal(selectedUser)}
+    className="
+      w-full mt-3 py-2.5 rounded-xl
+      bg-indigo-600 hover:bg-indigo-700
+      text-white text-sm font-semibold
+      flex items-center justify-center gap-2
+      transition disabled:opacity-50
+    "
+  >
+    <Send size={17} />
+    Написать уведомление
+  </button>
+</section>
+
               {/* СТАТУС АККАУНТА */}
 
               <section>
@@ -925,7 +1249,9 @@ export default function UsersTable({ users, reload, setUsers }) {
       )}
 
     </div>
+    
   );
+  
 }
 
 // СТАТИСТИКА

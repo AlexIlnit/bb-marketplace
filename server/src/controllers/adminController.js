@@ -7,6 +7,7 @@ import { createNotification } from "../utils/createNotification.js";
 import SiteSettings from "../models/SiteSettings.js";
 import SupportRating from "../models/SupportRating.js";
 import mongoose from "mongoose";
+import Notification from "../models/Notification.js";
 
 /* =====================================================
    GET ALL USERS — ADMIN
@@ -750,6 +751,95 @@ export const toggleModerator = async (req, res) => {
 
     return res.status(500).json({
       message: "Не удалось изменить роль модератора",
+    });
+  }
+};
+
+// Отправка уведомлений от администратора
+export const sendAdminNotification = async (req, res) => {
+  try {
+    const { userId, message, link } = req.body;
+
+    const text = String(message || "").trim();
+
+    if (!text) {
+      return res.status(400).json({
+        message: "Введите текст уведомления",
+      });
+    }
+
+    if (text.length > 1000) {
+      return res.status(400).json({
+        message: "Максимальная длина уведомления — 1000 символов",
+      });
+    }
+
+    const notificationLink = String(link || "").trim();
+
+    if (
+      notificationLink &&
+      (
+        notificationLink.length > 500 ||
+        !notificationLink.startsWith("/") ||
+        notificationLink.startsWith("//") ||
+        notificationLink.includes("\\")
+      )
+    ) {
+      return res.status(400).json({
+        message: "Некорректная ссылка",
+      });
+    }
+
+    let users;
+
+    // Отправка конкретному пользователю
+    if (userId) {
+      if (!mongoose.Types.ObjectId.isValid(userId)) {
+        return res.status(400).json({
+          message: "Некорректный ID пользователя",
+        });
+      }
+
+      const user = await User.findById(userId).select("_id");
+
+      if (!user) {
+        return res.status(404).json({
+          message: "Пользователь не найден",
+        });
+      }
+
+      users = [user];
+    } else {
+      // Массовая отправка всем зарегистрированным пользователям
+      users = await User.find({}).select("_id");
+    }
+
+    if (!users.length) {
+      return res.status(404).json({
+        message: "Получатели не найдены",
+      });
+    }
+
+    const notifications = users.map((user) => ({
+      user: user._id,
+      message: text,
+      type: "info", // Важно: соответствует Notification.js
+      link: notificationLink || null,
+      isRead: false,
+    }));
+
+    await Notification.insertMany(notifications);
+
+    return res.json({
+      success: true,
+      message: "Уведомления успешно отправлены",
+      sentCount: notifications.length,
+    });
+  } catch (error) {
+    console.error("ADMIN SEND NOTIFICATION ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось отправить уведомления",
     });
   }
 };

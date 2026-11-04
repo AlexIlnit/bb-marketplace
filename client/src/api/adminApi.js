@@ -47,3 +47,7 @@ export const toggleSupport = (id) =>
 
 export const toggleModerator = (id) =>
   api.patch(`/admin/users/${id}/moderator`);
+
+// Отправка уведомления пользователю или всем пользователям
+export const sendAdminNotification = (data) =>
+  api.post("/admin/notifications/send", data);
