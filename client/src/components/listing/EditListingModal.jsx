@@ -226,7 +226,9 @@ const characteristicConfig =
       ...prev,
       category: category._id,
     }));
-    setCharacteristics({});
+    if (category._id !== form.category) {
+  setCharacteristics({});
+}
 
     setShowCategoryModal(false);
     setCategoryPath([]);
@@ -272,27 +274,21 @@ const characteristicConfig =
     e.target.value = "";
   };
 
-  const removeImage = (index) => {
-    setImages((prev) => {
-      const image = prev[index];
+ const removeImage = (index) => {
+  const image = images[index];
 
-      if (image?.type === "new" && image.url) {
-        URL.revokeObjectURL(image.url);
-      }
+  if (image?.type === "new" && image.url) {
+    URL.revokeObjectURL(image.url);
+  }
 
-      const updated = prev.filter((_, i) => i !== index);
+  setImages((prev) => prev.filter((_, i) => i !== index));
 
-      return updated;
-    });
-
-    setCurrentImage((prev) => {
-      if (prev > 0 && prev >= images.length - 1) {
-        return prev - 1;
-      }
-
-      return prev;
-    });
-  };
+  setCurrentImage((prev) => {
+    if (index < prev) return prev - 1;
+    if (index === prev && prev > 0) return prev - 1;
+    return prev;
+  });
+};
 
   const nextImage = () => {
     if (images.length <= 1) return;
@@ -334,13 +330,16 @@ const characteristicConfig =
       return;
     }
 
-    if (
-      form.price === "" ||
-      Number(form.price) < 0
-    ) {
-      alert("Укажите корректную цену.");
-      return;
-    }
+    const price = Number(form.price);
+
+if (
+  form.price === "" ||
+  !Number.isSafeInteger(price) ||
+  price < 0
+) {
+  alert("Введите целую цену от 0 BYN.");
+  return;
+}
 
     if (!form.region) {
       alert("Выберите область.");
@@ -379,10 +378,7 @@ const characteristicConfig =
         form.description.trim()
       );
 
-      formData.append(
-        "price",
-        String(Number(form.price))
-      );
+      formData.append("price", String(price));
 
       formData.append(
         "region",
@@ -493,17 +489,16 @@ onClose();
   */
 
   useEffect(() => {
-    return () => {
-      images.forEach((image) => {
-        if (
-          image.type === "new" &&
-          image.url
-        ) {
-          URL.revokeObjectURL(image.url);
-        }
-      });
-    };
-  }, [images]);
+  return () => {
+    images.forEach((image) => {
+      if (image.type === "new" && image.url) {
+        URL.revokeObjectURL(image.url);
+      }
+    });
+  };
+  // Очистка только при размонтировании компонента.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
 
   if (!listing) return null;
 
@@ -634,6 +629,7 @@ onClose();
         ========================================================= */}
 
         <form
+          id="edit-listing-form"
           onSubmit={submit}
           className="
             flex-1
@@ -2097,7 +2093,7 @@ onClose();
 
           <button
             type="submit"
-            onClick={submit}
+            form="edit-listing-form"    
             disabled={loading}
             className="
               h-12

@@ -873,7 +873,7 @@ export const addUserPoints = async (req, res) => {
       user = await User.findByIdAndUpdate(
         userId,
         { $inc: { points: amount } },
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
       );
     } else {
       // Списание с проверкой достаточного баланса
@@ -888,7 +888,7 @@ export const addUserPoints = async (req, res) => {
           $inc: { points: -deduction },
         },
         {
-          new: true,
+          returnDocument: "after",
           runValidators: true,
         }
       );

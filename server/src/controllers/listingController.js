@@ -700,7 +700,7 @@ export const promoteListing = async (req, res) => {
         $inc: { points: -COST },
       },
       {
-        new: true,
+        returnDocument: "after",
       }
     );
 
@@ -739,7 +739,7 @@ export const promoteListing = async (req, res) => {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
       }
     );
 
