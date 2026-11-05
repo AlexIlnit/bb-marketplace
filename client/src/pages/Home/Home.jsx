@@ -843,6 +843,7 @@ import {
 import { useCategoryStore } from "../../store/categoryStore";
 import { categoryImages } from "../../data/categoryImages";
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
+import { getListings } from "../../api/listingApi";
 
 
 const CategoriesBar = lazy(() => import("../../components/categories/CategoriesBar"));
@@ -853,17 +854,121 @@ export default function Home() {
 
   const [recentListings, setRecentListings] = useState([]);
 
+const [recommendedListings, setRecommendedListings] = useState([]);
+const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+
 useEffect(() => {
   try {
     const saved = JSON.parse(
       localStorage.getItem("bb_recently_viewed") || "[]"
     );
 
-    setRecentListings(Array.isArray(saved) ? saved.slice(0, 8) : []);
+    setRecentListings(Array.isArray(saved) ? saved.slice(0, 5) : []);
   } catch {
     setRecentListings([]);
   }
 }, []);
+
+// =====================================================
+// РЕКОМЕНДАЦИИ ПО ИСТОРИИ ПРОСМОТРОВ
+// =====================================================
+
+useEffect(() => {
+  let cancelled = false;
+
+  const loadRecommendations = async () => {
+    if (!recentListings.length) {
+      setRecommendedListings([]);
+      return;
+    }
+
+    // Получаем категории просмотренных объявлений
+    const categorySlugs = [
+      ...new Set(
+        recentListings
+          .map((listing) => {
+            const category = listing.category;
+
+            if (typeof category === "string") {
+              return listing.categorySlug || category;
+            }
+
+            return (
+              category?.slug ||
+              listing.categorySlug ||
+              listing.category?.parent?.slug ||
+              null
+            );
+          })
+          .filter(Boolean)
+      ),
+    ].slice(0, 3);
+
+    if (!categorySlugs.length) {
+      setRecommendedListings([]);
+      return;
+    }
+
+    // Исключаем уже просмотренные объявления
+    const viewedIds = new Set(
+      recentListings.map((listing) => String(listing._id))
+    );
+
+    setRecommendationsLoading(true);
+
+    try {
+      const responses = await Promise.all(
+        categorySlugs.map((slug) =>
+          getListings({ category: slug })
+        )
+      );
+
+      if (cancelled) return;
+
+      const recommendations = responses
+        .flatMap((response) => {
+          const data = response.data;
+
+          if (Array.isArray(data)) return data;
+
+          return data?.listings || data?.items || [];
+        })
+        .filter(
+          (listing) =>
+            listing?._id &&
+            !viewedIds.has(String(listing._id))
+        );
+
+      // Убираем дубликаты и ограничиваем количество карточек
+      const uniqueListings = [
+        ...new Map(
+          recommendations.map((listing) => [
+            String(listing._id),
+            listing,
+          ])
+        ).values(),
+      ];
+
+      setRecommendedListings(uniqueListings.slice(0, 5));
+    } catch (error) {
+      console.error("Ошибка загрузки рекомендаций:", error);
+
+      if (!cancelled) {
+        setRecommendedListings([]);
+      }
+    } finally {
+      if (!cancelled) {
+        setRecommendationsLoading(false);
+      }
+    }
+  };
+
+  loadRecommendations();
+
+  return () => {
+    cancelled = true;
+  };
+}, [recentListings]);
 
   const navigate = useNavigate();
 
@@ -1793,9 +1898,9 @@ return (
     <div className="
             grid
             grid-cols-1
-            sm:grid-cols-2
-            md:grid-cols-3
-            xl:grid-cols-4
+            sm:grid-cols-3
+            md:grid-cols-4
+            xl:grid-cols-5
             gap-5
           ">
       {recentListings.map((listing) => (
@@ -1805,6 +1910,70 @@ return (
         />
       ))}
     </div>
+  </section>
+)}
+
+{/* ВАС МОЖЕТ ЗАИНТЕРЕСОВАТЬ */}
+{(recommendationsLoading || recommendedListings.length > 0) && (
+  <section className="mt-10 mb-10">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 px-1">
+      <div>
+        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-violet-600">
+          <span className="h-2 w-2 rounded-full bg-violet-500" />
+          ПОДБОРКА ДЛЯ ВАС
+        </span>
+
+        <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+          Вас может заинтересовать
+        </h2>
+
+        <p className="mt-1 text-sm text-slate-500">
+          Другие интересные объявления из просмотренных вами категорий
+        </p>
+      </div>
+
+      <span className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700">
+        <span className="h-2 w-2 rounded-full bg-violet-500" />
+        Подобрано для вас
+      </span>
+    </div>
+
+    {recommendationsLoading ? (
+      <div className="grid
+            grid-cols-1
+            sm:grid-cols-3
+            md:grid-cols-4
+            xl:grid-cols-5
+            gap-5">
+        {[...Array(5)].map((_, index) => (
+          <div
+            key={index}
+            className="animate-pulse overflow-hidden rounded-2xl border border-slate-100 bg-white"
+          >
+            <div className="h-44 bg-slate-200" />
+            <div className="space-y-3 p-4">
+              <div className="h-4 w-3/4 rounded bg-slate-200" />
+              <div className="h-4 w-1/2 rounded bg-slate-100" />
+              <div className="h-5 w-1/3 rounded bg-slate-200" />
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div className="grid
+            grid-cols-1
+            sm:grid-cols-3
+            md:grid-cols-4
+            xl:grid-cols-5
+            gap-5">
+        {recommendedListings.map((listing) => (
+          <ListingCard
+            key={listing._id}
+            listing={listing}
+          />
+        ))}
+      </div>
+    )}
   </section>
 )}
 
