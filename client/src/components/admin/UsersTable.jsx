@@ -35,6 +35,9 @@ import {
 
 export default function UsersTable({ users, reload, setUsers }) {
   const [search, setSearch] = useState("");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const USERS_PER_PAGE = 25;
   const [selectedUser, setSelectedUser] = useState(null);
   const [loadingAction, setLoadingAction] = useState("");
 
@@ -247,6 +250,48 @@ const handleSendNotification = async () => {
 
   return matchesSearch && matchesRole;
 });
+
+
+  // ПАГИНАЦИЯ
+  const totalPages = Math.ceil(filteredUsers.length / USERS_PER_PAGE);
+
+  // Безопасная текущая страница
+  const safeCurrentPage = Math.min(
+    currentPage,
+    Math.max(totalPages, 1)
+  );
+
+  // Пользователи текущей страницы
+  const paginatedUsers = filteredUsers.slice(
+    (safeCurrentPage - 1) * USERS_PER_PAGE,
+    safeCurrentPage * USERS_PER_PAGE
+  );
+
+  // Диапазон отображаемых записей
+  const startItem =
+    filteredUsers.length === 0
+      ? 0
+      : (safeCurrentPage - 1) * USERS_PER_PAGE + 1;
+
+  const endItem = Math.min(
+    safeCurrentPage * USERS_PER_PAGE,
+    filteredUsers.length
+  );
+
+  // Переключение страниц
+  const changePage = (page) => {
+    setCurrentPage(
+      Math.max(1, Math.min(page, Math.max(totalPages, 1)))
+    );
+  };
+
+  // Номера страниц
+  const pageNumbers = Array.from(
+    { length: Math.min(5, totalPages) },
+    (_, i) =>
+      Math.max(1, Math.min(safeCurrentPage - 2, totalPages - 4)) + i
+  );
+
 
   // Обновление пользователя
   const updateUser = (updatedUser) => {
@@ -464,7 +509,7 @@ const handleSendNotification = async () => {
         type="text"
         name="search"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => {setSearch(e.target.value);setCurrentPage(1);}}
         placeholder="Имя, email или ID..."
         className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none focus:bg-white focus:border-indigo-500 transition"
       />
@@ -509,7 +554,7 @@ const handleSendNotification = async () => {
 
       <button
         key={item.value}
-        onClick={() => setRoleFilter(item.value)}
+        onClick={() => { setRoleFilter(item.value); setCurrentPage(1);}}
         className={`px-3 py-2 rounded-lg text-xs font-semibold border transition flex items-center gap-2 ${
           roleFilter === item.value
             ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
@@ -552,7 +597,7 @@ const handleSendNotification = async () => {
 
 <div className="divide-y divide-gray-100">
 
-  {filteredUsers.map((u) => (
+  {paginatedUsers.map((u) => (
 
     <button
       type="button"
@@ -729,12 +774,69 @@ const handleSendNotification = async () => {
 
 </div>
 
+{/* ПАГИНАЦИЯ */}
+
+{totalPages > 1 && (
+  <div className="px-4 sm:px-5 py-3 border-t border-gray-100 bg-white flex flex-col sm:flex-row items-center justify-between gap-3">
+
+    <div className="text-xs text-gray-500">
+      Показано{" "}
+      <span className="font-semibold text-gray-800">
+        {startItem}–{endItem}
+      </span>{" "}
+      из{" "}
+      <span className="font-semibold text-gray-800">
+        {filteredUsers.length}
+      </span>{" "}
+      пользователей
+    </div>
+
+    <div className="flex items-center gap-1.5">
+
+      <button
+        type="button"
+        disabled={safeCurrentPage === 1}
+        onClick={() => changePage(safeCurrentPage - 1)}
+        className="px-3 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+      >
+        Назад
+      </button>
+
+      {pageNumbers.map((page) => (
+        <button
+          type="button"
+          key={page}
+          onClick={() => changePage(page)}
+          className={`w-9 h-9 rounded-lg text-xs font-semibold transition ${
+            safeCurrentPage === page
+              ? "bg-indigo-600 text-white shadow-sm"
+              : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+          }`}
+        >
+          {page}
+        </button>
+      ))}
+
+      <button
+        type="button"
+        disabled={safeCurrentPage === totalPages}
+        onClick={() => changePage(safeCurrentPage + 1)}
+        className="px-3 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+      >
+        Далее
+      </button>
+
+    </div>
+
+  </div>
+)}
+
         {/* ПОДВАЛ */}
 
         <div className="px-5 py-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
 
           <span>
-            Всего: {filteredUsers.length}
+             Пользователи: {startItem}–{endItem} из {filteredUsers.length}
           </span>
 
           <span>
