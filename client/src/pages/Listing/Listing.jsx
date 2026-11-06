@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Heart, ImageOff } from "lucide-react";
+import { Heart, ImageOff, Flag } from "lucide-react";
 
 import { getListingById } from "../../api/listingApi";
 import MainLayout from "../../layouts/MainLayout";
@@ -20,7 +20,29 @@ export default function Listing() {
   const [showPhone, setShowPhone] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
-  const user = useAuthStore((state) => state.user);
+  const [showReportModal, setShowReportModal] = useState(false);
+const [reportReason, setReportReason] = useState("");
+const [reportDetails, setReportDetails] = useState("");
+const [reportSubmitting, setReportSubmitting] = useState(false);
+const [reportMessage, setReportMessage] = useState("");
+const [reportSuccess, setReportSuccess] = useState(false);
+
+const reportReasons = [
+  "Мошенничество или обман",
+  "Неверная информация",
+  "Подозрительно низкая цена",
+  "Запрещённый товар или услуга",
+  "Дубликат объявления",
+  "Неприемлемое содержание",
+  "Другая причина",
+];
+
+const user = useAuthStore((state) => state.user);
+
+const isOwnListing =
+  Boolean(user?._id) &&
+  Boolean(listing?.user?._id) &&
+  String(user._id) === String(listing.user._id);
 
   const favorites = useFavoriteStore((state) => state.favorites);
   const toggleFavorite = useFavoriteStore(
@@ -224,6 +246,42 @@ useEffect(() => {
 
     setShowPhone(true);
   };
+
+  const handleReportSubmit = async (e) => {
+  e.preventDefault();
+
+  if (!requireAuth()) return;
+
+  if (!reportReason) {
+    setReportMessage("Выберите причину жалобы");
+    return;
+  }
+
+  try {
+    setReportSubmitting(true);
+    setReportMessage("");
+
+    await api.post("/reports", {
+      listingId: listing._id,
+      reason: reportReason,
+      details: reportDetails.trim(),
+    });
+
+    setReportSuccess(true);
+    setReportMessage("Жалоба успешно отправлена. Спасибо за помощь!");
+    setReportReason("");
+    setReportDetails("");
+  } catch (error) {
+    console.error("Ошибка отправки жалобы:", error);
+
+    setReportMessage(
+      error.response?.data?.message ||
+      "Не удалось отправить жалобу. Попробуйте позже."
+    );
+  } finally {
+    setReportSubmitting(false);
+  }
+};
 
   return (
     <MainLayout>
@@ -1057,11 +1115,150 @@ useEffect(() => {
                 Все объявления продавца
               </Link>
 
+              {!isOwnListing && (
+  <button
+    type="button"
+    onClick={() => {
+      if (!requireAuth()) return;
+
+      setReportMessage("");
+      setReportSuccess(false);
+      setShowReportModal(true);
+    }}
+    className="mt-4 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-red-50 hover:text-red-600"
+  >
+    <Flag size={16} />
+    Пожаловаться на объявление
+  </button>
+)}
+
             </div>
 
           </div>
         </div>
       </div>
+
+      {showReportModal && (
+  <div
+    className="fixed inset-0 z-9999 flex items-center justify-center bg-black/50 px-4 py-6"
+    onClick={() => {
+      if (!reportSubmitting) setShowReportModal(false);
+    }}
+  >
+    <div
+      className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <button
+        type="button"
+        disabled={reportSubmitting}
+        onClick={() => setShowReportModal(false)}
+        className="absolute right-4 top-4 rounded-lg p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+        aria-label="Закрыть"
+      >
+        ×
+      </button>
+
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+        <Flag size={22} />
+      </div>
+
+      <h2 className="text-xl font-bold text-gray-900">
+        Пожаловаться на объявление
+      </h2>
+
+      <p className="mt-2 text-sm leading-5 text-gray-500">
+        Выберите причину жалобы. Мы проверим объявление и примем необходимые меры.
+      </p>
+
+      {reportSuccess ? (
+        <div className="mt-6 rounded-xl border border-green-200 bg-green-50 p-4">
+          <p className="font-semibold text-green-800">
+            Жалоба отправлена
+          </p>
+          <p className="mt-1 text-sm text-green-700">
+            Спасибо! Информация передана на проверку.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setShowReportModal(false)}
+            className="mt-4 w-full rounded-xl bg-green-600 py-3 font-semibold text-white transition hover:bg-green-700"
+          >
+            Готово
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleReportSubmit} className="mt-5 space-y-4">
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-gray-700">
+              Причина жалобы
+            </label>
+
+            <div className="space-y-2">
+              {reportReasons.map((reason) => (
+                <label
+                  key={reason}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm transition ${
+                    reportReason === reason
+                      ? "border-blue-500 bg-blue-50 text-blue-700"
+                      : "border-gray-200 text-gray-700 hover:border-gray-300"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="reportReason"
+                    value={reason}
+                    checked={reportReason === reason}
+                    onChange={(e) => setReportReason(e.target.value)}
+                    className="accent-blue-600"
+                  />
+                  {reason}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-gray-700">
+              Дополнительная информация
+              <span className="ml-1 font-normal text-gray-400">
+                (необязательно)
+              </span>
+            </label>
+
+            <textarea
+              value={reportDetails}
+              onChange={(e) => setReportDetails(e.target.value)}
+              maxLength={1000}
+              rows={3}
+              placeholder="Опишите проблему подробнее..."
+              className="w-full resize-none rounded-xl border border-gray-200 p-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+
+            <div className="mt-1 text-right text-xs text-gray-400">
+              {reportDetails.length}/1000
+            </div>
+          </div>
+
+          {reportMessage && (
+            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+              {reportMessage}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={reportSubmitting}
+            className="w-full rounded-xl bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {reportSubmitting ? "Отправка..." : "Отправить жалобу"}
+          </button>
+        </form>
+      )}
+    </div>
+  </div>
+)}
 
       {/* ========================================= */}
       {/* МОДАЛЬНОЕ ОКНО АВТОРИЗАЦИИ */}

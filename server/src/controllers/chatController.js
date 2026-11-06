@@ -769,7 +769,7 @@ if (
           ratedAt: conversation.supportRatedAt || new Date(),
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
   }
 }

@@ -177,7 +177,7 @@ export const approveListing = async (req, res) => {
       {
         $set: { status: "approved" },
       },
-      { new: true }
+      { returnDocument: "after"}
     );
 
     // Если объявление уже было одобрено,
@@ -213,7 +213,7 @@ export const approveListing = async (req, res) => {
       {
         $set: { publicationRewardGranted: true },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (rewardClaim) {

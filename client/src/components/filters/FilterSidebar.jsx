@@ -603,14 +603,13 @@ export default function FilterSidebar() {
 {/* ПРОДАВЕЦ */}
 {/* ========================================= */}
 
-<div className="flex flex-col gap-1 text-black">
+<div className="flex min-w-0 flex-col gap-1 text-black">
   <span>Продавец</span>
 
-  <div className="grid grid-cols-[0.8fr_1.5fr_1fr] gap-1.5">
-
+  <div className="grid min-w-0 grid-cols-3 gap-1.5">
     {[
-      { value: "", label: "Любой" },
-      { value: "private", label: "Частное лицо" },
+      { value: "", label: "Все" },
+      { value: "private", label: "Частное" },
       { value: "company", label: "Компания" },
     ].map((item) => {
       const isActive = sellerType === item.value;
@@ -621,14 +620,11 @@ export default function FilterSidebar() {
           type="button"
           onClick={() => setSellerType(item.value)}
           className={`
-            min-w-0
-            h-10
-            px-2
-            rounded-xl
-            border
-            text-[11px]
-            leading-none
-            whitespace-nowrap
+            flex min-w-0 h-10 items-center justify-center
+            rounded-xl border px-1
+            text-[10px] sm:text-[11px]
+            leading-tight text-center
+            whitespace-normal wrap-break-word
             transition
             ${
               isActive
@@ -641,7 +637,6 @@ export default function FilterSidebar() {
         </button>
       );
     })}
-
   </div>
 </div>
 

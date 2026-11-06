@@ -19,6 +19,7 @@ import {
   Layers3,
   ArrowUpRight,
   ShieldCheck,
+  Flag,
 } from "lucide-react";
 
 import { getAdminUsers, getAdminListings } from "../../api/adminApi";
@@ -37,6 +38,7 @@ import AdminTechnicalSettings from "./AdminTechnicalSettings";
 
 import { Helmet } from "react-helmet-async";
 import { useAuthStore } from "../../store/authStore";
+import AdminReports from "./AdminReports";
 
 const navigation = [
   {
@@ -68,6 +70,12 @@ const navigation = [
     label: "Категории",
     icon: FolderTree,
     description: "Структура каталога",
+  },
+  {
+    id: "reports",
+    label: "Жалобы",
+    icon: Flag,
+    description: "Обращения пользователей",
   },
   // {
   //   id: "settings",
@@ -543,6 +551,13 @@ export default function AdminDashboard() {
               <AdminCategories />
             </div>
           )}
+
+          {/* Жалобы */}
+{tab === "reports" && (
+  <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-5">
+    <AdminReports />
+  </div>
+)}
 
           {/* Настройки */}
           {/* {tab === "settings" && (

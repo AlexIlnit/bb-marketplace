@@ -1,7 +1,7 @@
 
 import { memo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Heart, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { Heart, ChevronLeft, ChevronRight, MapPin, Building2 } from "lucide-react";
 
 import { useFavoriteStore } from "../../store/favoriteStore";
 import { useAuthStore } from "../../store/authStore";
@@ -35,6 +35,8 @@ function ListingCardContent({ listing, priority = false }) {
 
   const price = Number(listing.price);
   const isFree = price === 0;
+
+  const isCompany = listing.sellerType === "company";
 
   const formatImage = (url, width) => {
     if (!url) return "";
@@ -152,12 +154,23 @@ function ListingCardContent({ listing, priority = false }) {
             </div>
           )}
 
-          {/* Затемнение для меток */}
-          {isTop && (
-            <div className="absolute left-2 top-2 z-10 rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-extrabold tracking-wide text-amber-950 shadow-sm sm:left-3 sm:top-3">
-              ТОП
-            </div>
-          )}
+          {/* Метки объявления */}
+{/* Метка ТОП — сверху слева */}
+<div className="absolute left-2 top-2 z-10 flex flex-col items-start gap-1.5 sm:left-3 sm:top-3">
+  {isTop && (
+    <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 text-[10px] font-bold tracking-wide text-amber-950 shadow-md sm:text-[11px]">
+      ★ ТОП
+    </span>
+  )}
+</div>
+
+{/* Метка Компания — снизу слева */}
+{isCompany && (
+  <span className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500 px-2.5 py-1.5 text-[10px] font-bold text-white shadow-lg backdrop-blur-md sm:bottom-3 sm:left-3 sm:text-[11px]">
+    <Building2 size={13} strokeWidth={2.3} />
+    Компания
+  </span>
+)}
 
           {/* Кнопка избранного */}
           <button

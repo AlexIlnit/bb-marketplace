@@ -15,6 +15,12 @@ import {
   ShieldAlert,
   MessageCircle,
   AlertTriangle,
+  Flag,
+  RefreshCw,
+  Clock3,
+  CheckCircle2,
+  XCircle,
+  MessageSquareText
 } from "lucide-react";
 import { updateProfile } from "../../api/userApi";
 import { promoteListing } from "../../api/listingApi";
@@ -61,12 +67,45 @@ const [profileMessage, setProfileMessage] = useState("");
 const [ratings, setRatings] = useState([]);
 const [activeTab, setActiveTab] = useState("listings");
 
+const [reports, setReports] = useState([]);
+const [reportsLoading, setReportsLoading] = useState(false);
+const [reportsError, setReportsError] = useState("");
+
 const [replyRatingId, setReplyRatingId] = useState(null);
 const [replyText, setReplyText] = useState("");
 const [replyLoading, setReplyLoading] = useState(false);
 
 const [promotionCost, setPromotionCost] = useState(10);
 const [promotingListingId, setPromotingListingId] = useState(null);
+
+useEffect(() => {
+  if (!user?._id) return;
+
+  const loadMyReports = async () => {
+    setReportsLoading(true);
+    setReportsError("");
+
+    try {
+      const { data } = await api.get("/reports/my");
+
+      setReports(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error(
+        "GET MY REPORTS ERROR:",
+        error.response?.data || error
+      );
+
+      setReportsError(
+        error.response?.data?.message ||
+        "Не удалось загрузить ваши жалобы"
+      );
+    } finally {
+      setReportsLoading(false);
+    }
+  };
+
+  loadMyReports();
+}, [user?._id]);
 
 
 useEffect(() => {
@@ -299,7 +338,55 @@ useEffect(() => {
   }, 150);
 }, [ratings, searchParams]);
 
+useEffect(() => {
+  const tab = searchParams.get("tab");
 
+  if (tab === "reports") {
+    setActiveTab("reports");
+  }
+}, [searchParams]);
+
+useEffect(() => {
+  const reportId = searchParams.get("report");
+
+  if (
+    searchParams.get("tab") !== "reports" ||
+    !reportId ||
+    reportsLoading ||
+    !reports.length
+  ) {
+    return;
+  }
+
+  const timer = setTimeout(() => {
+    const element = document.getElementById(
+      `report-${reportId}`
+    );
+
+    if (!element) return;
+
+    element.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+
+    element.classList.add(
+      "ring-2",
+      "ring-blue-500",
+      "border-blue-300"
+    );
+
+    setTimeout(() => {
+      element.classList.remove(
+        "ring-2",
+        "ring-blue-500",
+        "border-blue-300"
+      );
+    }, 3500);
+  }, 200);
+
+  return () => clearTimeout(timer);
+}, [reports, reportsLoading, searchParams]);
 
   useEffect(() => {
   loadListings();
@@ -553,6 +640,7 @@ setProfileModal(false);
       <span className="hidden rounded-full border border-red-200 bg-white px-3 py-1 text-xs font-bold text-red-700 sm:inline-flex">
         Блокировка
       </span>
+      
     </div>
 
     <div className="space-y-3 p-4 sm:p-5">
@@ -641,6 +729,8 @@ setProfileModal(false);
             {user?.name || "Мой профиль"}
           </h1>
 
+          
+
           <button
             type="button"
             onClick={() => setActiveTab("ratings")}
@@ -655,6 +745,8 @@ setProfileModal(false);
             </span>
             <span aria-hidden="true">→</span>
           </button>
+
+          
 
           <p className="mt-1.5 text-xs text-blue-200/80">
             На BB с{" "}
@@ -684,46 +776,49 @@ setProfileModal(false);
   </div>
 
   {/* Быстрые действия */}
-  <div className="flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:px-6 sm:py-5">
-    {!user?.isBlocked && (
-      <Link
-        to="/create-listing"
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700"
-      >
-        <span className="text-lg leading-none">+</span>
-        Подать объявление
-      </Link>
-    )}
+<div className="flex flex-wrap items-center gap-3 p-4 sm:px-6 sm:py-5">
 
-    {isStaff && (
-  <Link
-    to="/admin"
-    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-slate-800"
+  {!user?.isBlocked && (
+    <Link
+      to="/create-listing"
+      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700"
+    >
+      <span className="text-lg leading-none">+</span>
+      Подать объявление
+    </Link>
+  )}
+
+  {isStaff && (
+    <Link
+      to="/admin"
+      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500 px-4 py-3 text-sm font-bold text-white shadow-md transition hover:-translate-y-0.5"
+    >
+      <span>🛡️</span>
+      {isModerator ? "Панель модератора" : "Панель администратора"}
+    </Link>
+  )}
+
+  <button
+    type="button"
+    onClick={() => setProfileModal(true)}
+    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
   >
-    <span>🛡️</span>
-    {isModerator ? "Панель модератора" : "Панель администратора"}
-  </Link>
-)}
+    <span>⚙️</span>
+    Настройки профиля
+  </button>
 
-    <button
-      type="button"
-      onClick={() => setProfileModal(true)}
-      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-    >
-      <span>⚙️</span>
-      Настройки профиля
-    </button>
+  <button
+    type="button"
+    onClick={handleContactAdmin}
+    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+  >
+    <span>💬</span>
+    Поддержка
+  </button>
 
-    <button
-      type="button"
-      onClick={handleContactAdmin}
-      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-    >
-      <span>💬</span>
-      Поддержка
-    </button>
-
-    <div className="flex items-center gap-2 text-sm text-slate-500 sm:ml-auto">
+  {/* Правая часть */}
+  <div className="ml-auto flex flex-wrap items-center gap-3">
+    <div className="flex items-center gap-2 whitespace-nowrap text-sm text-slate-500">
       <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100">
         <span className="text-lg">📦</span>
       </span>
@@ -735,35 +830,38 @@ setProfileModal(false);
       </span>
     </div>
 
-    {/* {user?.isBlocked && (
-      <div className="w-full rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-        Размещение и редактирование объявлений временно недоступны.
-      </div>
-    )} */}
+    <button
+      type="button"
+      onClick={handleLogout}
+      className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-600 shadow-sm transition hover:border-rose-300 hover:bg-rose-50 active:scale-[0.98]"
+    >
+      <LogOut size={17} />
+      <span>Выйти</span>
+    </button>
   </div>
+</div>
 </section>
 
 {/* TABS */}
 <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
-  <div className="grid grid-cols-2 gap-1.5">
+  <div className="grid grid-cols-3 gap-1.5">
     <button
       type="button"
       onClick={() => setActiveTab("listings")}
-      className={`flex min-h-13 items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold transition ${
+      className={`flex min-h-13 items-center justify-center gap-2 rounded-xl px-2 py-3 text-sm font-bold transition ${
         activeTab === "listings"
           ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
           : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
       }`}
     >
-      <span className="text-base">▦</span>
-      <span>Объявления</span>
-      <span
-        className={`rounded-lg px-2 py-0.5 text-xs ${
-          activeTab === "listings"
-            ? "bg-white/20 text-white"
-            : "bg-slate-100 text-slate-600"
-        }`}
-      >
+      <span>▦</span>
+      <span className="hidden sm:inline">Объявления</span>
+      <span className="sm:hidden">Объявл.</span>
+      <span className={`rounded-lg px-2 py-0.5 text-xs ${
+        activeTab === "listings"
+          ? "bg-white/20 text-white"
+          : "bg-slate-100 text-slate-600"
+      }`}>
         {listings.length}
       </span>
     </button>
@@ -771,57 +869,43 @@ setProfileModal(false);
     <button
       type="button"
       onClick={() => setActiveTab("ratings")}
-      className={`flex min-h-13 items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold transition ${
+      className={`flex min-h-13 items-center justify-center gap-2 rounded-xl px-2 py-3 text-sm font-bold transition ${
         activeTab === "ratings"
           ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
           : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
       }`}
     >
-      <span className="text-base">★</span>
+      <span>★</span>
       <span>Отзывы</span>
-      <span
-        className={`rounded-lg px-2 py-0.5 text-xs ${
-          activeTab === "ratings"
-            ? "bg-white/20 text-white"
-            : "bg-slate-100 text-slate-600"
-        }`}
-      >
+      <span className={`rounded-lg px-2 py-0.5 text-xs ${
+        activeTab === "ratings"
+          ? "bg-white/20 text-white"
+          : "bg-slate-100 text-slate-600"
+      }`}>
         {ratings.length}
       </span>
     </button>
+
+    <button
+      type="button"
+      onClick={() => setActiveTab("reports")}
+      className={`flex min-h-13 items-center justify-center gap-2 rounded-xl px-2 py-3 text-sm font-bold transition ${
+        activeTab === "reports"
+          ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
+          : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+      }`}
+    >
+      <Flag size={16} />
+      <span>Жалобы</span>
+      <span className={`rounded-lg px-2 py-0.5 text-xs ${
+        activeTab === "reports"
+          ? "bg-white/20 text-white"
+          : "bg-slate-100 text-slate-600"
+      }`}>
+        {reports.length}
+      </span>
+    </button>
   </div>
-</div>
-
-
-    
-{/* TABS */}
-
-<div className="flex gap-3 border-b mb-6">
-
-  <button
-    type="button"
-    onClick={() => setActiveTab("listings")}
-    className={`pb-3 px-4 ${
-      activeTab === "listings"
-        ? "border-b-2 border-green-600 font-semibold text-gray-900"
-        : "text-gray-500 hover:text-gray-700"
-    }`}
-  >
-    Мои объявления ({listings.length})
-  </button>
-
-  <button
-    type="button"
-    onClick={() => setActiveTab("ratings")}
-    className={`pb-3 px-4 ${
-      activeTab === "ratings"
-        ? "border-b-2 border-green-600 font-semibold text-gray-900"
-        : "text-gray-500 hover:text-gray-700"
-    }`}
-  >
-    Отзывы ({ratings.length})
-  </button>
-
 </div>
 
 
@@ -1565,6 +1649,295 @@ setProfileModal(false);
       })}
     </div>
   </div>
+)}
+
+{/* MY REPORTS */}
+{activeTab === "reports" && (
+  <section className="space-y-6">
+
+    {/* Заголовок */}
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 className="text-2xl font-extrabold text-slate-900">
+          Мои жалобы
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          История обращений и ответы администрации BB
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onClick={async () => {
+          setReportsLoading(true);
+          setReportsError("");
+
+          try {
+            const { data } = await api.get("/reports/my");
+            setReports(Array.isArray(data) ? data : []);
+          } catch (error) {
+            setReportsError(
+              error.response?.data?.message ||
+              "Не удалось обновить список жалоб"
+            );
+          } finally {
+            setReportsLoading(false);
+          }
+        }}
+        disabled={reportsLoading}
+        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
+      >
+        <RefreshCw
+          size={16}
+          className={reportsLoading ? "animate-spin" : ""}
+        />
+        Обновить
+      </button>
+    </div>
+
+    {/* Счётчики */}
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {[
+        {
+          label: "Всего",
+          value: reports.length,
+          color: "bg-slate-100 text-slate-700",
+        },
+        {
+          label: "Новые",
+          value: reports.filter((r) => r.status === "new").length,
+          color: "bg-blue-50 text-blue-700",
+        },
+        {
+          label: "Рассматриваются",
+          value: reports.filter((r) => r.status === "in_review").length,
+          color: "bg-amber-50 text-amber-700",
+        },
+        {
+          label: "Завершены",
+          value: reports.filter(
+            (r) => ["resolved", "rejected"].includes(r.status)
+          ).length,
+          color: "bg-emerald-50 text-emerald-700",
+        },
+      ].map((item) => (
+        <div
+          key={item.label}
+          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+        >
+          <div className="text-xs font-medium text-slate-500">
+            {item.label}
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <span className="text-2xl font-black text-slate-900">
+              {item.value}
+            </span>
+            <span className={`rounded-lg px-2 py-1 text-xs font-bold ${item.color}`}>
+              {item.label === "Всего" ? "Все" : item.label}
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+
+    {/* Ошибка */}
+    {reportsError && (
+      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        {reportsError}
+      </div>
+    )}
+
+    {/* Загрузка */}
+    {reportsLoading && reports.length === 0 && (
+      <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
+        <RefreshCw className="mx-auto animate-spin text-blue-600" size={28} />
+        <p className="mt-3 text-sm text-slate-500">
+          Загружаем ваши жалобы...
+        </p>
+      </div>
+    )}
+
+    {/* Пустое состояние */}
+    {!reportsLoading && !reportsError && reports.length === 0 && (
+      <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+          <Flag size={30} />
+        </div>
+
+        <h3 className="mt-5 text-lg font-bold text-slate-900">
+          Вы ещё не отправляли жалобы
+        </h3>
+
+        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+          Если вы заметите подозрительное или нарушающее правила объявление,
+          вы сможете отправить жалобу. Ответ администрации появится здесь.
+        </p>
+
+        <Link
+          to="/"
+          className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"
+        >
+          Перейти к объявлениям
+        </Link>
+      </div>
+    )}
+
+    {/* Список жалоб */}
+    <div className="space-y-4">
+      {reports.map((report) => {
+        const statusInfo = {
+          new: {
+            label: "Новая",
+            icon: <Clock3 size={15} />,
+            style: "bg-blue-50 text-blue-700 border-blue-200",
+          },
+          in_review: {
+            label: "На рассмотрении",
+            icon: <RefreshCw size={15} />,
+            style: "bg-amber-50 text-amber-700 border-amber-200",
+          },
+          resolved: {
+            label: "Решена",
+            icon: <CheckCircle2 size={15} />,
+            style: "bg-emerald-50 text-emerald-700 border-emerald-200",
+          },
+          rejected: {
+            label: "Отклонена",
+            icon: <XCircle size={15} />,
+            style: "bg-red-50 text-red-700 border-red-200",
+          },
+        };
+
+        const status = statusInfo[report.status] || statusInfo.new;
+
+        return (
+          <article
+            key={report._id}
+            id={`report-${report._id}`}
+            className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300"
+          >
+            {/* Верхняя часть */}
+            <div className="flex flex-col gap-4 p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                      Обращение
+                    </span>
+                    <span className="text-xs text-slate-400">
+                      № {String(report._id).slice(-8).toUpperCase()}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-2 text-base font-bold text-slate-900">
+                    {report.reason}
+                  </h3>
+
+                  <p className="mt-1 text-xs text-slate-400">
+                    Отправлено:{" "}
+                    {report.createdAt
+                      ? new Date(report.createdAt).toLocaleString("ru-RU")
+                      : "—"}
+                  </p>
+                </div>
+
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${status.style}`}
+                >
+                  {status.icon}
+                  {status.label}
+                </span>
+              </div>
+
+              {/* Объявление */}
+              <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                <div className="text-xs font-semibold text-slate-400">
+                  Объявление
+                </div>
+
+                {report.listing ? (
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                    <Link
+                      to={`/listing/${report.listing._id}`}
+                      className="min-w-0 text-sm font-bold text-blue-700 transition hover:text-blue-900 hover:underline"
+                    >
+                      {report.listing.title || "Объявление"}
+                    </Link>
+
+                    {report.listing.price != null && (
+                      <span className="shrink-0 text-sm font-bold text-slate-900">
+                        {Number(report.listing.price).toLocaleString("ru-RU")} BYN
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-1 text-sm text-slate-500">
+                    Объявление больше недоступно
+                  </p>
+                )}
+              </div>
+
+              {/* Комментарий пользователя */}
+              {report.details && (
+                <div>
+                  <div className="text-xs font-bold text-slate-500">
+                    Ваш комментарий
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm leading-6 text-slate-700">
+                    {report.details}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Ответ администрации */}
+            <div className="border-t border-slate-100 bg-slate-50/70 p-4 sm:p-5">
+              {report.adminComment?.trim() ? (
+                <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+                      <MessageSquareText size={18} />
+                    </span>
+
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-blue-950">
+                        Ответ администрации BB
+                      </div>
+                      <div className="text-xs text-blue-700/70">
+                        {report.reviewedBy?.name
+                          ? `Ответил: ${report.reviewedBy.name}`
+                          : "Официальный ответ"}
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="mt-3 whitespace-pre-wrap wrap-break-word text-sm leading-7 text-slate-700">
+                    {report.adminComment}
+                  </p>
+                </div>
+              ) : (
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                    <Clock3 size={18} />
+                  </span>
+
+                  <div>
+                    <div className="text-sm font-bold text-slate-700">
+                      Ожидается ответ администрации
+                    </div>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      Мы рассмотрим ваше обращение. Когда появится ответ,
+                      он отобразится в этом разделе.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
 )}
 
 

@@ -2130,7 +2130,8 @@ return (
     nameInput.trim().length < 2 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.trim())
   }
-  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#101d3b] px-4 py-3.5 text-sm font-bold text-white transition hover:bg-[#1764d8] disabled:opacity-40"
+  className="flex w-full items-center justify-center gap-2 rounded-2xl   bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
+ px-4 py-3.5 text-sm font-bold text-white transition hover:bg-[#1764d8] disabled:opacity-40"
 >
   {loading ? "Открываем обращение..." : "Начать общение"}
   <MessageCircle size={17} />
