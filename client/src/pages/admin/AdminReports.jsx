@@ -214,6 +214,37 @@ const deleteReport = async (report) => {
     setAdminComment(report.adminComment || "");
   };
 
+  const quickReplies = [
+  {
+    label: "Жалоба принята",
+    text: "Ваша жалоба принята и передана на рассмотрение. Спасибо, что помогаете нам поддерживать порядок на площадке!",
+  },
+  {
+    label: "На рассмотрении",
+    text: "Ваша жалоба находится на рассмотрении. Мы проверяем предоставленную информацию и сообщим о результатах после завершения проверки. Спасибо за ожидание!",
+  },
+  {
+    label: "Нарушение подтверждено",
+    text: "Спасибо за ваше обращение! Мы проверили жалобу и подтвердили нарушение правил площадки. Необходимые меры приняты.",
+  },
+  {
+    label: "Нарушение не выявлено",
+    text: "Спасибо за ваше обращение! Мы внимательно проверили информацию, однако нарушений правил площадки обнаружено не было.",
+  },
+  {
+    label: "Недостаточно информации",
+    text: "Для рассмотрения жалобы нам необходимо больше информации. Пожалуйста, уточните обстоятельства произошедшего или предоставьте дополнительные сведения.",
+  },
+  {
+    label: "Жалоба отклонена",
+    text: "К сожалению, по результатам проверки мы не нашли достаточных оснований для удовлетворения вашей жалобы. Благодарим за обращение!",
+  },
+  {
+    label: "Благодарность",
+    text: "Спасибо, что сообщили нам о возможном нарушении! Ваше участие помогает делать нашу площадку безопаснее и удобнее.",
+  },
+];
+
   return (
     <div className="space-y-5">
       {/* Заголовок */}
@@ -501,19 +532,60 @@ const deleteReport = async (report) => {
               )}
 
               <div>
-                <label className="text-xs font-semibold text-slate-500">
-                  Комментарий администратора
-                </label>
-                <textarea
-                  value={adminComment}
-                  onChange={(event) =>
-                    setAdminComment(event.target.value)
-                  }
-                  rows={3}
-                  placeholder="Добавьте результат проверки или пояснение..."
-                  className="mt-2 w-full resize-y rounded-xl border border-slate-200 p-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
+  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <label className="text-xs font-bold text-slate-600">
+      Комментарий администратора
+    </label>
+
+    <span className="text-[11px] text-slate-400">
+      Можно выбрать готовый ответ
+    </span>
+  </div>
+
+  {/* Быстрые ответы */}
+  <div className="mb-3 flex flex-wrap gap-2">
+    {quickReplies.map((reply) => {
+      const isActive = adminComment === reply.text;
+
+      return (
+        <button
+          key={reply.label}
+          type="button"
+          disabled={saving}
+          onClick={() => setAdminComment(reply.text)}
+          className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+            isActive
+              ? "border-blue-500 bg-blue-50 text-blue-700"
+              : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+          } disabled:cursor-not-allowed disabled:opacity-50`}
+        >
+          {reply.label}
+        </button>
+      );
+    })}
+  </div>
+
+  {/* Поле комментария */}
+  <textarea
+    value={adminComment}
+    onChange={(event) => setAdminComment(event.target.value)}
+    rows={4}
+    placeholder="Выберите готовый ответ или напишите свой..."
+    disabled={saving}
+    className="w-full resize-y rounded-xl border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
+  />
+
+  {adminComment && (
+    <button
+      type="button"
+      onClick={() => setAdminComment("")}
+      disabled={saving}
+      className="mt-2 text-xs font-semibold text-slate-400 transition hover:text-rose-600"
+    >
+      Очистить комментарий
+    </button>
+  )}
+</div>
             </div>
 
             <div className="grid grid-cols-2 gap-2 border-t border-slate-100 bg-slate-50 p-4 sm:grid-cols-5">
