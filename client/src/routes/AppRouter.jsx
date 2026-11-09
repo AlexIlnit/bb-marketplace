@@ -14,7 +14,7 @@ const Listing = lazy(() =>  import("../pages/Listing/Listing"));
 // 💤 ЛЕНИВЫЕ СТРАНИЦЫ (оставляем lazy, они не влияют на первую загрузку сайта):
 const Login = lazy(() => import("../pages/Login/Login"));
 const Register = lazy(() => import("../pages/Register/Register"));
-const CreateListing = lazy(() => import("../pages/CreateListing/CreateListing"));
+const CreateListing = lazy(() => import("../pages/listings/CreateListing"));
 const Profile = lazy(() => import("../pages/Profile/Profile"));
 const Favorites = lazy(() => import("../pages/Favorites/Favorites"));
 const UserProfile = lazy(() => import("../pages/UserProfile/UserProfile"));

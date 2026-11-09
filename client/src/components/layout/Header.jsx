@@ -221,8 +221,13 @@ useEffect(() => {
   const firstLoadRef = useRef(true);
 
 useEffect(() => {
-  soundRef.current = new Audio("/sounds/notification.mp3");
-  soundRef.current.volume = 0.5;
+  const sound = new Audio("/sounds/notification.mp3?v=2");
+
+  sound.volume = 0.5;
+  sound.preload = "auto";
+
+  soundRef.current = sound;
+
   const unlock = () => {
     setSoundEnabled(true);
     document.removeEventListener("click", unlock);
@@ -232,6 +237,12 @@ useEffect(() => {
 
   return () => {
     document.removeEventListener("click", unlock);
+
+    sound.pause();
+    sound.removeAttribute("src");
+    sound.load();
+
+    soundRef.current = null;
   };
 }, []);
 
