@@ -17,6 +17,7 @@ export default function SEO({
       <meta property="og:description" content={description} />
       {image && <meta property="og:image" content={image} />}
       {url && <meta property="og:url" content={url} />}
+      {url && <link rel="canonical" href={url} />}
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />

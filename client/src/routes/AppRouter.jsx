@@ -56,7 +56,9 @@ export default function AppRouter() {
       <Routes>
         {/* Прямой рендеринг без ожидания ленивых чанков */}
         <Route path="/" element={<Home />} />
-        <Route path="/listing/:id" element={<Listing />} />
+        {/* SEO URL и старые ссылки без slug */}
+<Route path="/listing/:id/:slug" element={<Listing />} />
+<Route path="/listing/:id" element={<Listing />} />
         
         <Route path="/user/:id" element={<UserProfile />}/>
 

@@ -1,6 +1,7 @@
 import express from "express";
 import Listing from "../models/Listing.js";
 import Category from "../models/Category.js";
+import { slugify } from "../utils/slugify.js";
 
 const router = express.Router();
 
@@ -9,11 +10,9 @@ const SITE_URL = "https://alexbox.pro";
 router.get("/sitemap.xml", async (req, res) => {
   try {
     const [listings, categories] = await Promise.all([
-      Listing.find({
-        status: "approved",
-      })
-        .select("_id updatedAt")
-        .lean(),
+      Listing.find({ status: "approved" })
+  .select("_id title updatedAt")
+  .lean(),
 
       Category.find({})
         .select("_id slug updatedAt")
@@ -76,18 +75,18 @@ router.get("/sitemap.xml", async (req, res) => {
     });
 
     // Объявления
-    listings.forEach((listing) => {
-      urls.push(`
-        <url>
-          <loc>${SITE_URL}/listing/${listing._id}</loc>
-          <lastmod>${new Date(
-            listing.updatedAt || Date.now()
-          ).toISOString()}</lastmod>
-          <changefreq>weekly</changefreq>
-          <priority>0.7</priority>
-        </url>
-      `);
-    });
+   listings.forEach((listing) => {
+  const slug = slugify(listing.title);
+
+  urls.push(`
+    <url>
+      <loc>${SITE_URL}/listing/${listing._id}/${slug}</loc>
+      <lastmod>${new Date(listing.updatedAt || Date.now()).toISOString()}</lastmod>
+      <changefreq>weekly</changefreq>
+      <priority>0.8</priority>
+    </url>
+  `);
+});
 
     const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset

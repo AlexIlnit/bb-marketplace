@@ -9,6 +9,7 @@ import { useFavoriteStore } from "../../store/favoriteStore";
 import { categoryCharacteristics } from "../../data/categoryCharacteristics";
 import { useAuthStore } from "../../store/authStore";
 import SEO from "../../components/seo/Seo";
+import { slugify } from "../../utils/slugify";
 
 export default function Listing() {
   const { id } = useParams();
@@ -71,8 +72,19 @@ const isOwnListing =
       if (cancelled) return;
 
       setListing(data);
-      setCurrentImage(0);
-      setShowPhone(false);
+
+// Формируем правильный SEO URL
+const slug = slugify(data.title);
+const canonicalPath = `/listing/${data._id}/${slug}`;
+
+const currentPath = window.location.pathname.replace(/\/+$/, "");
+
+if (currentPath !== canonicalPath) {
+  navigate(canonicalPath, { replace: true });
+}
+
+setCurrentImage(0);
+setShowPhone(false);
     } catch (error) {
       if (!cancelled) {
         console.error("Ошибка загрузки объявления:", error);
@@ -158,7 +170,8 @@ useEffect(() => {
     listing.description?.slice(0, 150) ||
     "Смотрите объявление на маркетплейсе";
 
-  const url = window.location.href;
+  const canonicalPath = `/listing/${listing._id}/${slugify(listing.title)}`;
+const url = `${window.location.origin}${canonicalPath}`;
 
   // =========================
   // ФОТО

@@ -8,6 +8,7 @@ import { useAuthStore } from "../../store/authStore";
 
 import NoImage from "../ui/NoImage";
 import AuthRequiredModal from "../ui/AuthRequiredModal";
+import { slugify } from "../../utils/slugify";
 
 function ListingCardContent({ listing, priority = false }) {
   const navigate = useNavigate();
@@ -47,8 +48,9 @@ function ListingCardContent({ listing, priority = false }) {
   };
 
   const handleOpen = () => {
-    navigate(`/listing/${listing._id}`);
-  };
+  const slug = slugify(listing.title);
+  navigate(`/listing/${listing._id}/${slug}`);
+};
 
   const handleFavorite = (event) => {
     event.stopPropagation();
