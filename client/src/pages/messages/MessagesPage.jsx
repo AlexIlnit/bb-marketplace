@@ -10,7 +10,8 @@ import { useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 
 import ConversationsList from "../Chat/ConversationsList";
-import ChatRoom from "../Chat/ChatRoom";
+// import ChatRoom from "../Chat/ChatRoom";
+import ChatRoom from "../../components/chat/ChatRoom";
 import ChatLayout from "../../layouts/ChatLayout";
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 import { getConversations } from "../../api/chatApi";

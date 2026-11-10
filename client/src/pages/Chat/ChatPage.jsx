@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import api from "../../api/axios";
 import MainLayout from "../../layouts/MainLayout";
+import { markConversationAsRead } from "../../api/chatApi";
 
 export default function ChatPage() {
   const { id } = useParams();
@@ -10,13 +11,43 @@ export default function ChatPage() {
   const user = useAuthStore((s) => s.user);
 
   useEffect(() => {
-    loadMessages();
-  }, [id]);
+  if (!id) return;
+
+  let cancelled = false;
 
   const loadMessages = async () => {
-    const { data } = await api.get(`/chat/messages/${id}`);
-    setMessages(data);
+    try {
+      const { data } = await api.get(`/chat/messages/${id}`);
+
+      if (cancelled) return;
+
+      setMessages(data);
+
+      await markConversationAsRead(id);
+
+      if (!cancelled) {
+        window.dispatchEvent(
+          new CustomEvent("conversationRead", {
+            detail: { conversationId: id },
+          })
+        );
+      }
+    } catch (error) {
+      console.error("Ошибка загрузки сообщений:", error);
+    }
   };
+
+  loadMessages();
+
+  return () => {
+    cancelled = true;
+  };
+}, [id]);
+
+  // const loadMessages = async () => {
+  //   const { data } = await api.get(`/chat/messages/${id}`);
+  //   setMessages(data);
+  // };
 
   const sendMessage = async () => {
     if (!text.trim()) return;

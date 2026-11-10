@@ -109,46 +109,40 @@ useEffect(() => {
     return;
   }
 
-  let cancelled = false;
 
- const updateUnreadCount = async () => {
+
+let cancelled = false;
+let requestId = 0;
+
+const updateUnreadCount = async () => {
+  const currentRequest = ++requestId;
+
   try {
     const response = await getConversations();
 
-    if (cancelled) return;
+    if (cancelled || currentRequest !== requestId) return;
 
     const conversations = Array.isArray(response.data)
-  ? response.data
-  : Array.isArray(response.data?.conversations)
-    ? response.data.conversations
-    : [];
+      ? response.data
+      : Array.isArray(response.data?.conversations)
+        ? response.data.conversations
+        : [];
 
     const isSupportStaff =
-      user?.role === "admin" ||
-      user?.isSupport === true;
+      user?.role === "admin" || user?.isSupport === true;
 
     const totalUnread = conversations.reduce(
       (total, conversation) => {
         const isSupportChat =
           conversation.isSupportChat === true ||
           conversation.isAdminChat === true ||
-          (
-            !conversation.listing &&
-            Boolean(conversation.supportAgent)
-          );
+          (!conversation.listing && Boolean(conversation.supportAgent));
 
-        // У обычных пользователей поддержка считается
-        // только на отдельном виджете.
-        if (!isSupportStaff && isSupportChat) {
-          return total;
-        }
+        if (!isSupportStaff && isSupportChat) return total;
 
-        return (
-          total +
-          Math.max(
-            0,
-            Number(conversation.unreadCount) || 0
-          )
+        return total + Math.max(
+          0,
+          Number(conversation.unreadCount) || 0
         );
       },
       0
@@ -156,7 +150,7 @@ useEffect(() => {
 
     setUnreadMessagesCount(totalUnread);
   } catch (error) {
-    if (!cancelled) {
+    if (!cancelled && currentRequest === requestId) {
       console.error(
         "Ошибка загрузки непрочитанных сообщений:",
         error.response?.data || error.message
@@ -175,16 +169,32 @@ useEffect(() => {
     updateUnreadCount();
   };
 
+  // Пользователь открыл переписку и прочитал сообщения
+  const handleConversationRead = () => {
+    updateUnreadCount();
+  };
+
   socket.on("newMessage", handleNewMessage);
   socket.on("messagesRead", handleMessagesRead);
+
+  window.addEventListener(
+    "conversationRead",
+    handleConversationRead
+  );
 
   const intervalId = setInterval(updateUnreadCount, 10000);
 
   return () => {
     cancelled = true;
     clearInterval(intervalId);
+
     socket.off("newMessage", handleNewMessage);
     socket.off("messagesRead", handleMessagesRead);
+
+    window.removeEventListener(
+      "conversationRead",
+      handleConversationRead
+    );
   };
 }, [user?._id, user?.role, user?.isSupport]);
 

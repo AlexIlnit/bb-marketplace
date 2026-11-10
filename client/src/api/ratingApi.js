@@ -11,3 +11,6 @@ export const replyToRating = (ratingId, text) =>
     text,
   });
 
+  // Удалить отзыв (только администратор)
+export const deleteRating = (ratingId) =>
+  api.delete(`/ratings/${ratingId}`);

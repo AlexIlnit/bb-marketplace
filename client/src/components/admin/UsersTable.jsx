@@ -1,5 +1,8 @@
 import { useState } from "react";
 
+import { Link } from "react-router-dom";
+import { ExternalLink } from "lucide-react";
+
 import {
   deleteUser,
   toggleUserBlock,
@@ -1326,8 +1329,27 @@ const handleSendNotification = async () => {
                     ))}
 
                   </div>
+                  <Link
+  to={`/user/${selectedUser._id}`}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="
+    mt-4 w-full
+    inline-flex items-center justify-center gap-2
+    rounded-xl border border-indigo-200
+    bg-white px-4 py-3
+    text-sm font-semibold text-indigo-700
+    transition
+    hover:bg-indigo-50 hover:border-indigo-300
+  "
+>
+  <UserCog size={17} />
+  Открыть профиль пользователя
+  <ExternalLink size={15} className="ml-auto" />
+</Link>
 
                 </div>
+                
 
               </div>
               

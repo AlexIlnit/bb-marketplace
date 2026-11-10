@@ -399,3 +399,90 @@ export const replyToRating = async (
   }
 };
 
+
+/**
+ * УДАЛИТЬ ОТЗЫВ (ТОЛЬКО АДМИНИСТРАТОР)
+ */
+export const deleteRating = async (req, res) => {
+  try {
+    // Дополнительная проверка прав на сервере
+    if (req.user?.role !== "admin") {
+      return res.status(403).json({
+        message: "Недостаточно прав для удаления отзыва",
+      });
+    }
+
+    const rating = await Rating.findById(
+      req.params.ratingId
+    );
+
+    if (!rating) {
+      return res.status(404).json({
+        message: "Отзыв не найден",
+      });
+    }
+
+    const sellerId = rating.seller.toString();
+    const buyerId = rating.buyer.toString();
+    const listingId = rating.listing.toString();
+
+    // Удаляем отзыв
+    await Rating.findByIdAndDelete(rating._id);
+
+    // Пересчитываем рейтинг продавца
+    const ratings = await Rating.find({
+      seller: sellerId,
+    }).select("stars");
+
+    const count = ratings.length;
+
+    const average = count
+      ? ratings.reduce((sum, item) => sum + item.stars, 0) / count
+      : 0;
+
+    await User.findByIdAndUpdate(sellerId, {
+      $set: {
+        rating: {
+          average: Number(average.toFixed(1)),
+          count,
+        },
+      },
+    });
+
+    // Разрешаем повторно оставить отзыв по этой сделке
+    // после удаления предыдущего отзыва администратором.
+    const deals = await Deal.find({
+      seller: sellerId,
+      buyer: buyerId,
+      listing: listingId,
+    });
+
+    for (const deal of deals) {
+  if (buyerId === deal.buyer.toString()) {
+    deal.buyerRated = false;
+  }
+
+  if (buyerId === deal.seller.toString()) {
+    deal.sellerRated = false;
+  }
+
+  await deal.save();
+}
+
+    return res.json({
+      message: "Отзыв успешно удалён",
+      ratingId: rating._id,
+      rating: {
+        average: Number(average.toFixed(1)),
+        count,
+      },
+    });
+
+  } catch (err) {
+    console.error("DELETE RATING ERROR:", err);
+
+    return res.status(500).json({
+      message: "Не удалось удалить отзыв",
+    });
+  }
+};

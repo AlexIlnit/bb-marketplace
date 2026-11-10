@@ -11,14 +11,21 @@ import {
   UserRound,
   ArrowUpRight,
   Quote,
+  Trash2,
+  LoaderCircle,
 } from "lucide-react";
 
 import { getUserProfile } from "../../api/userApi";
 import ListingCard from "../../components/listing/ListingCard";
 import MainLayout from "../../layouts/MainLayout";
-import { getSellerRatings } from "../../api/ratingApi";
 import { Helmet } from "react-helmet-async";
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
+import {
+  deleteRating as deleteRatingApi,
+  getSellerRatings,
+} from "../../api/ratingApi";
+
+import { useAuthStore } from "../../store/authStore";
 
 export default function UserProfile() {
   
@@ -27,6 +34,12 @@ export default function UserProfile() {
   const settings = useSiteSettingsStore(
     (state) => state.settings
   );
+
+  const currentUser = useAuthStore((state) => state.user);
+
+const isAdmin = currentUser?.role === "admin";
+
+const [deletingRatingId, setDeletingRatingId] = useState(null);
 
   const siteName = settings?.siteName?.trim() || "BB";
 
@@ -118,6 +131,48 @@ export default function UserProfile() {
 
   const getInitial = (name) =>
   name?.trim()?.charAt(0)?.toUpperCase() || "П";
+
+  const handleDeleteRating = async (ratingId) => {
+  if (!isAdmin || deletingRatingId) return;
+
+  const confirmed = window.confirm(
+    "Вы действительно хотите удалить этот отзыв?\n\n" +
+    "Действие нельзя отменить. Средний рейтинг пользователя будет пересчитан."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setDeletingRatingId(ratingId);
+
+    const { data } = await deleteRatingApi(ratingId);
+
+    // Убираем отзыв без перезагрузки страницы
+    setRatings((prev) =>
+      prev.filter(
+        (rating) => rating._id !== ratingId
+      )
+    );
+
+    // Обновляем рейтинг в шапке профиля
+    if (data.rating) {
+      setUser((prev) => ({
+        ...prev,
+        rating: data.rating,
+      }));
+    }
+
+  } catch (error) {
+    console.error("Ошибка удаления отзыва:", error);
+
+    window.alert(
+      error.response?.data?.message ||
+      "Не удалось удалить отзыв. Попробуйте ещё раз."
+    );
+  } finally {
+    setDeletingRatingId(null);
+  }
+};
 
   if (loading) {
     return (
@@ -589,14 +644,38 @@ export default function UserProfile() {
                           </div>
                         </div>
 
-                        {rating?.createdAt && (
-                          <time
-                            dateTime={rating.createdAt}
-                            className="shrink-0 text-right text-xs leading-5 text-slate-400"
-                          >
-                            {formatDate(rating.createdAt)}
-                          </time>
-                        )}
+                        
+<div className="flex shrink-0 flex-col items-end gap-2">
+  {rating?.createdAt && (
+    <time
+      dateTime={rating.createdAt}
+      className="text-right text-xs leading-5 text-slate-400"
+    >
+      {formatDate(rating.createdAt)}
+    </time>
+  )}
+
+  {isAdmin && (
+    <button
+      type="button"
+      onClick={() => handleDeleteRating(rating._id)}
+      disabled={deletingRatingId !== null}
+      title="Удалить отзыв"
+      className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 transition hover:border-red-300 hover:bg-red-100 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {deletingRatingId === rating._id ? (
+        <LoaderCircle size={14} className="animate-spin" />
+      ) : (
+        <Trash2 size={14} />
+      )}
+
+      {deletingRatingId === rating._id
+        ? "Удаление..."
+        : "Удалить отзыв"}
+    </button>
+  )}
+</div>
+
                       </div>
 
                       {/* КОММЕНТАРИЙ */}

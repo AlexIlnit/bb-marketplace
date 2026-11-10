@@ -493,28 +493,30 @@ if (
     // Далее оставь существующий код:
     // обновление прочитанных сообщений,
     // уведомление через Socket.IO и получение сообщений.
-    // 1. обновляем прочитанные сообщения
-    const readFilter = {
+ // 1. Отмечаем прочитанными только входящие сообщения
+const readFilter = {
   conversationId: conversation._id,
   isRead: false,
 };
 
 if (!conversation.listing && isSupportOperator) {
-  // Оператор читает сообщения клиента в обращении,
-  // даже если до назначения они были адресованы
-  // другому техническому получателю.
+  // Оператор читает сообщения клиента.
   const customerId = await getSupportCustomerId(conversation);
 
-  if (customerId && (
-  String(conversation.supportClaimedBy || "") === userId ||
-  String(conversation.supportAgent || "") === userId
-)) {
-  readFilter.senderId = customerId;
-} else if (conversation.visitorId) {
-  readFilter.senderType = "guest";
+  const isAssigned =
+    String(conversation.supportClaimedBy || "") === userId ||
+    String(conversation.supportAgent || "") === userId;
+
+  if (customerId && isAssigned) {
+    readFilter.senderId = customerId;
+  } else if (conversation.visitorId) {
+    readFilter.senderType = "guest";
+  } else {
+    readFilter.receiverId = req.user._id;
+  }
 } else {
+  // Обычный чат или клиентский чат поддержки.
   readFilter.receiverId = req.user._id;
-}
 }
 
 const result = await Message.updateMany(

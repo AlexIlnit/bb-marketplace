@@ -7,9 +7,25 @@ export default function ChatList() {
   const [conversations, setConversations] = useState([]);
   const navigate = useNavigate();
 
-  useEffect(() => {
+ useEffect(() => {
+  load();
+
+  const handleConversationRead = () => {
     load();
-  }, []);
+  };
+
+  window.addEventListener(
+    "conversationRead",
+    handleConversationRead
+  );
+
+  return () => {
+    window.removeEventListener(
+      "conversationRead",
+      handleConversationRead
+    );
+  };
+}, []);
 
   const load = async () => {
     const { data } = await api.get("/chat/conversations");

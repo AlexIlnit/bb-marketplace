@@ -93,54 +93,74 @@ export default function ConversationsList({
   }, []);
 
   // =========================
+// Синхронизация прочитанных сообщений
+// =========================
+
+useEffect(() => {
+  const handleConversationRead = (event) => {
+    const conversationId =
+      event.detail?.conversationId;
+
+    if (!conversationId) return;
+
+    setConversations((prev) =>
+      prev.map((conversation) =>
+        String(conversation._id) ===
+        String(conversationId)
+          ? {
+              ...conversation,
+              unreadCount: 0,
+            }
+          : conversation
+      )
+    );
+  };
+
+  window.addEventListener(
+    "conversationRead",
+    handleConversationRead
+  );
+
+  return () => {
+    window.removeEventListener(
+      "conversationRead",
+      handleConversationRead
+    );
+  };
+}, []);
+
+  // =========================
   // Socket
   // =========================
+useEffect(() => {
+  const handleDealCancelled = () => {
+    loadConversations();
+  };
 
-  useEffect(() => {
-    const handleDealCancelled = () => {
-      loadConversations();
-    };
+  const handleDealCompleted = () => {
+    loadConversations();
+  };
 
-    const handleDealCompleted = () => {
-      loadConversations();
-    };
+  const handleNewMessage = () => {
+    loadConversations();
+  };
 
-    const handleNewMessage = () => {
-      loadConversations();
-    };
+  const handleMessagesRead = () => {
+    loadConversations();
+  };
 
-    socket.on(
-      "dealCancelled",
-      handleDealCancelled
-    );
+  socket.on("dealCancelled", handleDealCancelled);
+  socket.on("dealCompleted", handleDealCompleted);
+  socket.on("newMessage", handleNewMessage);
+  socket.on("messagesRead", handleMessagesRead);
 
-    socket.on(
-      "dealCompleted",
-      handleDealCompleted
-    );
-
-    socket.on(
-      "newMessage",
-      handleNewMessage
-    );
-
-    return () => {
-      socket.off(
-        "dealCancelled",
-        handleDealCancelled
-      );
-
-      socket.off(
-        "dealCompleted",
-        handleDealCompleted
-      );
-
-      socket.off(
-        "newMessage",
-        handleNewMessage
-      );
-    };
-  }, []);
+  return () => {
+    socket.off("dealCancelled", handleDealCancelled);
+    socket.off("dealCompleted", handleDealCompleted);
+    socket.off("newMessage", handleNewMessage);
+    socket.off("messagesRead", handleMessagesRead);
+  };
+}, []);
 
   // =========================
   // Online / Offline

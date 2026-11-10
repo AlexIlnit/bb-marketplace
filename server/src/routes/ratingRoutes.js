@@ -1,3 +1,4 @@
+
 import express from "express";
 
 import {
@@ -9,6 +10,7 @@ import {
   createRating,
   getSellerRatings,
   replyToRating,
+  deleteRating,
 } from "../controllers/ratingController.js";
 
 const router = express.Router();
@@ -20,7 +22,7 @@ router.post(
   createRating
 );
 
-// Получить отзывы продавца — доступно всем
+// Получить отзывы продавца
 router.get(
   "/:sellerId",
   getSellerRatings
@@ -32,6 +34,13 @@ router.patch(
   authMiddleware,
   activeUserOnly,
   replyToRating
+);
+
+// Удалить отзыв — только администратор
+router.delete(
+  "/:ratingId",
+  authMiddleware,
+  deleteRating
 );
 
 export default router;
