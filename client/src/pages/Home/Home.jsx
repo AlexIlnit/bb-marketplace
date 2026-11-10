@@ -943,6 +943,53 @@ return (
   </div>
 
 </section>
+
+{/* БОНУС ЗА ПУБЛИКАЦИЮ */}
+<section className="relative mt-5 overflow-hidden rounded-3xl border border-amber-200/70 bg-linear-to-r from-amber-50 via-white to-orange-50 p-5 shadow-sm sm:p-7">
+
+  {/* Декоративное свечение */}
+  <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-amber-300/20 blur-3xl" />
+  <div className="pointer-events-none absolute -bottom-12 left-1/3 h-32 w-32 rounded-full bg-orange-300/20 blur-3xl" />
+
+  <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+
+    <div className="flex items-start gap-4">
+
+      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-amber-500/20">
+        <span className="text-3xl font-black">★</span>
+      </div>
+
+      <div>
+        <span className="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-700">
+          Бонусная программа BB
+        </span>
+
+        <h2 className="mt-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+          Получайте баллы за публикации!
+        </h2>
+
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+          За каждую публикацию объявления вы получаете{" "}
+          <span className="font-extrabold text-orange-600">1 балл</span>.
+          Размещайте объявления, накапливайте баллы и используйте их
+          для продвижения своих предложений!
+        </p>
+      </div>
+
+    </div>
+
+    <button
+      type="button"
+      onClick={() => navigate("/create-listing")}
+      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-amber-500 to-orange-500 px-5 py-3 font-bold text-white shadow-md shadow-orange-500/20 transition hover:-translate-y-0.5 hover:shadow-lg"
+    >
+      Получить балл
+      <ArrowRight size={18} />
+    </button>
+
+  </div>
+</section>
+
  <Suspense fallback={<div>Загрузка...</div>}>
       <CategoriesBar />
     </Suspense>

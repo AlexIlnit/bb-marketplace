@@ -95,7 +95,7 @@ export default function ContactSection({
       {(showPhone && hasPhone) || allowChat ? (
         <p className="mt-3 flex items-center gap-1.5 text-xs text-green-700">
           <Check size={14} />
-          Доступен хотя бы один способ связи
+          Должен быть доступен хотя бы один способ для связи
         </p>
       ) : null}
     </section>

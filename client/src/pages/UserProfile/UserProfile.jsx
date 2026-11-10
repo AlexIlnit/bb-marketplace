@@ -21,7 +21,7 @@ import { Helmet } from "react-helmet-async";
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 
 export default function UserProfile() {
-  const DEFAULT_AVATAR = "/default-avatar.png";
+  
   const { id } = useParams();
 
   const settings = useSiteSettingsStore(
@@ -115,6 +115,9 @@ export default function UserProfile() {
       year: "numeric",
     });
   };
+
+  const getInitial = (name) =>
+  name?.trim()?.charAt(0)?.toUpperCase() || "П";
 
   if (loading) {
     return (
@@ -210,24 +213,31 @@ export default function UserProfile() {
       <div className="relative z-10 px-5 pb-6 pt-7 sm:px-8 sm:pb-8 sm:pt-8">
         <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
 
-          {/* Аватар */}
-          <div className="relative w-fit shrink-0">
-            <div className="absolute -inset-2 rounded-4xl bg-blue-300/20 blur-md" />
+          
+          {/* Аватар продавца */}
+<div className="relative w-fit shrink-0">
+  <div className="absolute -inset-2 rounded-4xl bg-blue-300/20 blur-md" />
 
-            <img
-              src={user.avatar || DEFAULT_AVATAR}
-              alt={user.name || "Пользователь"}
-              className="relative block h-24 w-24 rounded-[26px] border-4 border-white/90 bg-white object-cover shadow-xl sm:h-32 sm:w-32 sm:rounded-[30px]"
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = DEFAULT_AVATAR;
-              }}
-            />
+  <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-[26px] border-4 border-white/90 bg-linear-to-br from-blue-100 to-indigo-200 text-4xl font-black text-blue-700 shadow-xl sm:h-32 sm:w-32 sm:rounded-[30px] sm:text-5xl">
+    {getInitial(user.name)}
 
-            <span className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-xl border-[3px] border-[#142e61] bg-cyan-300 text-[#081633] shadow-lg">
-              <UserRound size={17} />
-            </span>
-          </div>
+    {typeof user.avatar === "string" && user.avatar.trim() !== "" && (
+      <img
+        src={user.avatar}
+        alt={user.name || "Пользователь"}
+        loading="lazy"
+        onError={(e) => {
+          e.currentTarget.style.display = "none";
+        }}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+    )}
+  </div>
+
+  <span className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-xl border-[3px] border-[#142e61] bg-cyan-300 text-[#081633] shadow-lg">
+    <UserRound size={17} />
+  </span>
+</div>
 
           {/* Имя и информация */}
           <div className="min-w-0 flex-1">
@@ -510,7 +520,9 @@ export default function UserProfile() {
                 const buyerName =
                   buyer?.name || "Удалённый пользователь";
                 const buyerAvatar =
-                  buyer?.avatar || DEFAULT_AVATAR;
+  typeof buyer?.avatar === "string" && buyer.avatar.trim()
+    ? buyer.avatar
+    : null;
 
                 const stars = Math.max(
                   0,
@@ -530,21 +542,21 @@ export default function UserProfile() {
 
                       {/* АВТОР И ОЦЕНКА */}
                       <div className="flex items-start gap-3 sm:gap-4">
-                        <img
-                          src={buyerAvatar}
-                          alt={buyerName}
-                          loading="lazy"
-                          className="h-12 w-12 shrink-0 rounded-2xl border border-slate-100 bg-slate-50 object-cover sm:h-14 sm:w-14"
-                          onError={(e) => {
-                            if (
-                              !e.currentTarget.src.endsWith(
-                                DEFAULT_AVATAR
-                              )
-                            ) {
-                              e.currentTarget.src = DEFAULT_AVATAR;
-                            }
-                          }}
-                        />
+                        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-linear-to-br from-blue-100 to-indigo-100 text-lg font-extrabold text-blue-600 sm:h-14 sm:w-14">
+  {getInitial(buyerName)}
+
+  {buyerAvatar && (
+    <img
+      src={buyerAvatar}
+      alt={buyerName}
+      loading="lazy"
+      onError={(e) => {
+        e.currentTarget.style.display = "none";
+      }}
+      className="absolute inset-0 h-full w-full object-cover"
+    />
+  )}
+</div>
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">

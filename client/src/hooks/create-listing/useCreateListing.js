@@ -347,7 +347,7 @@ export default function useCreateListing() {
       formData.append("city", city);
       formData.append("category", form.category);
       formData.append("condition", form.condition);
-      formData.append("sellerType", form.sellerType);
+      formData.append("sellerType",form.sellerType === "business" ? "company" : form.sellerType || "private");
       formData.append("showPhone", String(form.showPhone));
       formData.append("allowChat", String(form.allowChat));
       formData.append(

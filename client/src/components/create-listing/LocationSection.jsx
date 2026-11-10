@@ -39,22 +39,22 @@ export default function LocationSection({
           </label>
 
           <select
-            id="listing-region"
-            value={region}
-            onChange={(event) => onRegionChange(event.target.value)}
-            required
-            className="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-          >
-            <option value="">Выберите область</option>
-            <option value="Все города">Вся Беларусь</option>
-            {regionNames
-              .filter((name) => name !== "Все города")
-              .map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-          </select>
+  id="listing-region"
+  value={region}
+  onChange={(event) => onRegionChange(event.target.value)}
+  required
+  className="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+>
+  <option value="">Выберите область</option>
+
+  {regionNames
+    .filter((name) => name !== "Все города")
+    .map((name) => (
+      <option key={name} value={name}>
+        {name}
+      </option>
+    ))}
+</select>
         </div>
 
         <div>
