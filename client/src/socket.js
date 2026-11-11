@@ -7,7 +7,7 @@ const SOCKET_URL = API_URL
   ? API_URL.replace(/\/api\/?$/, "")
   : window.location.origin;
 
-console.log("🔥 SOCKET_URL:", SOCKET_URL);
+// console.log("🔥 SOCKET_URL:", SOCKET_URL);
 
 export const socket = io(SOCKET_URL, {
   autoConnect: false,

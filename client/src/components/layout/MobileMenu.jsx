@@ -13,17 +13,39 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
+import { useEffect } from "react";
 
 export default function MobileMenu({ open, onClose, user }) {
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
 
+  // Закрытие по Escape
+  useEffect(() => {
+    if (!open) return;
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
-  const handleLogout = () => {
-    logout?.();
-    onClose();
-    navigate("/");
+  // Выход из аккаунта
+  const handleLogout = async () => {
+    try {
+      await logout?.();
+    } finally {
+      onClose();
+      navigate("/", { replace: true });
+    }
   };
 
   const menuItems = [
