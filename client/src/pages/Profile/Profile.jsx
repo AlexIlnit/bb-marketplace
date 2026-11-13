@@ -1,5 +1,13 @@
 import { Helmet } from "react-helmet-async";
 
+import { useState } from "react";
+import {
+  ShieldCheck,
+  CalendarDays,
+  AlertTriangle,
+  X,
+} from "lucide-react";
+
 import MainLayout from "../../layouts/MainLayout";
 import useProfile from "../../hooks/profile/useProfile";
 
@@ -13,10 +21,11 @@ import ReportsTab from "../../components/profile/ReportsTab";
 import DeleteListingModal from "../../components/profile/modals/DeleteListingModal";
 import AvatarModal from "../../components/profile/modals/AvatarModal";
 import ProfileSettingsModal from "../../components/profile/modals/ProfileSettingsModal";
-import { ShieldCheck, CalendarDays } from "lucide-react";
 
 export default function Profile() {
   const profile = useProfile();
+
+  const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
 
   const {
     user,
@@ -170,7 +179,7 @@ export default function Profile() {
 
     <button
       type="button"
-      onClick={handleWithdrawConsent}
+      onClick={() => setShowWithdrawConfirm(true)}
       disabled={withdrawingConsent}
       className="mt-3 inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
     >
@@ -290,6 +299,71 @@ export default function Profile() {
   }}
   onSubmit={handleUpdateProfile}
 />
+
+
+{/* Подтверждение отзыва согласия */}
+{showWithdrawConfirm && (
+  <div className="fixed inset-0 z-120 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <button
+        type="button"
+        onClick={() => setShowWithdrawConfirm(false)}
+        disabled={withdrawingConsent}
+        className="absolute right-4 top-4 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+        aria-label="Закрыть"
+      >
+        <X size={20} />
+      </button>
+
+      <div className="p-6 sm:p-7">
+        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100">
+          <AlertTriangle className="h-7 w-7 text-amber-600" />
+        </div>
+
+        <h2 className="text-xl font-bold text-slate-900">
+          Отозвать согласие?
+        </h2>
+
+        <p className="mt-3 text-sm leading-relaxed text-gray-600">
+          Вы действительно хотите отозвать согласие на обработку персональных
+          данных?
+        </p>
+
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-sm leading-relaxed text-amber-900">
+            После отзыва согласия использование отдельных функций сервиса
+            может быть ограничено. Для дальнейшего использования таких функций
+            потребуется повторно предоставить согласие.
+          </p>
+        </div>
+
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={() => setShowWithdrawConfirm(false)}
+            disabled={withdrawingConsent}
+            className="rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+          >
+            Отменить
+          </button>
+
+          <button
+            type="button"
+            onClick={async () => {
+              await handleWithdrawConsent();
+              setShowWithdrawConfirm(false);
+            }}
+            disabled={withdrawingConsent}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {withdrawingConsent ? "Отзыв согласия..." : "Да, отозвать согласие"}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
     </MainLayout>
   );
 }
