@@ -13,6 +13,7 @@ import ReportsTab from "../../components/profile/ReportsTab";
 import DeleteListingModal from "../../components/profile/modals/DeleteListingModal";
 import AvatarModal from "../../components/profile/modals/AvatarModal";
 import ProfileSettingsModal from "../../components/profile/modals/ProfileSettingsModal";
+import { ShieldCheck, CalendarDays } from "lucide-react";
 
 export default function Profile() {
   const profile = useProfile();
@@ -68,6 +69,9 @@ export default function Profile() {
     handleAvatarUpload,
     handleCloseAvatar,
     handleUpdateProfile,
+    withdrawingConsent,
+    handleWithdrawConsent,
+    handleRestoreConsent,
   } = profile;
 
   if (loading) {
@@ -115,6 +119,90 @@ export default function Profile() {
           onContactAdmin={handleContactAdmin}
           onLogout={handleLogout}
         />
+
+        
+{/* Статус согласия на обработку персональных данных */}
+<div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+  <div className="flex items-start gap-3">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100">
+      <ShieldCheck className="h-5 w-5 text-emerald-600" />
+    </div>
+
+    <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold text-gray-800">
+          Согласие на обработку персональных данных
+        </span>
+
+        <span
+          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+            user?.acceptedTerms
+              ? "bg-emerald-100 text-emerald-700"
+              : "bg-red-100 text-red-700"
+          }`}
+        >
+          {user?.acceptedTerms ? "Предоставлено" : "Отозвано"}
+        </span>
+      </div>
+
+      
+{user?.acceptedTerms ? (
+  <div className="mt-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600">
+      <span className="flex items-center gap-1.5">
+        <CalendarDays className="h-4 w-4 text-gray-400" />
+        Дата предоставления:
+        <strong className="text-gray-800">
+          {user.acceptedTermsDate
+            ? new Date(user.acceptedTermsDate).toLocaleDateString("ru-RU", {
+                day: "2-digit",
+                month: "long",
+                year: "numeric",
+              })
+            : "Не указана"}
+        </strong>
+      </span>
+
+      <span className="text-gray-500">
+        Версия: {user.acceptedTermsVersion || "Не указана"}
+      </span>
+    </div>
+
+    <button
+      type="button"
+      onClick={handleWithdrawConsent}
+      disabled={withdrawingConsent}
+      className="mt-3 inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <ShieldCheck className="h-4 w-4" />
+      {withdrawingConsent ? "Обработка..." : "Отозвать согласие"}
+    </button>
+  </div>
+) : (
+  <div className="mt-2">
+    <p className="text-sm text-gray-600">
+      Согласие отозвано. Дата отзыва:{" "}
+      {user?.consentWithdrawnAt
+        ? new Date(user.consentWithdrawnAt).toLocaleDateString("ru-RU")
+        : "Не указана"}
+    </p>
+
+    <button
+      type="button"
+      onClick={handleRestoreConsent}
+      disabled={withdrawingConsent}
+      className="mt-3 inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <ShieldCheck className="h-4 w-4" />
+      {withdrawingConsent ? "Обработка..." : "Принять согласие"}
+    </button>
+  </div>
+)}
+
+    </div>
+  </div>
+</div>
+
 
         <ProfileTabs
           activeTab={activeTab}
@@ -186,19 +274,22 @@ export default function Profile() {
 
       {/* Настройки профиля */}
       <ProfileSettingsModal
-        open={profileModal}
-        user={user}
-        profileForm={profileForm}
-        setProfileForm={setProfileForm}
-        profileError={profileError}
-        savingProfile={savingProfile}
-        onClose={() => setProfileModal(false)}
-        onAvatarClick={() => {
-          setProfileModal(false);
-          setAvatarModal(true);
-        }}
-        onSubmit={handleUpdateProfile}
-      />
+  open={profileModal}
+  user={user}
+  profileForm={profileForm}
+  setProfileForm={setProfileForm}
+  profileError={profileError}
+  savingProfile={savingProfile}
+  withdrawingConsent={withdrawingConsent}
+  onWithdrawConsent={handleWithdrawConsent}
+  onRestoreConsent={handleRestoreConsent}
+  onClose={() => setProfileModal(false)}
+  onAvatarClick={() => {
+    setProfileModal(false);
+    setAvatarModal(true);
+  }}
+  onSubmit={handleUpdateProfile}
+/>
     </MainLayout>
   );
 }

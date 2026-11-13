@@ -3,7 +3,10 @@ import {
   Star,
   Users,
   Search,
+  CalendarDays,
+  ShieldCheck,
 } from "lucide-react";
+import { CURRENT_CONSENT_VERSION } from "../../../config/consent.js";
 
 export function StatCard({ title, value, icon: Icon, color }) {
   const colors = {
@@ -71,8 +74,35 @@ export function InfoBox({ icon: Icon, label, value }) {
   );
 }
 
+
+function formatConsentDate(date) {
+  if (!date) return "Дата не указана";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Дата не указана";
+  }
+
+  return parsedDate.toLocaleDateString("ru-RU", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
 export function UserRow({ user, onClick, getRoleNames }) {
   const roles = getRoleNames(user);
+
+  const hasConsent = user.acceptedTerms === true;
+
+  const isCurrentConsent =
+    hasConsent &&
+    user.acceptedTermsVersion === CURRENT_CONSENT_VERSION;
+
+  const consentDate = hasConsent
+    ? user.acceptedTermsDate
+    : user.consentWithdrawnAt;
 
   return (
     <button
@@ -80,11 +110,12 @@ export function UserRow({ user, onClick, getRoleNames }) {
       onClick={onClick}
       className="
         w-full text-left grid grid-cols-1
-        md:grid-cols-[minmax(180px,1.5fr)_minmax(130px,1fr)_80px_90px_90px_90px_24px]
+        md:grid-cols-[minmax(180px,1.5fr)_minmax(130px,1fr)_80px_minmax(140px,1fr)_90px_90px_90px_24px]
         gap-3 items-center px-4 md:px-5 py-3
         hover:bg-gray-50 transition group
       "
     >
+      {/* ПОЛЬЗОВАТЕЛЬ */}
       <div className="flex items-center gap-3 min-w-0">
         {user.avatar ? (
           <img
@@ -121,6 +152,7 @@ export function UserRow({ user, onClick, getRoleNames }) {
         </div>
       </div>
 
+      {/* РОЛИ */}
       <div className="hidden md:flex flex-wrap gap-1">
         {user.role === "admin" && (
           <RoleBadge color="red">Админ</RoleBadge>
@@ -141,6 +173,7 @@ export function UserRow({ user, onClick, getRoleNames }) {
           )}
       </div>
 
+      {/* СТАТУС АККАУНТА */}
       <div className="hidden md:block">
         <span
           className={`text-xs font-medium px-2 py-1 rounded-full whitespace-nowrap ${
@@ -153,10 +186,38 @@ export function UserRow({ user, onClick, getRoleNames }) {
         </span>
       </div>
 
+      {/* СОГЛАСИЕ */}
+<div className="hidden md:flex flex-col items-start gap-1">
+  <span
+    className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
+      !hasConsent
+        ? "bg-red-50 text-red-600"
+        : isCurrentConsent
+          ? "bg-emerald-50 text-emerald-700"
+          : "bg-yellow-50 text-yellow-700"
+    }`}
+  >
+    <ShieldCheck size={13} />
+
+    {!hasConsent
+      ? "Нет"
+      : isCurrentConsent
+        ? "Актуально"
+        : "Устарело"}
+  </span>
+
+  <span className="text-[11px] text-gray-400 flex items-center gap-1 whitespace-nowrap">
+    <CalendarDays size={12} />
+    {formatConsentDate(consentDate)}
+  </span>
+</div>
+
+      {/* ОБЪЯВЛЕНИЯ */}
       <div className="hidden md:block text-sm font-semibold text-gray-700">
         {user.listingsCount || 0}
       </div>
 
+      {/* РЕЙТИНГ */}
       <div className="hidden md:block text-sm text-gray-700 whitespace-nowrap">
         <span className="text-yellow-500">★</span>{" "}
         {Number(user.rating?.average || 0).toFixed(1)}
@@ -165,11 +226,13 @@ export function UserRow({ user, onClick, getRoleNames }) {
         </span>
       </div>
 
+      {/* БАЛЛЫ */}
       <div className="hidden md:flex items-center gap-1.5 text-sm font-bold text-indigo-700 whitespace-nowrap">
         <Star size={14} className="text-indigo-500 shrink-0" />
         {Number(user.points || 0).toLocaleString("ru-RU")}
       </div>
 
+      {/* СТРЕЛКА */}
       <div className="flex items-center justify-end">
         <ChevronRight
           size={19}
@@ -177,6 +240,7 @@ export function UserRow({ user, onClick, getRoleNames }) {
         />
       </div>
 
+      {/* МОБИЛЬНАЯ ИНФОРМАЦИЯ */}
       <div className="md:hidden flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 -mt-1">
         <span>
           {user.isBlocked ? (
@@ -196,10 +260,28 @@ export function UserRow({ user, onClick, getRoleNames }) {
           <Star size={12} className="inline mr-1" />
           {Number(user.points || 0).toLocaleString("ru-RU")} баллов
         </span>
+
+        <div className="w-full flex items-center gap-2 pt-2 border-t border-gray-100">
+          <span
+            className={`text-xs font-semibold px-2 py-1 rounded-full ${
+              hasConsent
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-red-50 text-red-600"
+            }`}
+          >
+            {hasConsent ? "Согласие есть" : "Согласия нет"}
+          </span>
+
+          <span className="text-gray-400 flex items-center gap-1">
+            <CalendarDays size={12} />
+            {formatConsentDate(consentDate)}
+          </span>
+        </div>
       </div>
     </button>
   );
 }
+
 
 export function EmptyUsers() {
   return (

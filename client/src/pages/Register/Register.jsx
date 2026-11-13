@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { registerUser } from "../../api/authApi";
+import { CURRENT_CONSENT_VERSION } from "../config/consent.js";
 
 const passwordRules = [
   {
@@ -234,7 +235,8 @@ export default function Register() {
         phone,
         password,
         acceptedTerms: true,
-        acceptedTermsVersion: "1.0",
+        acceptedTermsVersion: CURRENT_CONSENT_VERSION,
+        acceptedTermsDate: new Date(),
       });
 
       setSuccess(

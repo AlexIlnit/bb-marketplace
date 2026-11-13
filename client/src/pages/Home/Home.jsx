@@ -40,6 +40,20 @@ export default function Home() {
 const [recommendedListings, setRecommendedListings] = useState([]);
 const [recommendationsLoading, setRecommendationsLoading] = useState(false);
 
+const getPaginationPages = () => {
+  const pages = new Set([1, totalPages]);
+
+  for (
+    let i = Math.max(1, page - 1);
+    i <= Math.min(totalPages, page + 1);
+    i++
+  ) {
+    pages.add(i);
+  }
+
+  return [...pages].sort((a, b) => a - b);
+};
+
 useEffect(() => {
   try {
     const saved = JSON.parse(
@@ -1057,34 +1071,90 @@ return (
 
 
 
-          {totalPages > 1 && (
-            <div className="flex justify-center gap-2 mt-10">
+         
+{totalPages > 1 && (
+  <div className="mt-10 flex w-full min-w-0 items-center justify-center">
+    <div className="flex max-w-full items-center gap-1.5 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
 
-              {[...Array(totalPages)].map((_,index)=>(
-                <button
-                  key={index}
-                  onClick={()=>setPage(index+1)}
-                  className={`
-                    px-4
-                    py-2
-                    rounded-xl
-                    border
-                    transition
-                    ${
-                      page===index+1
-                      ?
-                      "bg-blue-600 text-white shadow-lg"
-                      :
-                      "bg-white hover:bg-gray-100"
-                    }
-                  `}
-                >
-                  {index+1}
-                </button>
-              ))}
+      {/* Назад */}
+      <button
+        type="button"
+        disabled={page === 1}
+        onClick={() => {
+          setPage((prev) => Math.max(1, prev - 1));
+          document.getElementById("fresh-listings")?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        }}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 disabled:pointer-events-none disabled:opacity-30"
+        aria-label="Предыдущая страница"
+      >
+        <ArrowRight className="rotate-180" size={17} />
+      </button>
 
+      {/* Номера страниц */}
+      <div className="flex min-w-0 items-center gap-1">
+        {getPaginationPages().map((number, index, pages) => {
+          const previous = pages[index - 1];
+          const showDots = previous && number - previous > 1;
+
+          return (
+            <div key={number} className="flex items-center gap-1">
+              {showDots && (
+                <span className="flex h-9 w-6 items-center justify-center text-sm text-slate-400">
+                  ...
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPage(number);
+                  document.getElementById("fresh-listings")?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                  });
+                }}
+                aria-current={page === number ? "page" : undefined}
+                className={`
+                  flex h-9 min-w-9 shrink-0 items-center justify-center
+                  rounded-xl px-2 text-sm font-bold transition
+                  ${
+                    page === number
+                      ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
+                      : "text-slate-600 hover:bg-blue-50 hover:text-blue-600"
+                  }
+                `}
+              >
+                {number}
+              </button>
             </div>
-          )}
+          );
+        })}
+      </div>
+
+      {/* Вперёд */}
+      <button
+        type="button"
+        disabled={page === totalPages}
+        onClick={() => {
+          setPage((prev) => Math.min(totalPages, prev + 1));
+          document.getElementById("fresh-listings")?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        }}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 disabled:pointer-events-none disabled:opacity-30"
+        aria-label="Следующая страница"
+      >
+        <ArrowRight size={17} />
+      </button>
+
+    </div>
+  </div>
+)}
+
 
 
         </section>

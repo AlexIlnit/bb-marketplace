@@ -84,6 +84,8 @@ const listingSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    isDemo: { type: Boolean, default: false, index: true },
+    seedBatch: { type: String, default: null, index: true },
   },
   {
     timestamps: true

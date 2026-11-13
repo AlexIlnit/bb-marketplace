@@ -5,6 +5,7 @@ import CookieBanner from "../components/cookies/CookieBanner";
 import CookieSettingsModal from "../components/cookies/CookieSettingsModal";
 import CookieFloatingButton from "../components/cookies/CookieFloatingButton";
 import SupportWidget from "../components/support/SupportWidget";
+import ConsentUpdateModal from "../components/consent/ConsentUpdateModal";
 
 export default function MainLayout({ children }) {
   return (
@@ -29,6 +30,7 @@ export default function MainLayout({ children }) {
       <CookieBanner />
       <CookieSettingsModal />
       <CookieFloatingButton />
+      <ConsentUpdateModal />
       <SupportWidget />
     </div>
   );

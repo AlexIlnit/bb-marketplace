@@ -32,6 +32,17 @@ const userSchema = new mongoose.Schema(
       type: Date,
     },
 
+    consentWithdrawnAt: {
+  type: Date,
+  default: null,
+},
+
+consentStatus: {
+  type: String,
+  enum: ["accepted", "withdrawn"],
+  default: "withdrawn",
+},
+
     passwordResetTokenHash: {
       type: String,
       default: null,
@@ -133,6 +144,8 @@ const userSchema = new mongoose.Schema(
       type:Boolean,
       default:false
     },
+    isDemo: { type: Boolean, default: false, index: true },
+    seedBatch: { type: String, default: null, index: true },
 
     emailVerifyToken:String,
 

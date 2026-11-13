@@ -60,6 +60,7 @@ export default function useProfile() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [profileMessage, setProfileMessage] = useState("");
+  const [withdrawingConsent, setWithdrawingConsent] = useState(false);
 
   const [profileForm, setProfileForm] = useState({
     name: "",
@@ -512,6 +513,78 @@ export default function useProfile() {
     }
   };
 
+  // Отзыв согласия на обработку персональных данных
+const handleWithdrawConsent = async () => {
+  if (withdrawingConsent) return;
+
+  setWithdrawingConsent(true);
+  setProfileError("");
+
+  try {
+    const { data } = await api.post("/users/withdraw-consent");
+
+    setUser(
+      {
+        ...user,
+        acceptedTerms: false,
+        consentStatus: data.consentStatus || "withdrawn",
+        consentWithdrawnAt: data.consentWithdrawnAt,
+      },
+      localStorage.getItem("token")
+    );
+
+    setProfileMessage(
+      "Ваш отзыв согласия на обработку персональных данных зарегистрирован."
+    );
+
+    setProfileModal(false);
+  } catch (error) {
+    setProfileError(
+      error.response?.data?.message ||
+        "Не удалось отозвать согласие. Попробуйте ещё раз."
+    );
+  } finally {
+    setWithdrawingConsent(false);
+  }
+};
+
+// Повторное предоставление согласия
+const handleRestoreConsent = async () => {
+  if (withdrawingConsent) return;
+
+  setWithdrawingConsent(true);
+  setProfileError("");
+
+  try {
+    const { data } = await api.post("/users/restore-consent");
+
+    setUser(
+      {
+        ...user,
+        acceptedTerms: true,
+        acceptedTermsVersion: data.acceptedTermsVersion,
+        acceptedTermsDate: data.acceptedTermsDate,
+        consentStatus: "accepted",
+        consentWithdrawnAt: null,
+      },
+      localStorage.getItem("token")
+    );
+
+    setProfileMessage(
+      "Ваше согласие на обработку персональных данных предоставлено."
+    );
+
+    setProfileModal(false);
+  } catch (error) {
+    setProfileError(
+      error.response?.data?.message ||
+        "Не удалось предоставить согласие. Попробуйте ещё раз."
+    );
+  } finally {
+    setWithdrawingConsent(false);
+  }
+};
+
   return {
     user,
     isAdmin,
@@ -565,5 +638,8 @@ export default function useProfile() {
     handleCloseAvatar,
     handleUpdateProfile,
     refreshUser,
+    withdrawingConsent,
+    handleWithdrawConsent,
+    handleRestoreConsent,
   };
 }

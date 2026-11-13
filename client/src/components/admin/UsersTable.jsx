@@ -568,15 +568,16 @@ export default function UsersTable({ users = [], reload, setUsers }) {
         </div>
 
         {/* ЗАГОЛОВОК ТАБЛИЦЫ */}
-        <div className="hidden md:grid grid-cols-[minmax(180px,1.5fr)_minmax(130px,1fr)_80px_90px_90px_90px_24px] gap-3 px-5 py-3 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-          <div>Пользователь</div>
-          <div>Роли</div>
-          <div>Статус</div>
-          <div>Объявления</div>
-          <div>Рейтинг</div>
-          <div>Баллы</div>
-          <div />
-        </div>
+        <div className="hidden md:grid grid-cols-[minmax(180px,1.5fr)_minmax(130px,1fr)_80px_minmax(140px,1fr)_90px_90px_90px_24px] gap-3 px-5 py-3 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+  <div>Пользователь</div>
+  <div>Роли</div>
+  <div>Статус</div>
+  <div>Согласие</div>
+  <div>Объявления</div>
+  <div>Рейтинг</div>
+  <div>Баллы</div>
+  <div />
+</div>
 
         {/* СТРОКИ */}
         <div className="divide-y divide-gray-100">

@@ -25,9 +25,13 @@ export default function ProfileSettingsModal({
   onClose,
   onAvatarClick,
   onSubmit,
+  withdrawingConsent,
+  onWithdrawConsent,
+  onRestoreConsent,
 }) {
   const [showOldPassword, setShowOldPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
 
   if (!open) return null;
 
@@ -325,6 +329,162 @@ export default function ProfileSettingsModal({
                 </div>
               </div>
             </section>
+         
+{/* Согласие на обработку персональных данных */}
+<section className="border-t border-slate-100 pt-5">
+  <div className="mb-3 flex items-center gap-2">
+    <ShieldCheck size={18} className="text-blue-600" />
+    <h3 className="font-bold text-slate-900">
+      Персональные данные
+    </h3>
+  </div>
+
+  {user?.acceptedTerms ? (
+  <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+    <div className="flex items-start gap-3">
+      <ShieldCheck
+        size={20}
+        className="mt-0.5 shrink-0 text-emerald-600"
+      />
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm font-bold text-slate-900">
+            Согласие предоставлено
+          </p>
+
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+            АКТУАЛЬНО
+          </span>
+        </div>
+
+        <p className="mt-2 text-xs text-slate-600">
+          Согласие на обработку персональных данных действует.
+        </p>
+
+        <div className="mt-3 space-y-1.5 text-xs text-slate-600">
+          <p>
+            <span className="text-slate-400">Дата предоставления:</span>{" "}
+            <strong className="font-semibold text-slate-800">
+              {user?.acceptedTermsDate
+                ? new Date(user.acceptedTermsDate).toLocaleString("ru-RU")
+                : "Не указана"}
+            </strong>
+          </p>
+
+          <p>
+            <span className="text-slate-400">Версия согласия:</span>{" "}
+            <strong className="font-semibold text-slate-800">
+              {user?.acceptedTermsVersion || "1.0"}
+            </strong>
+          </p>
+        </div>
+      </div>
+    </div>
+      
+
+      {!showWithdrawConfirm ? (
+        <button
+          type="button"
+          onClick={() => setShowWithdrawConfirm(true)}
+          disabled={savingProfile || withdrawingConsent}
+          className="mt-4 text-sm font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
+        >
+          Отозвать согласие
+        </button>
+      ) : (
+        <div className="mt-4 rounded-xl border border-red-200 bg-white p-3">
+          <p className="text-sm font-semibold text-slate-900">
+            Подтвердите отзыв согласия
+          </p>
+
+          <p className="mt-1 text-xs leading-5 text-slate-500">
+            Дата отзыва будет сохранена. Это не означает
+            автоматического удаления аккаунта.
+          </p>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onWithdrawConsent}
+              disabled={withdrawingConsent}
+              className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+            >
+              {withdrawingConsent ? "Обработка..." : "Подтвердить отзыв"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowWithdrawConfirm(false)}
+              disabled={withdrawingConsent}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Отмена
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  ) : (
+     <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+    <p className="text-sm font-bold text-slate-900">
+      Согласие не предоставлено
+    </p>
+
+    {user?.consentWithdrawnAt && (
+      <p className="mt-2 text-xs text-slate-600">
+        Дата отзыва:{" "}
+        <strong>
+          {new Date(user.consentWithdrawnAt).toLocaleString("ru-RU")}
+        </strong>
+      </p>
+    )}
+
+      {!showWithdrawConfirm ? (
+        <button
+          type="button"
+          onClick={() => setShowWithdrawConfirm(true)}
+          disabled={savingProfile || withdrawingConsent}
+          className="mt-4 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+        >
+          Дать согласие повторно
+        </button>
+      ) : (
+        <div className="mt-4 rounded-xl border border-blue-200 bg-white p-3">
+          <p className="text-sm font-semibold text-slate-900">
+            Подтвердите согласие
+          </p>
+
+          <p className="mt-1 text-xs leading-5 text-slate-500">
+            Нажимая кнопку подтверждения, вы выражаете согласие
+            на обработку персональных данных в соответствии
+            с действующей политикой конфиденциальности BB.
+          </p>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onRestoreConsent}
+              disabled={withdrawingConsent}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              {withdrawingConsent ? "Обработка..." : "Подтвердить согласие"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowWithdrawConfirm(false)}
+              disabled={withdrawingConsent}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Отмена
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )}
+</section>
 
             {profileError && (
               <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

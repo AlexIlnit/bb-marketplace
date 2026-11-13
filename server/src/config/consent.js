@@ -1,0 +1,3 @@
+export const CURRENT_CONSENT_VERSION = "1.0";
+
+export const CURRENT_CONSENT_DATE = "13.11.2026";
