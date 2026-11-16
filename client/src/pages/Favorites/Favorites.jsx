@@ -20,7 +20,7 @@ export default function Favorites() {
     (state) => state.settings
   );
 
-  const siteName = settings?.siteName?.trim() || "BB";
+  const siteName = settings?.siteName?.trim() || "ZEO";
 
   const { favorites, fetchFavorites } = useFavoriteStore();
 
@@ -38,7 +38,7 @@ export default function Favorites() {
         <title>{`Избранное | ${siteName} — доска объявлений`}</title>
         <meta
           name="description"
-          content="Ваши избранные объявления на BB. Сохраняйте понравившиеся товары и услуги, чтобы легко найти их снова."
+          content="Ваши избранные объявления на ZEO. Сохраняйте понравившиеся товары и услуги, чтобы легко найти их снова."
         />
       </Helmet>
 
@@ -53,7 +53,7 @@ export default function Favorites() {
             <div className="min-w-0">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-blue-100 backdrop-blur-sm">
                 <Sparkles size={14} />
-                Ваш выбор на BB
+                Ваш выбор на ZEO
               </div>
 
               <h1 className="flex items-center gap-3 text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-[42px]">

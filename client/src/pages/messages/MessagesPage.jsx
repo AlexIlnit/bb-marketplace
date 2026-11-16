@@ -26,7 +26,7 @@ export default function MessagesPage() {
     (state) => state.settings
   );
 
-  const siteName = settings?.siteName?.trim() || "BB";
+  const siteName = settings?.siteName?.trim() || "ZEO";
 
  useEffect(() => {
   let cancelled = false;
@@ -79,7 +79,7 @@ export default function MessagesPage() {
         <title>{`Сообщения | ${siteName} — доска объявлений`}</title>
         <meta
           name="description"
-          content="Ваши сообщения и переписки на доске объявлений BB."
+          content="Ваши сообщения и переписки на доске объявлений ZEO."
         />
       </Helmet>
 
@@ -272,7 +272,7 @@ export default function MessagesPage() {
                     </div>
 
                     <span className="mb-3 rounded-full border border-blue-100 bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700 shadow-sm">
-                      BB · Сообщения
+                      ZEO · Сообщения
                     </span>
 
                     <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
@@ -299,7 +299,7 @@ export default function MessagesPage() {
                           size={15}
                           className="text-emerald-600"
                         />
-                        Поддержка BB
+                        Поддержка ZEO
                       </div>
                     </div>
                   </div>

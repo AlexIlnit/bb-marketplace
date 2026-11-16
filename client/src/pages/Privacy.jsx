@@ -6,7 +6,7 @@ import PrivacyContent from "../components/consent/PrivacyContent";
 
 export default function Privacy() {
   const settings = useSiteSettingsStore((state) => state.settings);
-  const siteName = settings?.siteName?.trim() || "BB";
+  const siteName = settings?.siteName?.trim() || "ZEO";
 
   return (
     <MainLayout>

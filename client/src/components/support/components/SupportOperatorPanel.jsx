@@ -94,7 +94,7 @@ export default function SupportOperatorPanel({
             </h2>
 
             <p className="text-xs text-blue-100">
-              Режим оператора · BB
+              Режим оператора · ZEO
             </p>
           </div>
         </div>
@@ -397,7 +397,7 @@ export default function SupportOperatorPanel({
                           Отвечает оператор{" "}
                           <strong>
                             {selected.supportClaimedBy?.name ||
-                              "поддержки BB"}
+                              "поддержки ZEO"}
                           </strong>
                           . Вы можете просматривать переписку, но
                           отправлять сообщения нельзя.

@@ -33,7 +33,7 @@ export default function ProfileHeader({
                 src={
                   user?.avatar ||
                   `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                    user?.name || "BB"
+                    user?.name || "ZEO"
                   )}&background=E0ECFF&color=1749A0&size=160`
                 }
                 alt="Аватар пользователя"
@@ -82,7 +82,7 @@ export default function ProfileHeader({
               </button>
 
               <p className="mt-1.5 text-xs text-blue-200/80">
-                На BB с{" "}
+                На ZEO с{" "}
                 {user?.createdAt
                   ? new Date(user.createdAt).toLocaleDateString("ru-RU")
                   : "недавнего времени"}

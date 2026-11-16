@@ -170,10 +170,10 @@ export default function Login() {
             type="button"
             onClick={handleGoHome}
             className="relative z-10 flex w-fit items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            aria-label="BB — на главную"
+            aria-label="ZEO — на главную"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-xl font-black tracking-tight text-[#102b5c] shadow-lg">
-              BB
+              ZEO
             </span>
             <span className="text-2xl font-extrabold tracking-tight">
               marketplace
@@ -230,7 +230,7 @@ export default function Login() {
             className="mb-8 flex w-fit items-center gap-3 lg:hidden"
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-700 to-indigo-600 text-lg font-black text-white shadow-lg shadow-blue-700/20">
-              BB
+              ZEO
             </span>
             <span className="text-xl font-extrabold tracking-tight text-slate-900">
               marketplace
@@ -373,7 +373,7 @@ export default function Login() {
                 </div>
                 <div className="relative flex justify-center">
                   <span className="bg-white px-3 text-xs text-slate-400">
-                    Впервые на BB?
+                    Впервые на ZEO?
                   </span>
                 </div>
               </div>
@@ -500,7 +500,7 @@ export default function Login() {
             </button>
 
             <p className="mt-5 text-center text-[11px] leading-5 text-slate-400">
-              BB Marketplace · Покупай и продавай с удобством
+              ZEO Marketplace · Покупай и продавай с удобством
             </p>
           </div>
         </section>

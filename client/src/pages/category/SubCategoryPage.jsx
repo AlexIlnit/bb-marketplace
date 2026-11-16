@@ -23,10 +23,10 @@ export default function SubCategoryPage() {
   const settings = useSiteSettingsStore((state) => state.settings);
 
 const siteName =
-  settings?.siteName?.trim() || "BB";
+  settings?.siteName?.trim() || "ZEO";
   const domain =
   settings?.domain?.trim()?.replace(/\/+$/, "") ||
-  "https://bb.by";
+  "https://zeo.by";
 
 const categoryData = useMemo(
   () => getCategoryData(siteName),

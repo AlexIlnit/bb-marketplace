@@ -231,8 +231,8 @@ export default function Header() {
           
 <Link
   to="/"
-  aria-label={`Главная страница ${settings?.siteName || "BB"}`}
-  title={settings?.siteName || "BB"}
+  aria-label={`Главная страница ${settings?.siteName || "ZEO"}`}
+  title={settings?.siteName || "ZEO"}
   className="
     flex
     items-center
@@ -260,7 +260,7 @@ export default function Header() {
     >
       <img
         src={settings.logo}
-        alt={settings?.siteName || "BB"}
+        alt={settings?.siteName || "ZEO"}
         className="
           w-full
           h-full
@@ -287,7 +287,7 @@ export default function Header() {
           text-xl
         "
       >
-        {(settings?.siteName || "BB")
+        {(settings?.siteName || "ZEO")
           .slice(0, 3)
           .toUpperCase()}
       </span>
@@ -305,7 +305,7 @@ export default function Header() {
         truncate
       "
     >
-      {settings?.siteName || "BB"}
+      {settings?.siteName || "ZEO"}
     </p>
   </div> */}
 </Link>

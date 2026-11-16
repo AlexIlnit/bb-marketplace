@@ -10,7 +10,7 @@ export default function PrivacyContent() {
 
   const domain =
     settings?.domain?.trim()?.replace(/\/+$/, "") ||
-    "https://bb.by";
+    "https://zeo.by";
 
   return (
     <article className="w-full max-w-4xl mx-auto">

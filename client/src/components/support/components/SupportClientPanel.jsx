@@ -178,7 +178,7 @@ export default function SupportClientPanel({
 
                           <div className="mt-5 text-center">
                             <p className="text-xs font-bold uppercase tracking-widest text-blue-600">
-                              BB · Поддержка
+                              ZEO · Поддержка
                             </p>
 
                             <h3 className="mt-2 text-2xl font-extrabold text-[#101d3b]">

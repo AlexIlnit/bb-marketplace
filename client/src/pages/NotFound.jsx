@@ -28,7 +28,7 @@ export default function NotFound() {
   }, [settings, fetchSettings]);
 
   const siteName =
-    settings?.siteName?.trim() || "BB";
+    settings?.siteName?.trim() || "ZEO";
 
   const handleListingsClick = () => {
     navigate("/");

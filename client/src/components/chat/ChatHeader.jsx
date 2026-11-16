@@ -47,7 +47,7 @@ export default function ChatHeader({
     isSupportConversation
       ? isSupportOperator
         ? otherUser?.name || "Пользователь"
-        : otherUser?.name || "Поддержка BB"
+        : otherUser?.name || "Поддержка Zeo"
       : otherUser?.name || "Пользователь";
 
   return (

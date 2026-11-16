@@ -191,7 +191,7 @@ const AdminSiteSettings = () => {
 
         <p className="mt-2 text-sm text-gray-500">
           Основная информация, которая используется
-          по всему сайту BB.
+          по всему сайту ZEO.
         </p>
       </div>
 
@@ -243,7 +243,7 @@ const AdminSiteSettings = () => {
                 name="siteName"
                 value={form.siteName}
                 onChange={handleChange}
-                placeholder="BB"
+                placeholder="ZEO"
                 className="h-12 w-full rounded-xl border border-gray-300 px-4 outline-none transition focus:border-gray-500 focus:ring-2 focus:ring-gray-100"
               />
             </div>
@@ -269,7 +269,7 @@ const AdminSiteSettings = () => {
                 value={form.description}
                 onChange={handleChange}
                 rows={4}
-                placeholder="Доска объявлений BB"
+                placeholder="Доска объявлений ZEO"
                 className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none transition focus:border-gray-500 focus:ring-2 focus:ring-gray-100"
               />
             </div>
@@ -300,12 +300,12 @@ const AdminSiteSettings = () => {
         name="domain"
         value={form.domain}
         onChange={handleChange}
-        placeholder="https://bb.by"
+        placeholder="https://zeo.by"
         className="h-11 w-full rounded-xl border border-gray-300 px-4 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
       />
 
       <p className="mt-1.5 text-xs text-gray-500">
-        Например: https://bb.by
+        Например: https://zeo.by
       </p>
     </div>
 
@@ -453,7 +453,7 @@ const AdminSiteSettings = () => {
                 name="telegram"
                 value={form.telegram}
                 onChange={handleChange}
-                placeholder="@bb_by"
+                placeholder="@zeo_by"
                 className="h-12 w-full rounded-xl border border-gray-300 px-4 outline-none transition focus:border-gray-500 focus:ring-2 focus:ring-gray-100"
               />
             </div>
@@ -481,7 +481,7 @@ const AdminSiteSettings = () => {
                 name="email"
                 value={form.email}
                 onChange={handleChange}
-                placeholder="info@bb.by"
+                placeholder="info@zeo.by"
                 className="h-12 w-full rounded-xl border border-gray-300 px-4 outline-none transition focus:border-gray-500 focus:ring-2 focus:ring-gray-100"
               />
             </div>

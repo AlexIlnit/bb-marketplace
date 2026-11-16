@@ -244,15 +244,15 @@ export default function AdminDashboard() {
       <Helmet>
   <title>
     {isModerator
-      ? "Модерация объявлений | BB"
-      : "Администрирование | BB"}
+      ? "Модерация объявлений | ZEO"
+      : "Администрирование | ZEO"}
   </title>
   <meta
     name="description"
     content={
       isModerator
-        ? "Проверка и модерация объявлений BB."
-        : "Управление объявлениями, пользователями, категориями и настройками BB."
+        ? "Проверка и модерация объявлений ZEO."
+        : "Управление объявлениями, пользователями, категориями и настройками ZEO."
     }
   />
 </Helmet>
@@ -267,7 +267,7 @@ export default function AdminDashboard() {
             <div className="min-w-0">
               <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-blue-100 backdrop-blur-sm">
                 <ShieldCheck size={15} />
-                {isModerator ? "Рабочее место модератора" : "Панель управления BB"}
+                {isModerator ? "Рабочее место модератора" : "Панель управления ZEO"}
               </div>
 
               <h1 className="flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">
@@ -293,7 +293,7 @@ export default function AdminDashboard() {
 
     <div>
       <p className="text-sm font-bold">
-  {isModerator ? "BB Moderator" : "BB Admin"}
+  {isModerator ? "ZEO Moderator" : "ZEO Admin"}
 </p>
 
 <p className="mt-0.5 text-xs text-blue-100">
@@ -583,7 +583,7 @@ export default function AdminDashboard() {
         {/* Нижняя подпись */}
         <footer className="mt-8 flex flex-wrap items-center justify-center gap-2 border-t border-slate-200/80 py-5 text-center text-xs text-slate-400">
           <ShieldCheck size={15} />
-          <span>{isModerator ? "BB Moderator" : "BB Admin"}</span>
+          <span>{isModerator ? "ZEO Moderator" : "ZEO Admin"}</span>
 <span>·</span>
 <span>
   {isModerator

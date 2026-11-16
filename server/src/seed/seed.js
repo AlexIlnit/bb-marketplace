@@ -409,7 +409,7 @@ async function main() {
   await Listing.insertMany(listings, { ordered: false });
 
   console.log("------------------------------------");
-  console.log("BB Demo Seed завершён");
+  console.log("ZEO Demo Seed завершён");
   console.log(`Создано объявлений: ${listings.length}`);
   console.log(`Демонстрационных продавцов: ${demoUsers.length}`);
   console.log(`Категорий в базе: ${usableCategories.length}`);

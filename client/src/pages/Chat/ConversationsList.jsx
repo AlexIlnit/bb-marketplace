@@ -55,7 +55,7 @@ export default function ConversationsList({
   const [loading, setLoading] = useState(true);
 
   const siteName =
-    settings?.siteName?.trim() || "BB";
+    settings?.siteName?.trim() || "ZEO";
 
 
   // =========================

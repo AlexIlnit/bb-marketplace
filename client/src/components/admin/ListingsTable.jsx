@@ -859,7 +859,7 @@ const changePage = (page) => {
                 {/* Дополнительная информация */}
                 <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-100 px-3 py-3 text-[11px] text-slate-500">
                   <ShieldCheck size={14} />
-                  <span>Просмотр объявления в панели управления BB Marketplace</span>
+                  <span>Просмотр объявления в панели управления Zeo Marketplace</span>
                   <span className="ml-auto font-medium">
                     ID: {String(selectedListing._id).slice(-8)}
                   </span>

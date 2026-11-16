@@ -11,8 +11,8 @@ export const getSiteSettings = async (req, res) => {
 
     if (!settings) {
       settings = await SiteSettings.create({
-        siteName: "BB",
-        domain: "https://bb.by",
+        siteName: "ZEO",
+        domain: "https://zeo.by",
         favicon: "",
         smsLoginEnabled: true,
         promotionCost: 10,
@@ -58,8 +58,8 @@ export const updateSiteSettings = async (req, res) => {
 
     if (!settings) {
       settings = new SiteSettings({
-        siteName: "BB",
-        domain: "https://bb.by",
+        siteName: "ZEO",
+        domain: "https://zeo.by",
         smsLoginEnabled: true,
         promotionCost: 10,
         publicationReward: 1,

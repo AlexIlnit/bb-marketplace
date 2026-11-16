@@ -23,10 +23,10 @@ export default function CategoryPage() {
 
   const { settings } = useSiteSettingsStore();
 
-  const siteName = settings?.siteName || "BB";
+  const siteName = settings?.siteName || "ZEO";
   const domain =
   settings?.domain?.trim()?.replace(/\/+$/, "") ||
-  "https://bb.by";
+  "https://zeo.by";
 
   const categoryData = useMemo(
   () => getCategoryData(siteName),
@@ -1756,7 +1756,7 @@ seoText:
 
 
         {/* ==========================================
-            ПОЧЕМУ BB
+            ПОЧЕМУ ZEO
         ========================================== */}
 
         <section className="mt-10">

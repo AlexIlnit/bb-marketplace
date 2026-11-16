@@ -37,7 +37,7 @@ export default function SupportRating({
             </h3>
 
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Ваш отзыв помогает нам делать поддержку BB лучше.
+              Ваш отзыв помогает нам делать поддержку ZEO лучше.
             </p>
 
             {selectedRating && (

@@ -458,7 +458,7 @@ export default function ProfileSettingsModal({
           <p className="mt-1 text-xs leading-5 text-slate-500">
             Нажимая кнопку подтверждения, вы выражаете согласие
             на обработку персональных данных в соответствии
-            с действующей политикой конфиденциальности BB.
+            с действующей политикой конфиденциальности ZEO.
           </p>
 
           <div className="mt-3 flex flex-wrap gap-2">

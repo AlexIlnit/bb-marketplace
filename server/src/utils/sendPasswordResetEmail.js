@@ -20,14 +20,14 @@ export const sendPasswordResetEmail = async (email, token) => {
     await transporter.verify();
 
     const info = await transporter.sendMail({
-      from: `"BB Marketplace" <${process.env.EMAIL_USER}>`,
+      from: `"ZEO Marketplace" <${process.env.EMAIL_USER}>`,
       to: email,
-      subject: "Восстановление пароля — BB Marketplace",
+      subject: "Восстановление пароля — ZEO Marketplace",
 
       text: `
 Здравствуйте!
 
-Мы получили запрос на восстановление пароля вашего аккаунта BB Marketplace.
+Мы получили запрос на восстановление пароля вашего аккаунта ZEO Marketplace.
 
 Чтобы установить новый пароль, перейдите по ссылке:
 ${url}
@@ -37,7 +37,7 @@ ${url}
 Если вы не запрашивали восстановление пароля, просто проигнорируйте это письмо. Ваш текущий пароль останется без изменений.
 
 С уважением,
-Команда BB Marketplace
+Команда ZEO Marketplace
       `.trim(),
 
       html: `
@@ -80,7 +80,7 @@ ${url}
         font-size:21px;
         font-weight:900;
         letter-spacing:-1px;
-      ">BB</div>
+      ">ZEO</div>
 
       <span style="
         margin-left:10px;
@@ -126,7 +126,7 @@ ${url}
         line-height:1.8;
       ">
         Мы получили запрос на восстановление пароля
-        вашего аккаунта BB Marketplace. Нажмите кнопку
+        вашего аккаунта ZEO Marketplace. Нажмите кнопку
         ниже, чтобы установить новый пароль.
       </p>
 

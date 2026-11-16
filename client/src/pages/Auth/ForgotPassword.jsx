@@ -130,10 +130,10 @@ export default function ForgotPassword() {
             type="button"
             onClick={handleGoHome}
             className="relative z-10 flex w-fit items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            aria-label="BB — на главную"
+            aria-label="ZEO — на главную"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-xl font-black tracking-tight text-[#102b5c] shadow-lg">
-              BB
+              ZEO
             </span>
             <span className="text-2xl font-extrabold tracking-tight">
               marketplace
@@ -155,7 +155,7 @@ export default function ForgotPassword() {
 
             <p className="mt-6 max-w-sm text-base leading-7 text-blue-100/80">
               Восстанови доступ к аккаунту и продолжай
-              покупать, продавать и общаться на BB Marketplace.
+              покупать, продавать и общаться на ZEO Marketplace.
             </p>
 
             <div className="mt-9 space-y-4">
@@ -193,7 +193,7 @@ export default function ForgotPassword() {
             className="mb-8 flex w-fit items-center gap-3 lg:hidden"
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-700 to-indigo-600 text-lg font-black text-white shadow-lg shadow-blue-700/20">
-              BB
+              ZEO
             </span>
             <span className="text-xl font-extrabold tracking-tight text-slate-900">
               marketplace
@@ -481,7 +481,7 @@ export default function ForgotPassword() {
             </Link>
 
             <p className="mt-5 text-center text-[11px] leading-5 text-slate-400">
-              BB Marketplace · Покупай и продавай с удобством
+              ZEO Marketplace · Покупай и продавай с удобством
             </p>
           </div>
         </section>

@@ -174,7 +174,7 @@ useEffect(() => {
   );
 
   const siteName =
-  settings?.siteName?.trim() || "BB";
+  settings?.siteName?.trim() || "ZEO";
 
   // =====================================================
   // КАТЕГОРИИ
@@ -488,7 +488,7 @@ return (
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
             <p className="text-[10px] font-extrabold tracking-[0.18em] text-cyan-300 sm:text-xs">
-              BB MARKETPLACE
+            ZEO MARKETPLACE
             </p>
           </div>
 
@@ -975,7 +975,7 @@ return (
 
       <div>
         <span className="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-700">
-          Бонусная программа BB
+          Бонусная программа ZEO
         </span>
 
         <h2 className="mt-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">

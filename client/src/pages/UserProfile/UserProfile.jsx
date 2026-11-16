@@ -41,7 +41,7 @@ const isAdmin = currentUser?.role === "admin";
 
 const [deletingRatingId, setDeletingRatingId] = useState(null);
 
-  const siteName = settings?.siteName?.trim() || "BB";
+  const siteName = settings?.siteName?.trim() || "ZEO";
 
   const [user, setUser] = useState(null);
   const [listings, setListings] = useState([]);
@@ -308,7 +308,7 @@ const [deletingRatingId, setDeletingRatingId] = useState(null);
               {user.createdAt && (
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarDays size={15} className="shrink-0 text-cyan-300" />
-                  На BB с {formatDate(user.createdAt)}
+                  На ZEO с {formatDate(user.createdAt)}
                 </span>
               )}
 

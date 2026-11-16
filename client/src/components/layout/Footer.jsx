@@ -11,7 +11,7 @@ import { useSiteSettingsStore } from "../../store/siteSettingsStore";
 export default function Footer() {
   const { settings } = useSiteSettingsStore();
 
-  const siteName = settings?.siteName || "BB";
+  const siteName = settings?.siteName || "ZEO";
 
   const description =
     settings?.description ||

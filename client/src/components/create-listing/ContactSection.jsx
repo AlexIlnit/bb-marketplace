@@ -66,7 +66,7 @@ export default function ContactSection({
               Разрешить сообщения в чате
             </span>
             <span className="mt-0.5 block text-xs text-gray-500">
-              Покупатели смогут написать вам через BB
+              Покупатели смогут написать вам через ZEO
             </span>
           </span>
 

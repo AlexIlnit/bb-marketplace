@@ -19,11 +19,11 @@ export const sendVerifyEmail = async (email, token) => {
 
     
     const info = await transporter.sendMail({
-      from: `"BB Market" <${process.env.EMAIL_USER}>`,
+      from: `"ZEO Market" <${process.env.EMAIL_USER}>`,
 
       to: email,
 
-      subject: "Подтверждение Email — BB Market",
+      subject: "Подтверждение Email — ZEO Market",
 
       html: `
         <!DOCTYPE html>
@@ -48,7 +48,7 @@ export const sendVerifyEmail = async (email, token) => {
           ">
 
             <h2 style="color:#111827;">
-              Добро пожаловать в BB Market!
+              Добро пожаловать в ZEO Market!
             </h2>
 
             <p style="
@@ -89,7 +89,7 @@ export const sendVerifyEmail = async (email, token) => {
               color:#9ca3af;
               font-size:13px;
             ">
-              Если вы не регистрировались в BB Market,
+              Если вы не регистрировались в ZEO Market,
               просто проигнорируйте это письмо.
             </p>
 

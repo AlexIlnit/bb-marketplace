@@ -255,7 +255,7 @@ function ListingCardContent({ listing, priority = false }) {
         <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">
           <div
             className={`mb-1.5 text-base font-bold leading-tight tracking-tight sm:text-lg ${
-              isFree ? "text-emerald-600" : "text-gray-950"
+              isFree ? "text-emerald-700" : "text-gray-950"
             }`}
           >
             {isFree
@@ -278,7 +278,7 @@ function ListingCardContent({ listing, priority = false }) {
             )}
 
             {formattedDate && (
-              <div className="mt-1.5 text-[11px] text-gray-400">
+              <div className="mt-1.5 text-[11px] text-gray-600">
                 {formattedDate}
               </div>
             )}

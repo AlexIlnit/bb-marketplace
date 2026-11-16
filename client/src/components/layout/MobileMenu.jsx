@@ -94,7 +94,7 @@ export default function MobileMenu({ open, onClose, user }) {
               to="/"
               onClick={onClose}
               className="flex items-center gap-3"
-              aria-label="BB — главная"
+              aria-label="ZEO — главная"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/15 bg-white/10 shadow-lg backdrop-blur-sm">
                 <Store size={24} strokeWidth={2.2} />
@@ -102,7 +102,7 @@ export default function MobileMenu({ open, onClose, user }) {
 
               <span>
                 <span className="block text-xl font-extrabold tracking-tight">
-                  BB
+                  ZEO
                 </span>
                 <span className="block text-[11px] font-medium text-blue-100">
                   Покупай. Продавай. Находи.
@@ -232,7 +232,7 @@ export default function MobileMenu({ open, onClose, user }) {
           {!user && (
             <div className="mt-5 rounded-2xl border border-blue-100 bg-linear-to-br from-blue-50 to-indigo-50 p-4">
               <p className="text-sm font-bold text-slate-800">
-                Присоединяйтесь к BB
+                Присоединяйтесь к ZEO
               </p>
               <p className="mt-1 text-xs leading-5 text-slate-500">
                 Войдите, чтобы сохранять объявления и общаться с продавцами.
@@ -270,7 +270,7 @@ export default function MobileMenu({ open, onClose, user }) {
         {!user && (
           <div className="shrink-0 border-t border-slate-100 px-5 py-3 text-center">
             <p className="text-[11px] text-slate-400">
-              BB — всё нужное рядом
+              ZEO — всё нужное рядом
             </p>
           </div>
         )}

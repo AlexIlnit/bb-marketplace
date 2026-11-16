@@ -42,22 +42,33 @@ export default function App() {
     restoreUser();
   }, []);
 
-  // Обновляем favicon.
-  useEffect(() => {
-    if (!settings?.favicon) return;
+ // Обновляем favicon сайта.
+useEffect(() => {
+  if (!settings?.favicon) return;
 
-    let favicon = document.querySelector(
-      'link[rel="icon"]'
+  const faviconUrl = `${settings.favicon}${
+    settings.favicon.includes("?") ? "&" : "?"
+  }v=${Date.now()}`;
+
+  const updateLink = (rel, type = "") => {
+    let link = document.querySelector(
+      `link[rel="${rel}"]`
     );
 
-    if (!favicon) {
-      favicon = document.createElement("link");
-      favicon.rel = "icon";
-      document.head.appendChild(favicon);
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = rel;
+      document.head.appendChild(link);
     }
 
-    favicon.href = settings.favicon;
-  }, [settings?.favicon]);
+    if (type) link.type = type;
+
+    link.href = faviconUrl;
+  };
+
+  updateLink("icon", "image/x-icon");
+  updateLink("shortcut icon", "image/x-icon");
+}, [settings?.favicon]);
 
   return <AppRouter />;
 }

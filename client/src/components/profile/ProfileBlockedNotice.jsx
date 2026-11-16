@@ -21,7 +21,7 @@ export default function ProfileBlockedNotice({ onContactAdmin }) {
           </h2>
 
           <p className="mt-1 text-sm leading-6 text-red-700">
-            Администрация BB ограничила доступ к некоторым возможностям
+            Администрация ZEO ограничила доступ к некоторым возможностям
             вашего аккаунта.
           </p>
         </div>

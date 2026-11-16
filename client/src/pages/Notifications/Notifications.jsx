@@ -120,7 +120,7 @@ export default function Notifications() {
             <div className="min-w-0 flex-1">
               <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-blue-200">
                 <Sparkles size={14} />
-                Ваш BB
+                Ваш ZEO
               </div>
 
               <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
@@ -237,7 +237,7 @@ export default function Notifications() {
         </section>
 
         <p className="mt-6 text-center text-xs leading-5 text-slate-400">
-          BB — всё важное всегда под рукой
+          ZEO — всё важное всегда под рукой
         </p>
       </div>
     </main>

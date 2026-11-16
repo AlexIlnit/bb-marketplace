@@ -4,7 +4,7 @@ const siteSettingsSchema = new mongoose.Schema(
   {
     siteName: {
       type: String,
-      default: "BB",
+      default: "ZEO",
       trim: true,
     },
 
@@ -41,7 +41,7 @@ const siteSettingsSchema = new mongoose.Schema(
 
     domain: {
       type: String,
-      default: "https://bb.by",
+      default: "https://zeo.by",
       trim: true,
     },
 

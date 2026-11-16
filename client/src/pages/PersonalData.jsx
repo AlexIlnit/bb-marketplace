@@ -7,11 +7,11 @@ export default function PersonalData() {
       (state) => state.settings
     );
    const siteName =
-    settings?.siteName?.trim() || "BB";
+    settings?.siteName?.trim() || "ZEO";
 
   const domain =
     settings?.domain?.trim()?.replace(/\/+$/, "") ||
-    "https://bb.by";
+    "https://zeo.by";
   return (
     <MainLayout>
     <>

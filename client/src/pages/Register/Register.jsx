@@ -280,15 +280,15 @@ export default function Register() {
             <Link
               to="/"
               className="inline-flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
-              aria-label="BB Market — главная"
+              aria-label="ZEO Market — главная"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500 text-xl font-black tracking-tight shadow-lg shadow-blue-500/30">
-                BB
+                ZEO
               </span>
 
               <span>
                 <span className="block text-lg font-extrabold tracking-tight">
-                  BB Market
+                  ZEO Market
                 </span>
                 <span className="block text-xs text-slate-400">
                   Твоя территория находок
@@ -387,7 +387,7 @@ export default function Register() {
               </div>
 
               <p className="mb-2 text-sm font-semibold text-blue-600">
-                Добро пожаловать в BB
+                Добро пожаловать в ZEO
               </p>
 
               <h2 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-[34px]">

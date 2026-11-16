@@ -155,7 +155,7 @@ export default function ConsentUpdateModal() {
 
                   <p className="mt-1 text-sm leading-relaxed text-slate-600">
                     Мы обновили документ, регулирующий обработку
-                    персональных данных пользователей BB.
+                    персональных данных пользователей ZEO.
                     Пожалуйста, ознакомьтесь с новой редакцией.
                   </p>
                 </div>
