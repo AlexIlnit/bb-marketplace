@@ -8,4 +8,4 @@ Disallow: /favorites
 Disallow: /create-listing
 Disallow: /admin
 
-Sitemap: https://alexbox.pro/sitemap.xml
+Sitemap: https://zeo.by/sitemap.xml

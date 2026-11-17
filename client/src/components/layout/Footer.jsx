@@ -79,11 +79,11 @@ export default function Footer() {
 
             {/* НАЗВАНИЕ */}
 
-            {logo && (
+            {/* {logo && (
               <h3 className="mb-3 text-lg font-bold text-white">
                 {siteName}
               </h3>
-            )}
+            )} */}
 
             {/* ОПИСАНИЕ */}
 

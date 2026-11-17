@@ -11,7 +11,7 @@ const transporter = nodemailer.createTransport({
 
 export const sendPasswordResetEmail = async (email, token) => {
   const frontendUrl = (
-    process.env.FRONTEND_URL || "https://alexbox.pro"
+    process.env.FRONTEND_URL || "https://zeo.by"
   ).replace(/\/+$/, "");
 
   const url = `${frontendUrl}/forgot-password?token=${encodeURIComponent(token)}`;

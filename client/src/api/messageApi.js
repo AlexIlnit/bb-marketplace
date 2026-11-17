@@ -4,7 +4,7 @@ const API_URL =
   window.location.hostname === "localhost" ||
   window.location.hostname === "127.0.0.1"
     ? "/api/messages"
-    : "https://api.alexbox.pro/api/messages";
+    : "https://api.zeo.by/api/messages";
 
 export const getUnreadMessagesCount = async () => {
   const token = localStorage.getItem("token");

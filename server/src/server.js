@@ -41,7 +41,8 @@ const io = new Server(server, {
     origin: [
       "http://localhost:5173",
       "http://localhost:4173",
-      "https://alexbox.pro",
+      "https://zeo.by",
+      "https://www.zeo.by",
     ],
     methods: ["GET", "POST", "PATCH", "DELETE"],
     credentials: true,

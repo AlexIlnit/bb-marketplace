@@ -229,86 +229,90 @@ export default function Header() {
           {/* LEFT */}
           <div className="flex items-center gap-3 min-w-0 flex-1">
           
+
+
 <Link
   to="/"
   aria-label={`Главная страница ${settings?.siteName || "ZEO"}`}
   title={settings?.siteName || "ZEO"}
-  className="
-    flex
-    items-center
-    gap-2
-    group
-  "
+  className="group flex shrink-0 items-center gap-3"
 >
-  {settings?.logo ? (
-    <div
+  {/* ЛОГОТИП СЛЕВА */}
+  
+{settings?.logo ? (
+  <div className="
+    flex h-10 w-auto max-w-32
+    shrink-0 items-center justify-center
+    transition-all duration-300
+    group-hover:scale-[1.03]
+  ">
+    <img
+      src={settings.logo}
+      alt={settings?.siteName || "ZEO"}
       className="
-        w-11
-        h-11
-        rounded-2xl
-        bg-white
-        border
-        border-gray-200
-        flex
-        items-center
-        justify-center
-        overflow-hidden
-        shadow-sm
-        group-hover:scale-105
-        transition
+        block h-8 w-auto max-w-32
+        object-contain
+        drop-shadow-sm
+        transition-all duration-300
       "
-    >
-      <img
-        src={settings.logo}
-        alt={settings?.siteName || "ZEO"}
-        className="
-          w-full
-          h-full
-          object-contain
-          p-1.5
-        "
-      />
-    </div>
-  ) : (
-    <div
-      className="
-  flex h-11 w-11 items-center justify-center
-  rounded-2xl
-  bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
-  shadow-lg shadow-blue-700/25
-  transition duration-200
-  group-hover:scale-105
-"
-    >
-      <span
-        className="
-          text-white
-          font-black
-          text-xl
-        "
-      >
-        {(settings?.siteName || "ZEO")
-          .slice(0, 3)
-          .toUpperCase()}
-      </span>
-    </div>
-  )}
+    />
+  </div>
+) : (
+  <div className="
+    relative flex h-10 w-10 shrink-0
+    items-center justify-center
+    overflow-hidden rounded-xl
+    bg-linear-to-br from-[#101d3b] via-[#283e83] to-[#3920D7]
+    shadow-md shadow-blue-900/20
+    transition-all duration-300
+    group-hover:scale-105
+  ">
+    <span className="text-lg font-black tracking-tight text-white">
+      {(settings?.siteName || "ZEO")
+        .slice(0, 3)
+        .toUpperCase()}
+    </span>
+  </div>
+)}
 
-  {/* <div className="hidden sm:block">
-    <p
-      className="
-        font-bold
-        text-xl
-        leading-none
-        text-gray-900
-        max-w-40
-        truncate
-      "
-    >
-      {settings?.siteName || "ZEO"}
-    </p>
-  </div> */}
+
+  {/* ТЕКСТ СПРАВА */}
+  <div className="
+    flex flex-col justify-center
+    border-l border-gray-200
+    pl-3
+    leading-tight
+  ">
+    <span className="
+      text-[11px] sm:text
+      font-semibold
+      tracking-wide
+      text-gray-600
+    ">
+      Доска
+    </span>
+
+    <span className="
+      text-[11px] sm:text
+      font-semibold
+      tracking-wide
+      text-gray-600
+    ">
+      объявлений
+    </span>
+
+    <span className="
+      text-[11px] sm:text
+      font-bold
+      tracking-wide
+      text-[#3920D7]
+    ">
+      Беларуси
+    </span>
+  </div>
 </Link>
+
+
 
 
 

@@ -19,7 +19,7 @@ app.use(cors({
     origin: ["http://localhost:5173",
        "http://localhost:4173",
         "http://localhost:3000", 
-        "https://alexbox.pro"],
+        "https://zeo.by"],
     credentials: true
 }));
 app.use(express.json());

@@ -40,9 +40,9 @@ export default defineConfig({
     },
 
     allowedHosts: [
-      "alexbox.pro",
-      "www.alexbox.pro",
-      "api.alexbox.pro",
+      "zeo.by",
+      "www.zeo.by",
+      "api.zeo.by",
     ],
   },
 });

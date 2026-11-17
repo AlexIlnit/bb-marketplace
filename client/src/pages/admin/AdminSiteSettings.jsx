@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import axios from "axios";
+import { Upload, X, Loader2, ImagePlus } from "lucide-react";
 import {
   Save,
   Globe,
@@ -94,6 +96,9 @@ const AdminSiteSettings = () => {
   });
 
   const [message, setMessage] = useState("");
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logoError, setLogoError] = useState("");
+  const [logoInputKey, setLogoInputKey] = useState(0);
 
   /* =========================================================
      ЗАГРУЗКА НАСТРОЕК
@@ -135,6 +140,82 @@ const AdminSiteSettings = () => {
       [name]: value,
     }));
   };
+
+const handleLogoUpload = async (e) => {
+  const file = e.target.files?.[0];
+
+  if (!file) return;
+
+  setLogoError("");
+
+  const allowedTypes = [
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/svg+xml",
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    setLogoError("Допустимые форматы: PNG, JPG, WEBP, SVG");
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    setLogoError("Размер логотипа не должен превышать 5 МБ");
+    return;
+  }
+
+  try {
+    setUploadingLogo(true);
+
+    const formData = new FormData();
+    formData.append("image", file);
+
+    const response = await axios.post(
+      `${import.meta.env.VITE_API_URL}/upload`,
+      formData,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    const imageUrl =
+      response.data.url ||
+      response.data.imageUrl ||
+      response.data.secure_url;
+
+    if (!imageUrl) {
+      throw new Error("Сервер не вернул URL изображения");
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      logo: imageUrl,
+    }));
+  } catch (error) {
+    console.error("Ошибка загрузки логотипа:", error);
+
+    setLogoError(
+      error.response?.data?.message ||
+        error.message ||
+        "Не удалось загрузить логотип"
+    );
+  } finally {
+    setUploadingLogo(false);
+    setLogoInputKey((prev) => prev + 1);
+  }
+};
+
+const removeLogo = () => {
+  setForm((prev) => ({
+    ...prev,
+    logo: "",
+  }));
+
+  setLogoInputKey((prev) => prev + 1);
+};
 
   /* =========================================================
      СОХРАНЕНИЕ
@@ -490,62 +571,116 @@ const AdminSiteSettings = () => {
         </section>
 
 
-        {/* =====================================================
-            ЛОГОТИП
-        ===================================================== */}
+       
+{/* ЛОГОТИП */}
 
-        <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
+<section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
 
-          <div className="mb-6 flex items-center gap-3">
-            <Image className="h-6 w-6 text-gray-700" />
+  <div className="mb-6 flex items-center gap-3">
+    <Image className="h-6 w-6 text-gray-700" />
 
-            <div>
-              <h2 className="text-lg font-bold text-gray-900">
-                Логотип
-              </h2>
+    <div>
+      <h2 className="text-lg font-bold text-gray-900">
+        Логотип сайта
+      </h2>
 
-              <p className="text-sm text-gray-500">
-                URL изображения логотипа
-              </p>
-            </div>
+      <p className="text-sm text-gray-500">
+        Загрузите изображение логотипа ZEO
+      </p>
+    </div>
+  </div>
 
-            <FieldHint
-              code="settings.logo"
-              description="URL изображения логотипа. Например, ссылка на изображение Cloudinary."
-            />
-          </div>
+  {/* ПРЕДПРОСМОТР */}
 
-          <input
-            type="text"
-            name="logo"
-            value={form.logo}
-            onChange={handleChange}
-            placeholder="https://..."
-            className="h-12 w-full rounded-xl border border-gray-300 px-4 outline-none transition focus:border-gray-500 focus:ring-2 focus:ring-gray-100"
-          />
+  {form.logo ? (
+    <div className="mb-5 rounded-2xl border border-gray-200 bg-gray-50 p-6">
 
-          {/* Предпросмотр */}
+      <div className="mb-4 flex items-center justify-between">
+        <span className="text-sm font-semibold text-gray-700">
+          Текущий логотип
+        </span>
 
-          {form.logo && (
-            <div className="mt-5 rounded-2xl border border-gray-200 bg-gray-50 p-5">
+        <button
+          type="button"
+          onClick={removeLogo}
+          className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-red-500 transition hover:bg-red-50"
+        >
+          <X size={16} />
+          Удалить
+        </button>
+      </div>
 
-              <p className="mb-3 text-sm font-medium text-gray-700">
-                Предпросмотр
-              </p>
+      <div className="flex min-h-28 items-center justify-center rounded-xl border border-gray-200 bg-white p-5">
+        <img
+          src={form.logo}
+          alt="Логотип ZEO"
+          className="max-h-24 max-w-full object-contain"
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+          }}
+        />
+      </div>
 
-              <img
-                src={form.logo}
-                alt="Логотип сайта"
-                className="max-h-20 max-w-60 object-contain"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                }}
-              />
+    </div>
+  ) : (
+    <div className="mb-5 flex min-h-36 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50 p-6 text-center">
+      <ImagePlus className="mb-3 h-10 w-10 text-gray-400" />
 
-            </div>
-          )}
+      <p className="font-medium text-gray-700">
+        Логотип пока не добавлен
+      </p>
 
-        </section>
+      <p className="mt-1 text-sm text-gray-400">
+        Выберите изображение с компьютера
+      </p>
+    </div>
+  )}
+
+  {/* ЗАГРУЗКА */}
+
+  <label
+    className={`
+      flex cursor-pointer items-center justify-center gap-3
+      rounded-xl border border-gray-300 px-5 py-4
+      font-semibold text-gray-700 transition
+      hover:border-gray-500 hover:bg-gray-50
+      ${uploadingLogo ? "pointer-events-none opacity-60" : ""}
+    `}
+  >
+    {uploadingLogo ? (
+      <>
+        <Loader2 className="h-5 w-5 animate-spin" />
+        Загрузка логотипа...
+      </>
+    ) : (
+      <>
+        <Upload className="h-5 w-5" />
+        {form.logo ? "Заменить логотип" : "Загрузить логотип"}
+      </>
+    )}
+
+    <input
+      key={logoInputKey}
+      type="file"
+      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+      onChange={handleLogoUpload}
+      disabled={uploadingLogo}
+      className="hidden"
+    />
+  </label>
+
+  <p className="mt-3 text-xs text-gray-500">
+    PNG, JPG, WEBP или SVG. Максимальный размер — 5 МБ.
+  </p>
+
+  {logoError && (
+    <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+      {logoError}
+    </div>
+  )}
+
+</section>
+
 
 
         {/* =====================================================

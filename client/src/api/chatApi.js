@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: "https://api.alexbox.pro/api",
+  baseURL: "https://api.zeo.by/api",
   withCredentials: true,
 });
 
@@ -102,7 +102,7 @@ export const claimSupportConversation = (id) =>
 
 
 const guestSupportApi = axios.create({
-  baseURL: "https://api.alexbox.pro/api",
+  baseURL: "https://api.zeo.by/api",
   withCredentials: true,
 });
 

@@ -5,7 +5,7 @@ import { slugify } from "../utils/slugify.js";
 
 const router = express.Router();
 
-const SITE_URL = "https://alexbox.pro";
+const SITE_URL = "https://zeo.by";
 
 router.get("/sitemap.xml", async (req, res) => {
   try {
