@@ -241,7 +241,7 @@ export default function Header() {
   
 {settings?.logo ? (
   <div className="
-    flex h-10 w-auto max-w-32
+    flex h-14 w-auto max-w-32
     shrink-0 items-center justify-center
     transition-all duration-300
     group-hover:scale-[1.03]
@@ -250,7 +250,7 @@ export default function Header() {
       src={settings.logo}
       alt={settings?.siteName || "ZEO"}
       className="
-        block h-8 w-auto max-w-32
+        block h-12 w-auto max-w-32
         object-contain
         drop-shadow-sm
         transition-all duration-300
