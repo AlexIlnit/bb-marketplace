@@ -197,9 +197,9 @@ export default function Header() {
       <header
   className={`
     sticky top-0 z-50 w-full
-    border-b border-blue-100/80
-    bg-white/95 backdrop-blur-xl
-    shadow-[0_4px_20px_rgba(15,35,80,0.07)]
+    border-b border-white/10
+    bg-linear-to-br from-[#101d3b] via-[#142e61] to-[#1764d8]
+    shadow-[0_4px_20px_rgba(15,35,80,0.25)]
     transition-transform duration-300 ease-out
     ${
       showHeader
@@ -287,7 +287,7 @@ export default function Header() {
       text-[11px] sm:text
       font-semibold
       tracking-wide
-      text-gray-600
+      text-white
     ">
       Доска
     </span>
@@ -296,7 +296,7 @@ export default function Header() {
       text-[11px] sm:text
       font-semibold
       tracking-wide
-      text-gray-600
+      text-white
     ">
       объявлений
     </span>
@@ -305,7 +305,7 @@ export default function Header() {
       text-[11px] sm:text
       font-bold
       tracking-wide
-      text-[#3920D7]
+      text-white
     ">
       Беларуси
     </span>
@@ -316,70 +316,65 @@ export default function Header() {
 
 
 
-            <div className="hidden lg:flex w-full max-w-md min-w-0">
+            <div className="hidden lg:flex w-full max-w-[320px] min-w-0">
   <SearchBox />
 </div>
 <button
-onClick={() => setCityModal(true)}
-aria-label="Выбрать город"
-title="Выбрать город"
-className="
-  group flex h-11 min-w-0 items-center gap-2
-  rounded-xl border border-blue-100
-  bg-linear-to-r from-blue-50 to-indigo-50/70
-  px-3 text-blue-800
-  transition-all duration-200
-  hover:border-blue-300 hover:bg-blue-100/80
-  hover:shadow-md hover:shadow-blue-900/5
-  focus:outline-none focus:ring-2 focus:ring-blue-500/30
-  sm:gap-3 sm:px-4
-"
+  type="button"
+  onClick={() => setCityModal(true)}
+  aria-label="Выбрать город"
+  title="Выбрать город"
+  className="
+    group flex h-10 min-w-0 shrink-0 items-center gap-2
+    rounded-xl
+    border border-white/20
+    bg-white/10
+    px-3
+    text-white
+    transition-all duration-200
+    hover:bg-white/20
+    hover:border-white/30
+    focus:outline-none focus:ring-2 focus:ring-white/30
+  "
 >
-<MapPin
-size={20}
-aria-hidden="true"
-className="
-text-blue-600
-group-hover:scale-110
-transition
-"
-/>
+  <MapPin
+    size={17}
+    className="shrink-0 text-blue-100"
+  />
 
-<div className="flex flex-col items-start leading-none">
-
-{/* <span className="text-[11px] text-gray-400">
-Местоположение
-</span> */}
-
-<span className="max-w-24 truncate text-sm font-bold sm:max-w-40">
-{city || (region ? region : "Вся Беларусь")}
-</span>
-
-</div>
-
+  <span className="
+    max-w-24 sm:max-w-36
+    truncate text-[13px]
+    font-semibold text-white
+  ">
+    {city || region || "Вся Беларусь"}
+  </span>
 </button>
+
+
+
           </div>
 
           {/* RIGHT */}
-          <div className="hidden lg:flex items-center gap-5">
+          <div className="hidden lg:flex items-center gap-2">
 
            <Link
   to="/favorites"
   aria-label="Избранное"
   title="Избранное"
   className="
-    group
-    relative
-    flex
-    items-center
-    justify-center
-    w-11
-    h-11
-    rounded-2xl
-    hover:bg-blue-50
-    transition-all
-    duration-300
-  "
+  group relative
+  flex h-10 w-10
+  items-center justify-center
+  rounded-xl
+  border border-white/10
+  bg-white/10
+  text-white
+  transition-all duration-200
+  hover:bg-white/20
+  hover:border-white/25
+  hover:-translate-y-0.5
+"
 >
   <Heart
     size={22}
@@ -419,29 +414,29 @@ transition
   aria-label="Сообщения"
   title="Сообщения"
   className="
-    group
-    relative
-    flex
-    items-center
-    justify-center
-    w-11
-    h-11
-    rounded-2xl
-    hover:bg-blue-50
-    transition-all
-    duration-300
-  "
+  group relative
+  flex h-10 w-10
+  items-center justify-center
+  rounded-xl
+  border border-white/10
+  bg-white/10
+  text-white
+  transition-all duration-200
+  hover:bg-white/20
+  hover:border-white/25
+  hover:-translate-y-0.5
+"
 >
   <MessageCircle
     size={22}
     aria-hidden="true"
     className="
-      text-gray-400
+      text-white
       transition-all
       duration-300
       ease-[cubic-bezier(.34,1.56,.64,1)]
       group-hover:scale-125
-      group-hover:text-gray-600
+      group-hover:text-white
       group-hover:-translate-y-1
     "
   />
@@ -468,6 +463,7 @@ transition
         justify-center
         leading-none
         z-10
+        
       "
     >
       {unreadMessagesCount > 99
@@ -489,23 +485,17 @@ transition
       group-hover:scale-100
       group-hover:opacity-100
       -z-10
+      
     "
   />
 </Link>
 
             {/* 🔔 NOTIFICATIONS */}
             {user && (
-              <div className="
-relative
-flex
-items-center
-justify-center
-w-11
-h-11
-rounded-2xl
-hover:bg-blue-50
-transition
-" ref={dropdownRef}>
+              <div
+  ref={dropdownRef}
+  className="relative flex h-10 w-10 shrink-0 items-center justify-center "
+>
                 <button
   onClick={async () => {
   const willOpen = !openNotif;
@@ -519,18 +509,21 @@ transition
   aria-expanded={openNotif}
   aria-haspopup="menu"
   className="
-    group
-    flex
-    items-center
-    justify-center
-    w-11
-    h-11
-    rounded-2xl
-    hover:bg-blue-50
-    transition-all
-    duration-300
-    relative
-  "
+  group relative
+  flex h-10 w-10
+  items-center justify-center
+  rounded-xl
+  border border-white/10
+  bg-white/10
+  text-white
+  transition-all duration-200
+  hover:bg-white/20
+  hover:border-white/25
+  hover:-translate-y-0.5
+  focus:outline-none
+  focus-visible:ring-2
+  focus-visible:ring-white/40
+"
 >
   <Bell
     size={22}
@@ -604,57 +597,56 @@ transition
       border
       z-9999
       overflow-hidden">
-                    <div className="p-3 border-b font-semibold">
-                      Уведомления
-                    </div>
-
-                    <div className="max-h-80 overflow-y-auto">
-                      {(notifications || []).length === 0 ? (
-  <p className="p-4 text-gray-500 text-sm">
-    Нет уведомлений
-  </p>
-) : (
-  (notifications || []).map((n) => (
-                         <div
-  key={n._id}
-  onClick={async () => {
-  try {
-    await markAsRead(n._id);
-  } catch (error) {
-    console.error("Ошибка прочтения уведомления:", error);
-  }
-
-  setOpenNotif(false);
-
-  if (n.link) {
-    navigate(n.link);
-  }
-}}
-  className={`
-    p-3
-    border-b
-    cursor-pointer
-    transition-all
-    duration-300
-    hover:bg-blue-50
-    ${
-      n.isRead
-        ? "opacity-60 bg-gray-100"
-        : "bg-white font-medium"
-    }
-  `}
->
-  <p className="text-sm">
-    {n.message}
-  </p>
-
-  <span className="text-xs text-gray-600">
-    {new Date(n.createdAt).toLocaleString()}
-  </span>
+                    <div className="p-3 border-b font-semibold text-gray-500">
+  Уведомления
 </div>
-                        ))
-                      )}
-                    </div>
+
+<div className="max-h-80 overflow-y-auto">
+  {(notifications || []).length === 0 ? (
+    <p className="p-4 text-gray-500 text-sm">
+      Нет уведомлений
+    </p>
+  ) : (
+    notifications.map((n) => (
+      <div
+        key={n._id}
+        onClick={async () => {
+          try {
+            await markAsRead(n._id);
+          } catch (error) {
+            console.error("Ошибка прочтения уведомления:", error);
+          }
+
+          setOpenNotif(false);
+
+          if (n.link) navigate(n.link);
+        }}
+        className={`
+  border-b border-gray-100
+  p-3
+  cursor-pointer
+  transition-colors duration-150
+  hover:bg-blue-100/70
+  ${n.isRead ? "bg-white" : "bg-blue-50/60"}
+`}
+      >
+        <p className={`
+          text-sm leading-relaxed
+          ${n.isRead
+            ? "font-normal text-gray-700"
+            : "font-semibold text-gray-900"
+          }
+        `}>
+          {n.message}
+        </p>
+
+        <span className="mt-1 block text-xs text-gray-500">
+          {new Date(n.createdAt).toLocaleString("ru-RU")}
+        </span>
+      </div>
+    ))
+  )}
+</div>
                   </div>
                 )}
               </div>
@@ -662,12 +654,21 @@ transition
 
             {/* AUTH */}
             {!user ? (
-              <Link to="/login">
-                <div className="flex items-center gap-2 cursor-pointer">
-                  <User />
-                  <span>Войти</span>
-                </div>
-              </Link>
+              <Link
+  to="/login"
+  className="
+    flex h-10 items-center gap-2
+    rounded-xl
+    border border-white/20
+    bg-white/10
+    px-3
+    text-sm font-semibold text-white
+    transition hover:bg-white/20
+  "
+>
+  <User size={19} />
+  <span>Войти</span>
+</Link>
             ) : (
               <div className="flex items-center gap-4">
 
@@ -703,28 +704,28 @@ transition
             )}
 
             {/* BUTTON */}
-            {user && (
+           {user && (
   <Link
     to="/create-listing"
     className="
       group flex h-11 items-center justify-center gap-2
       rounded-xl
-      bg-linear-to-r from-blue-700 to-blue-600
-      px-4 text-white font-bold
-      shadow-lg shadow-blue-700/20
+      border border-white
+      bg-white
+      px-4
+      font-bold text-[#101d3b]
+      shadow-lg
       transition-all duration-200
       hover:-translate-y-0.5
-      hover:from-blue-800 hover:to-blue-700
-      hover:shadow-xl hover:shadow-blue-700/25
-      focus:outline-none focus:ring-2
-      focus:ring-blue-500 focus:ring-offset-2
+      hover:bg-blue-50
+      hover:shadow-xl
     "
   >
     <span className="text-2xl font-bold transition group-hover:rotate-90">
       +
     </span>
 
-    <span className="hidden xl:block ml-3 whitespace-nowrap text-sm font-semibold">
+    <span className="hidden xl:block whitespace-nowrap text-sm">
       Подать объявление
     </span>
   </Link>
@@ -735,19 +736,21 @@ transition
 
           {/* MOBILE */}
           <button
-            onClick={() => setMobileOpen(true)}
-            className="
-  lg:hidden
-  shrink-0
-  w-10
-  h-10
-  flex
-  items-center
-  justify-center
-"
-          >
-            <Menu />
-          </button>
+  onClick={() => setMobileOpen(true)}
+  aria-label="Открыть меню"
+  className="
+    lg:hidden shrink-0
+    flex h-10 w-10
+    items-center justify-center
+    rounded-xl
+    border border-white/20
+    bg-white/10
+    text-white
+    transition hover:bg-white/20
+  "
+>
+  <Menu size={23} />
+</button>
         </div>
         </header>
         <div className="lg:hidden bg-white border-b px-3 py-3">

@@ -30,7 +30,7 @@ export default function MainLayout({ children }) {
 
       <CookieBanner />
       <CookieSettingsModal />
-      <CookieFloatingButton />
+      {/* <CookieFloatingButton /> */}
       <ConsentUpdateModal />
       {/* <BottomHeader /> */}
       <SupportWidget />

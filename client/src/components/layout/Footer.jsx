@@ -7,9 +7,11 @@ import {
 } from "lucide-react";
 
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
+import { useCookieStore } from "../../store/cookieStore";
 
 export default function Footer() {
   const { settings } = useSiteSettingsStore();
+  const openCookieModal = useCookieStore((s) => s.openModal);
 
   const siteName = settings?.siteName || "ZEO";
 
@@ -212,6 +214,15 @@ export default function Footer() {
                   Для правообладателей
                 </Link>
               </li>
+              <li>
+  <button
+    type="button"
+    onClick={openCookieModal}
+    className="text-gray-300 transition hover:text-white"
+  >
+    Настройки cookies
+  </button>
+</li>
 
             </ul>
 
