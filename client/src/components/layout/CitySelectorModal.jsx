@@ -21,7 +21,7 @@ export default function CitySelectorModal({
   return (
     <div
       className="
-        fixed inset-0 z-[100]
+        fixed inset-0 z-100
         flex items-center justify-center
         bg-[#07152e]/70 backdrop-blur-md
         p-3 sm:p-5
@@ -43,7 +43,7 @@ export default function CitySelectorModal({
         <div
           className="
             relative shrink-0 overflow-hidden
-            bg-gradient-to-br
+            bg-linear-to-br
             from-[#101d3b]
             via-[#142e61]
             to-[#1764d8]
@@ -381,7 +381,7 @@ export default function CitySelectorModal({
                       transition-all duration-200
                       ${
                         selected
-                          ? "border-blue-500 bg-gradient-to-r from-[#142e61] to-[#1764d8] shadow-lg shadow-blue-900/15"
+                          ? "border-blue-500 bg-linear-to-r from-[#142e61] to-[#1764d8] shadow-lg shadow-blue-900/15"
                           : "border-slate-200 bg-white hover:border-blue-300 hover:bg-blue-50/70 hover:shadow-sm"
                       }
                     `}
@@ -533,7 +533,7 @@ export default function CitySelectorModal({
                 group flex h-11 flex-1 sm:flex-none
                 items-center justify-center gap-2
                 rounded-xl
-                bg-gradient-to-r
+                bg-linear-to-r
                 from-[#173d80] to-[#2563eb]
                 px-4 sm:px-5
                 text-xs sm:text-sm font-bold text-white

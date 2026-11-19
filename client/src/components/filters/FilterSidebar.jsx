@@ -1,7 +1,59 @@
+
 import { useEffect, useState } from "react";
+import {
+  Search,
+  MapPin,
+  ChevronDown,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
+  Check,
+  Tag,
+  Wallet,
+  Package,
+  UserRound,
+} from "lucide-react";
+
 import { useListingStore } from "../../store/listingStore";
 import { useCategoryStore } from "../../store/categoryStore";
 import { regions } from "../../data/regions";
+
+function FilterSection({ title, icon: Icon, children }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center gap-2 text-gray-800">
+        {Icon && (
+          <Icon size={15} className="text-blue-600" />
+        )}
+        <span className="text-xs font-bold tracking-wide">
+          {title}
+        </span>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function FilterButton({ active, children, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`
+        min-w-0 rounded-xl border px-2 py-2.5
+        text-[11px] font-medium leading-tight
+        transition-all duration-200
+        ${
+          active
+            ? "border-blue-500 bg-blue-50 text-blue-700 shadow-sm"
+            : "border-blue-100 bg-white text-gray-600 hover:border-blue-300 hover:bg-blue-50/50"
+        }
+      `}
+    >
+      {children}
+    </button>
+  );
+}
 
 export default function FilterSidebar() {
   const {
@@ -22,704 +74,611 @@ export default function FilterSidebar() {
     setPriceTo,
     setCondition,
     setSellerType,
-    fetchListings // 🔥 Достаем функцию запроса из стора
+    fetchListings,
   } = useListingStore();
 
   const { categories, fetchCategories } = useCategoryStore();
+
   const [open, setOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState(search);
-  const [openCategories, setOpenCategories] = useState({});
+  const [openItems, setOpenItems] = useState({});
 
-  const toggleCategory = (id) => {
-  setOpenCategories((prev) => ({
-    ...prev,
-    [id]: !prev[id],
-  }));
-};
+  const toggleItem = (id) => {
+    setOpenItems((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  };
 
-  // 1. Первоначальная загрузка категорий
+  // Загрузка категорий
   useEffect(() => {
     fetchCategories();
-  }, []);
+  }, [fetchCategories]);
 
-  // 2. 🔥 ГЛАВНЫЙ АВТО-ЗАПУСК ФИЛЬТРАЦИИ
-  // Этот хук следит за изменениями ВСЕХ фильтров в Zustand и сразу обновляет список объявлений
+  // Синхронизация поиска
   useEffect(() => {
-    fetchListings(1); // Запрашиваем 1-ю страницу с новыми фильтрами
-  }, [search, category, region, city, priceFrom, priceTo, condition, sellerType]);
+    setLocalSearch(search);
+  }, [search]);
 
-  // 3. Debounce для строки поиска, чтобы не спамить запросами при каждой букве
+  // Автоматическая фильтрация
+  useEffect(() => {
+    fetchListings(1);
+  }, [
+    search,
+    category,
+    region,
+    city,
+    priceFrom,
+    priceTo,
+    condition,
+    sellerType,
+    fetchListings,
+  ]);
+
+  // Задержка поиска
   useEffect(() => {
     const timer = setTimeout(() => {
-      setSearch(localSearch);
+      if (localSearch !== search) {
+        setSearch(localSearch);
+      }
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [localSearch]);
-
-  const availableCities = region && regions[region] ? regions[region] : [];
+  }, [localSearch, search, setSearch]);
 
   const fieldClass = `
-    border border-blue-100 bg-white text-gray-900
-    rounded-xl p-2 w-full
-    focus:outline-none focus:border-blue-500
-    text-xs
-    
+    w-full min-w-0 rounded-xl
+    border border-blue-100 bg-white
+    px-3 py-2.5 text-xs text-gray-800
+    placeholder:text-gray-400
+    outline-none transition-all
+    focus:border-blue-400 focus:ring-2 focus:ring-blue-100
   `;
 
-  // 🔥 Выносим контент фильтров в отдельную функцию внутри компонента
+  const resetFilters = () => {
+    setLocalSearch("");
+    setSearch("");
+    setCategory("");
+    setPriceFrom("");
+    setPriceTo("");
+    setCondition("");
+    setSellerType("");
+    setRegion("");
+    setCity("");
+  };
+
+  const availableCategories = categories || [];
+
   const renderFiltersContent = () => (
-    <div className="flex flex-col gap-4">
-      <label className="flex flex-col  text-black  gap-1">
-        <span>По названию </span>
-        <input
-          name="search"
-          value={localSearch}
-          onChange={(e) => setLocalSearch(e.target.value)}
-          className={fieldClass}
-          placeholder="Поиск..."
-          autoComplete="off"
-          
-        />
-      </label>
+    <div className="flex flex-col gap-5">
 
-{/* ========================================= */}
-{/* ОБЛАСТЬ / ГОРОД */}
-{/* ========================================= */}
+      {/* ПОИСК */}
+      <FilterSection title="По названию" icon={Search}>
+        <div className="relative">
+          <Search
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            name="search"
+            value={localSearch}
+            onChange={(e) => setLocalSearch(e.target.value)}
+            className={`${fieldClass} pl-9`}
+            placeholder="Что ищем?"
+            autoComplete="off"
+          />
+        </div>
+      </FilterSection>
 
-<div className="flex flex-col gap-1 text-black">
-  <span>Местоположение</span>
+      {/* МЕСТОПОЛОЖЕНИЕ */}
+      <FilterSection title="Местоположение" icon={MapPin}>
+        <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white">
 
-  <div className="border border-blue-100 rounded-xl bg-white overflow-hidden">
+          <button
+            type="button"
+            onClick={() => {
+              setRegion("");
+              setCity("");
+            }}
+            className={`
+              flex w-full items-center justify-between
+              px-3 py-3 text-xs transition-colors
+              ${
+                !region && !city
+                  ? "bg-blue-50 font-semibold text-blue-700"
+                  : "text-gray-700 hover:bg-blue-50/50"
+              }
+            `}
+          >
+            <span>Вся Беларусь</span>
+            {!region && !city && (
+              <Check size={15} className="text-blue-600" />
+            )}
+          </button>
 
-    {/* Вся Беларусь */}
-    <button
-      type="button"
-      onClick={() => {
-        setRegion("");
-        setCity("");
-      }}
-      className={`
-        w-full
-        flex
-        items-center
-        justify-between
-        px-3
-        py-2.5
-        text-xs
-        transition
-        ${
-          !region && !city
-            ? "bg-blue-50 text-blue-600 font-semibold"
-            : "hover:bg-gray-50 text-gray-700"
-        }
-      `}
-    >
-      <span>Вся Беларусь</span>
+          {Object.entries(regions)
+            .filter(
+              ([name]) =>
+                name !== "Все города" &&
+                name !== "Вся Беларусь"
+            )
+            .map(([regionName, cities]) => {
+              const key = `region-${regionName}`;
+              const isOpen = !!openItems[key];
+              const active =
+                region === regionName && !city;
+              const hasActiveCity =
+                region === regionName && !!city;
 
-      {!region && !city && (
-        <span className="text-blue-600">
-          ✓
-        </span>
-      )}
-    </button>
+              return (
+                <div key={regionName} className="border-t border-gray-100">
 
-
-    {/* ОБЛАСТИ */}
-    {Object.entries(regions)
-      .filter(
-        ([regionName]) =>
-          regionName !== "Все города" &&
-          regionName !== "Вся Беларусь"
-      )
-      .map(([regionName, cities]) => {
-
-        const isOpen =
-          openCategories[`region-${regionName}`];
-
-        const isRegionActive =
-          region === regionName && !city;
-
-        const hasActiveCity =
-          region === regionName && !!city;
-
-        return (
-          <div key={regionName}>
-
-            {/* Область */}
-            <div
-              className={`
-                flex
-                items-center
-                border-t
-                border-gray-100
-                transition
-                ${
-                  isRegionActive || hasActiveCity
-                    ? "bg-blue-50"
-                    : "hover:bg-gray-50"
-                }
-              `}
-            >
-
-              {/* Название области */}
-              <button
-                type="button"
-                onClick={() => {
-                  setRegion(regionName);
-                  setCity("");
-                }}
-                className={`
-                  flex-1
-                  text-left
-                  px-3
-                  py-2.5
-                  text-xs
-                  ${
-                    isRegionActive || hasActiveCity
-                      ? "text-blue-600 font-semibold"
-                      : "text-gray-700"
-                  }
-                `}
-              >
-                {regionName}
-              </button>
-
-
-              {/* Стрелка */}
-              {cities.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    toggleCategory(
-                      `region-${regionName}`
-                    )
-                  }
-                  aria-label={
-                    isOpen
-                      ? "Скрыть города"
-                      : "Показать города"
-                  }
-                  className="
-                    w-10
-                    h-10
-                    flex
-                    items-center
-                    justify-center
-                    text-gray-400
-                    hover:text-blue-600
-                    transition
-                  "
-                >
-                  <span
+                  <div
                     className={`
-                      text-base
-                      transition-transform
-                      duration-200
+                      flex items-center transition-colors
                       ${
-                        isOpen
-                          ? "rotate-90"
-                          : ""
+                        active || hasActiveCity
+                          ? "bg-blue-50/70"
+                          : "hover:bg-gray-50"
                       }
                     `}
                   >
-                    ›
-                  </span>
-                </button>
-              )}
-
-
-              {/* Галочка области */}
-              {isRegionActive && (
-                <span className="pr-3 text-blue-600 text-xs">
-                  ✓
-                </span>
-              )}
-
-            </div>
-
-
-            {/* ГОРОДА */}
-            {isOpen && cities.length > 0 && (
-              <div
-                className="
-                  bg-gray-50
-                  border-t
-                  border-gray-100
-                "
-              >
-
-                {/* Все города области */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRegion(regionName);
-                    setCity("");
-                  }}
-                  className={`
-                    w-full
-                    flex
-                    items-center
-                    justify-between
-                    text-left
-                    pl-8
-                    pr-3
-                    py-2
-                    text-xs
-                    transition
-                    ${
-                      region === regionName &&
-                      !city
-                        ? "text-blue-600 bg-blue-100 font-semibold"
-                        : "text-gray-600 hover:bg-gray-100"
-                    }
-                  `}
-                >
-                  <span>
-                    Все города
-                  </span>
-
-                  {region === regionName &&
-                    !city && (
-                      <span className="text-blue-600">
-                        ✓
-                      </span>
-                    )}
-                </button>
-
-
-                {/* Список городов */}
-                {cities.map((cityName) => {
-
-                  const isCityActive =
-                    region === regionName &&
-                    city === cityName;
-
-                  return (
                     <button
-                      key={cityName}
                       type="button"
                       onClick={() => {
                         setRegion(regionName);
-                        setCity(cityName);
+                        setCity("");
                       }}
                       className={`
-                        w-full
-                        flex
-                        items-center
-                        justify-between
-                        text-left
-                        pl-8
-                        pr-3
-                        py-2
-                        text-xs
-                        transition
+                        flex-1 px-3 py-3 text-left text-xs
                         ${
-                          isCityActive
-                            ? "text-blue-600 bg-blue-100 font-semibold"
-                            : "text-gray-600 hover:bg-gray-100"
+                          active || hasActiveCity
+                            ? "font-semibold text-blue-700"
+                            : "text-gray-700"
                         }
                       `}
                     >
-
-                      <span>
-                        {cityName}
-                      </span>
-
-                      {isCityActive && (
-                        <span className="text-blue-600">
-                          ✓
-                        </span>
-                      )}
-
+                      {regionName}
                     </button>
-                  );
-                })}
 
-              </div>
+                    {active && (
+                      <Check
+                        size={15}
+                        className="mr-1 text-blue-600"
+                      />
+                    )}
+
+                    {cities.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleItem(key)}
+                        aria-label="Показать города"
+                        className="flex h-10 w-10 items-center justify-center text-gray-400 hover:text-blue-600"
+                      >
+                        <ChevronDown
+                          size={16}
+                          className={`transition-transform duration-200 ${
+                            isOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+                    )}
+                  </div>
+
+                  {isOpen && cities.length > 0 && (
+                    <div className="border-t border-gray-100 bg-gray-50/70 py-1">
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRegion(regionName);
+                          setCity("");
+                        }}
+                        className={`
+                          flex w-full items-center justify-between
+                          px-4 py-2.5 pl-7 text-left text-xs
+                          ${
+                            hasActiveCity
+                              ? "font-semibold text-blue-700"
+                              : "text-gray-600 hover:bg-blue-50"
+                          }
+                        `}
+                      >
+                        Все города
+                        {!city && region === regionName && (
+                          <Check size={14} className="text-blue-600" />
+                        )}
+                      </button>
+
+                      {cities.map((cityName) => {
+                        const activeCity =
+                          region === regionName &&
+                          city === cityName;
+
+                        return (
+                          <button
+                            key={cityName}
+                            type="button"
+                            onClick={() => {
+                              setRegion(regionName);
+                              setCity(cityName);
+                            }}
+                            className={`
+                              flex w-full items-center justify-between
+                              px-4 py-2.5 pl-7 text-left text-xs
+                              transition-colors
+                              ${
+                                activeCity
+                                  ? "bg-blue-50 font-semibold text-blue-700"
+                                  : "text-gray-600 hover:bg-blue-50/60"
+                              }
+                            `}
+                          >
+                            {cityName}
+                            {activeCity && (
+                              <Check size={14} className="text-blue-600" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+        </div>
+      </FilterSection>
+
+      {/* КАТЕГОРИИ */}
+      <FilterSection title="Категория" icon={Tag}>
+        <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white">
+
+          <button
+            type="button"
+            onClick={() => setCategory("")}
+            className={`
+              flex w-full items-center justify-between
+              px-3 py-3 text-xs transition-colors
+              ${
+                !category
+                  ? "bg-blue-50 font-semibold text-blue-700"
+                  : "text-gray-700 hover:bg-blue-50/50"
+              }
+            `}
+          >
+            Все категории
+            {!category && (
+              <Check size={15} className="text-blue-600" />
             )}
+          </button>
 
-          </div>
-        );
-      })}
+          {availableCategories
+            .filter((cat) => !cat.parent)
+            .map((parent) => {
+              const children = availableCategories.filter(
+                (cat) =>
+                  cat.parent &&
+                  String(cat.parent?._id || cat.parent) ===
+                    String(parent._id)
+              );
 
-  </div>
-</div>
+              const isOpen = !!openItems[parent.slug];
+              const isActive = category === parent.slug;
 
+              const hasActiveChild = children.some(
+                (child) => child.slug === category
+              );
 
-      <div className="flex flex-col gap-1 text-black">
-  <span>Категория</span>
+              return (
+                <div key={parent.slug} className="border-t border-gray-100">
 
-  <div className="border border-blue-100 rounded-xl bg-white overflow-hidden">
-
-    {/* Все категории */}
-    <button
-      type="button"
-      onClick={() => setCategory("")}
-      className={`
-        w-full
-        flex
-        items-center
-        justify-between
-        px-3
-        py-2.5
-        text-xs
-        transition
-        ${
-          !category
-            ? "bg-blue-50 text-blue-600 font-semibold"
-            : "hover:bg-gray-50 text-gray-700"
-        }
-      `}
-    >
-      <span>Все категории</span>
-
-      {!category && (
-        <span className="text-blue-600">✓</span>
-      )}
-    </button>
-
-    {/* Главные категории */}
-    {categories
-      .filter((cat) => !cat.parent)
-      .map((parent) => {
-        const children = categories.filter(
-  (cat) =>
-    cat.parent &&
-    String(cat.parent?._id || cat.parent) === String(parent._id)
-);
-
-        const isOpen = !!openCategories[parent.slug];
-        const isParentActive = category === parent.slug;
-
-        const hasActiveChild = children.some(
-          (child) => child.slug === category
-        );
-
-        return (
-          <div key={parent.slug}>
-
-            {/* Главная категория */}
-            <div
-              className={`
-                flex
-                items-center
-                border-t
-                border-gray-100
-                transition
-                ${
-                  isParentActive || hasActiveChild
-                    ? "bg-blue-50"
-                    : "hover:bg-gray-50"
-                }
-              `}
-            >
-
-              <button
-                type="button"
-                onClick={() => setCategory(parent.slug)}
-                className={`
-                  flex-1
-                  text-left
-                  px-3
-                  py-2.5
-                  text-xs
-                  ${
-                    isParentActive || hasActiveChild
-                      ? "text-blue-600 font-semibold"
-                      : "text-gray-700"
-                  }
-                `}
-              >
-                {parent.name}
-              </button>
-
-              {/* Стрелка */}
-              {children.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    toggleCategory(parent.slug)
-                  }
-                  aria-label={
-                    isOpen
-                      ? "Скрыть подкатегории"
-                      : "Показать подкатегории"
-                  }
-                  className="
-                    w-10
-                    h-10
-                    flex
-                    items-center
-                    justify-center
-                    text-gray-400
-                    hover:text-blue-600
-                    transition
-                  "
-                >
-                  <span
+                  <div
                     className={`
-                      text-base
-                      transition-transform
-                      duration-200
-                      ${isOpen ? "rotate-90" : ""}
+                      flex items-center transition-colors
+                      ${
+                        isActive || hasActiveChild
+                          ? "bg-blue-50/70"
+                          : "hover:bg-gray-50"
+                      }
                     `}
                   >
-                    ›
-                  </span>
-                </button>
-              )}
-
-              {isParentActive && (
-                <span className="pr-3 text-blue-600 text-xs">
-                  ✓
-                </span>
-              )}
-
-            </div>
-
-            {/* Подкатегории */}
-            {isOpen && children.length > 0 && (
-              <div className="bg-gray-50 border-t border-gray-100">
-
-                {children.map((child) => {
-                  const isActive =
-                    category === child.slug;
-
-                  return (
                     <button
-                      key={child.slug}
                       type="button"
-                      onClick={() =>
-                        setCategory(child.slug)
-                      }
+                      onClick={() => setCategory(parent.slug)}
                       className={`
-                        w-full
-                        flex
-                        items-center
-                        justify-between
-                        text-left
-                        pl-8
-                        pr-3
-                        py-2
-                        text-xs
-                        transition
+                        flex-1 px-3 py-3 text-left text-xs
                         ${
-                          isActive
-                            ? "text-blue-600 bg-blue-100 font-semibold"
-                            : "text-gray-600 hover:bg-gray-100"
+                          isActive || hasActiveChild
+                            ? "font-semibold text-blue-700"
+                            : "text-gray-700"
                         }
                       `}
                     >
-                      <span>
-                        {child.name}
-                      </span>
-
-                      {isActive && (
-                        <span className="text-blue-600">
-                          ✓
-                        </span>
-                      )}
+                      {parent.name}
                     </button>
-                  );
-                })}
 
-              </div>
-            )}
+                    {isActive && (
+                      <Check
+                        size={15}
+                        className="mr-1 text-blue-600"
+                      />
+                    )}
 
-          </div>
-        );
-      })}
+                    {children.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleItem(parent.slug)}
+                        aria-label="Показать подкатегории"
+                        className="flex h-10 w-10 items-center justify-center text-gray-400 hover:text-blue-600"
+                      >
+                        <ChevronDown
+                          size={16}
+                          className={`transition-transform duration-200 ${
+                            isOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+                    )}
+                  </div>
 
-  </div>
-</div>
+                  {isOpen && children.length > 0 && (
+                    <div className="border-t border-gray-100 bg-gray-50/70 py-1">
+                      {children.map((child) => {
+                        const active = category === child.slug;
 
-      <label className="flex flex-col gap-1 text-black">
-        <span>Цена от</span>
-        <input
-          name="priceFrom"
-          type="number"
-          value={priceFrom}
-          onChange={(e) => setPriceFrom(e.target.value)}
-          className={fieldClass}
-        />
-      </label>
+                        return (
+                          <button
+                            key={child.slug}
+                            type="button"
+                            onClick={() => setCategory(child.slug)}
+                            className={`
+                              flex w-full items-center justify-between
+                              px-4 py-2.5 pl-7 text-left text-xs
+                              transition-colors
+                              ${
+                                active
+                                  ? "bg-blue-50 font-semibold text-blue-700"
+                                  : "text-gray-600 hover:bg-blue-50/60"
+                              }
+                            `}
+                          >
+                            {child.name}
+                            {active && (
+                              <Check size={14} className="text-blue-600" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+        </div>
+      </FilterSection>
 
-      <label className="flex flex-col gap-1 text-black">
-        <span>Цена до</span>
-        <input
-          name="priceTo"
-          type="number"
-          value={priceTo}
-          onChange={(e) => setPriceTo(e.target.value)}
-          className={fieldClass}
-        />
-      </label>
+      {/* ЦЕНА */}
+      <FilterSection title="Цена, BYN" icon={Wallet}>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="min-w-0">
+            <span className="mb-1 block text-[10px] text-gray-400">
+              От
+            </span>
+            <input
+              type="number"
+              name="priceFrom"
+              min="0"
+              value={priceFrom}
+              onChange={(e) => setPriceFrom(e.target.value)}
+              className={fieldClass}
+              placeholder="0"
+            />
+          </label>
 
-{/* ========================================= */}
-{/* СОСТОЯНИЕ */}
-{/* ========================================= */}
+          <label className="min-w-0">
+            <span className="mb-1 block text-[10px] text-gray-400">
+              До
+            </span>
+            <input
+              type="number"
+              name="priceTo"
+              min="0"
+              value={priceTo}
+              onChange={(e) => setPriceTo(e.target.value)}
+              className={fieldClass}
+              placeholder="Любая"
+            />
+          </label>
+        </div>
+      </FilterSection>
 
-<div className="flex flex-col gap-1 text-black">
-  <span>Состояние</span>
+      {/* СОСТОЯНИЕ */}
+      <FilterSection title="Состояние" icon={Package}>
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            { value: "", label: "Любое" },
+            { value: "new", label: "Новое" },
+            { value: "used", label: "Б/У" },
+          ].map((item) => (
+            <FilterButton
+              key={item.value}
+              active={condition === item.value}
+              onClick={() => setCondition(item.value)}
+            >
+              {item.label}
+            </FilterButton>
+          ))}
+        </div>
+      </FilterSection>
 
-  <div className="grid grid-cols-3 gap-1.5">
+      {/* ПРОДАВЕЦ */}
+      <FilterSection title="Продавец" icon={UserRound}>
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            { value: "", label: "Все" },
+            { value: "private", label: "Частное" },
+            { value: "company", label: "Компания" },
+          ].map((item) => (
+            <FilterButton
+              key={item.value}
+              active={sellerType === item.value}
+              onClick={() => setSellerType(item.value)}
+            >
+              {item.label}
+            </FilterButton>
+          ))}
+        </div>
+      </FilterSection>
 
-    {[
-      { value: "", label: "Любое" },
-      { value: "new", label: "Новое" },
-      { value: "used", label: "Б/У" },
-    ].map((item) => {
-      const isActive = condition === item.value;
-
-      return (
-        <button
-          key={item.value}
-          type="button"
-          onClick={() => setCondition(item.value)}
-          className={`
-            px-2
-            py-2.5
-            rounded-xl
-            border
-            text-xs
-            transition
-            ${
-              isActive
-                ? "bg-blue-50 border-blue-500 text-blue-600 font-semibold"
-                : "bg-white border-blue-100 text-gray-700 hover:bg-gray-50 hover:border-blue-300"
-            }
-          `}
-        >
-          {item.label}
-        </button>
-      );
-    })}
-
-  </div>
-</div>
-
-{/* ========================================= */}
-{/* ПРОДАВЕЦ */}
-{/* ========================================= */}
-
-<div className="flex min-w-0 flex-col gap-1 text-black">
-  <span>Продавец</span>
-
-  <div className="grid min-w-0 grid-cols-3 gap-1.5">
-    {[
-      { value: "", label: "Все" },
-      { value: "private", label: "Частное" },
-      { value: "company", label: "Компания" },
-    ].map((item) => {
-      const isActive = sellerType === item.value;
-
-      return (
-        <button
-          key={item.value}
-          type="button"
-          onClick={() => setSellerType(item.value)}
-          className={`
-            flex min-w-0 h-10 items-center justify-center
-            rounded-xl border px-1
-            text-[10px] sm:text-[11px]
-            leading-tight text-center
-            whitespace-normal wrap-break-word
-            transition
-            ${
-              isActive
-                ? "bg-blue-50 border-blue-500 text-blue-600 font-semibold"
-                : "bg-white border-blue-100 text-gray-700 hover:bg-gray-50 hover:border-blue-300"
-            }
-          `}
-        >
-          {item.label}
-        </button>
-      );
-    })}
-  </div>
-</div>
-
-
-
+      {/* СБРОС */}
       <button
-        onClick={() => {
-          setLocalSearch(""); // Сбрасываем локальный инпут поиска
-          setSearch("");
-          setCategory("");
-          setPriceFrom("");
-          setPriceTo("");
-          setCondition("");
-          setSellerType("");
-          setRegion("");
-          setCity("");
-        }}
-        className=" bg-blue-600
-     hover:bg-blue-700 py-2 rounded-xl text-white
-        
+        type="button"
+        onClick={resetFilters}
+        className="
+          flex w-full items-center justify-center gap-2
+          rounded-xl border border-blue-100
+          bg-blue-50/60 py-3 text-xs font-semibold
+          text-blue-700 transition-all
+          hover:border-blue-200 hover:bg-blue-100
+          active:scale-[0.98]
         "
       >
-        Сброс
+        <RotateCcw size={14} />
+        Сбросить фильтры
       </button>
     </div>
   );
 
-  // 🔥 ЕДИНСТВЕННЫЙ И ПРАВИЛЬНЫЙ RETURN ДЛЯ КОМПОНЕНТА
   return (
     <>
-      {/* 📱 MOBILE BUTTON */}
-      <div className="lg:hidden mb-4">
+      {/* МОБИЛЬНАЯ КНОПКА */}
+      <div className="mb-4 lg:hidden">
         <button
+          type="button"
           onClick={() => setOpen(true)}
-          className="bg-blue-600 text-white py-2 px-4 rounded-xl text-sm"
+          className="
+            flex w-full items-center justify-center gap-2
+            rounded-xl border border-blue-100
+            bg-white px-4 py-3
+            text-sm font-semibold text-blue-700
+            shadow-sm transition-all
+            hover:border-blue-300 hover:bg-blue-50
+          "
         >
+          <SlidersHorizontal size={17} />
           Фильтры
+          <span className="ml-1 rounded-lg bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
+            {totalListings}
+          </span>
         </button>
       </div>
 
-      {/* 🖥 DESKTOP SIDEBAR */}
-      <aside className="hidden lg:block bg-white p-4 rounded-2xl shadow-sm">
+      {/* DESKTOP SIDEBAR */}
+      <aside
+        className="
+          hidden lg:block
+          rounded-2xl border border-blue-100
+          bg-white p-4 shadow-sm
+        "
+      >
+        <div className="mb-5 flex items-center gap-2 border-b border-blue-50 pb-4">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <SlidersHorizontal size={17} />
+          </div>
+
+          <div>
+            <h2 className="text-sm font-bold text-gray-900">
+              Фильтры
+            </h2>
+            <p className="text-[10px] text-gray-400">
+              Найдите нужное объявление
+            </p>
+          </div>
+        </div>
+
         {renderFiltersContent()}
       </aside>
 
-      {/* 📱 MODAL */}
+      {/* MOBILE MODAL */}
       {open && (
-  <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center lg:hidden">
-    <div className="bg-white w-[90%] max-w-md p-4 rounded-2xl max-h-[80vh] overflow-y-auto shadow-xl">
-
-      <div className="flex justify-between mb-4">
-        <h2 className="font-bold">
-          Фильтры
-        </h2>
-
-        <button
-          type="button"
+        <div
+          className="
+            fixed inset-0 z-100
+            flex items-end justify-center
+            bg-gray-950/50 backdrop-blur-[2px]
+            lg:hidden
+          "
           onClick={() => setOpen(false)}
-          className="text-gray-500 hover:text-gray-900 text-lg"
         >
-          ✕
-        </button>
-      </div>
+          <div
+            className="
+              flex max-h-[90dvh] w-full max-w-lg
+              flex-col overflow-hidden
+              rounded-t-3xl border border-blue-100
+              bg-white shadow-2xl
+              animate-in slide-in-from-bottom duration-200
+            "
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* HEADER */}
+            <div className="flex items-center justify-between border-b border-blue-50 px-5 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                  <SlidersHorizontal size={19} />
+                </div>
 
-      {renderFiltersContent()}
+                <div>
+                  <h2 className="text-base font-bold text-gray-900">
+                    Фильтры
+                  </h2>
+                  <p className="text-[11px] text-gray-400">
+                    Настройте параметры поиска
+                  </p>
+                </div>
+              </div>
 
-      {/* Только мобильная кнопка */}
-      <button
-        type="button"
-        onClick={() => setOpen(false)}
-        className="w-full mt-4 rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition"
-      >
-        Применить · {totalListings}{" "}
-        {totalListings === 1
-          ? "объявление"
-          : totalListings >= 2 && totalListings <= 4
-          ? "объявления"
-          : "объявлений"}
-      </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Закрыть фильтры"
+                className="
+                  flex h-9 w-9 items-center justify-center
+                  rounded-xl bg-gray-50 text-gray-500
+                  transition hover:bg-gray-100 hover:text-gray-900
+                "
+              >
+                <X size={18} />
+              </button>
+            </div>
 
-    </div>
-  </div>
-)}
+            {/* CONTENT */}
+            <div className="overflow-y-auto overscroll-contain p-5">
+              {renderFiltersContent()}
+            </div>
+
+            {/* FOOTER */}
+            <div className="border-t border-blue-50 bg-white p-4">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="
+                  flex w-full items-center justify-center gap-2
+                  rounded-xl bg-blue-600 py-3.5
+                  text-sm font-bold text-white
+                  shadow-lg shadow-blue-600/20
+                  transition-all hover:bg-blue-700
+                  active:scale-[0.98]
+                "
+              >
+                Показать объявления
+                <span className="rounded-lg bg-white/20 px-2 py-0.5 text-xs">
+                  {totalListings}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
