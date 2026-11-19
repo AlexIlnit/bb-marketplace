@@ -20,12 +20,12 @@ import { regions } from "../../data/regions";
 
 function FilterSection({ title, icon: Icon, children }) {
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 text-gray-800">
+    <section className="flex flex-col gap-2.5">
+      <div className="flex items-center gap-2 px-1 text-gray-700">
         {Icon && (
-          <Icon size={15} className="text-blue-600" />
+          <Icon size={15} className="text-blue-500" />
         )}
-        <span className="text-xs font-bold tracking-wide">
+        <span className="text-xs font-bold">
           {title}
         </span>
       </div>
@@ -150,7 +150,7 @@ export default function FilterSidebar() {
   const availableCategories = categories || [];
 
   const renderFiltersContent = () => (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
 
       {/* ПОИСК */}
       <FilterSection title="По названию" icon={Search}>
@@ -172,7 +172,7 @@ export default function FilterSidebar() {
 
       {/* МЕСТОПОЛОЖЕНИЕ */}
       <FilterSection title="Местоположение" icon={MapPin}>
-        <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white">
+        <div className="overflow-hidden rounded-xl bg-slate-50/70">
 
           <button
             type="button"
@@ -211,7 +211,7 @@ export default function FilterSidebar() {
                 region === regionName && !!city;
 
               return (
-                <div key={regionName} className="border-t border-gray-100">
+                <div key={regionName} className="border-t border-white">
 
                   <div
                     className={`
@@ -331,7 +331,7 @@ export default function FilterSidebar() {
 
       {/* КАТЕГОРИИ */}
       <FilterSection title="Категория" icon={Tag}>
-        <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white">
+        <div className="overflow-hidden rounded-xl bg-slate-50/70">
 
           <button
             type="button"
@@ -370,7 +370,7 @@ export default function FilterSidebar() {
               );
 
               return (
-                <div key={parent.slug} className="border-t border-gray-100">
+                <div key={parent.slug} className="border-t border-white">
 
                   <div
                     className={`
@@ -574,13 +574,7 @@ export default function FilterSidebar() {
       </div>
 
       {/* DESKTOP SIDEBAR */}
-      <aside
-        className="
-          hidden lg:block
-          rounded-2xl border border-blue-100
-          bg-white p-4 shadow-sm
-        "
-      >
+      <aside className="hidden lg:block bg-transparent p-1">
         <div className="mb-5 flex items-center gap-2 border-b border-blue-50 pb-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
             <SlidersHorizontal size={17} />

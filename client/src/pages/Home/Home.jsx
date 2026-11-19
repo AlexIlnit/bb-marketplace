@@ -1009,12 +1009,11 @@ return (
     </Suspense>
 
     <div className="
-      rounded-[1.75rem]
-      border border-slate-200/70
-      bg-linear-to-b from-slate-50 to-white
-      p-3 sm:p-4
-      lg:p-5
-    ">
+  rounded-3xl
+  bg-slate-50/50
+  p-2 sm:p-3
+  lg:p-4
+">
 
 
       <div className="flex flex-col lg:flex-row gap-8">

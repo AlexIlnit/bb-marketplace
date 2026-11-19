@@ -20,8 +20,6 @@ import {
   ExternalLink,
 } from "lucide-react";
 
-import { InfoBox } from "./UserTableParts";
-
 const ROLE_ITEMS = [
   {
     key: "admin",
@@ -70,7 +68,7 @@ function RoleControls({ user, loadingAction, onAction }) {
         </p>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {ROLE_ITEMS.map((role) => {
           const Icon = role.icon;
           const active = role.active(user);
@@ -81,14 +79,14 @@ function RoleControls({ user, loadingAction, onAction }) {
           return (
             <div
               key={role.key}
-              className={`flex items-center gap-3 p-3 rounded-xl border transition ${
+              className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition ${
                 active
                   ? "bg-indigo-50/60 border-indigo-200"
                   : "bg-white border-gray-200"
               } ${disabled ? "opacity-50" : ""}`}
             >
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
                   role.color === "red"
                     ? "bg-red-100 text-red-600"
                     : role.color === "purple"
@@ -151,31 +149,34 @@ function RoleControls({ user, loadingAction, onAction }) {
 
 function NotificationSection({ user, disabled, onOpen }) {
   return (
-    <section className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-          <Bell size={20} />
-        </div>
+    <section className="flex items-center gap-3 rounded-xl bg-indigo-50/50 px-3 py-3">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600">
+        <Bell size={18} />
+      </div>
 
-        <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-bold text-gray-900">
-            Отправить уведомление
-          </h3>
-
-          <p className="text-xs text-gray-500 mt-1">
-            Личное уведомление пользователю {user.name}
-          </p>
-        </div>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm font-semibold text-slate-900">
+          Отправить уведомление
+        </h3>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Личное сообщение: {user.name}
+        </p>
       </div>
 
       <button
         type="button"
         disabled={disabled}
         onClick={onOpen}
-        className="w-full mt-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition disabled:opacity-50"
+        className="
+          inline-flex shrink-0 items-center justify-center gap-1.5
+          rounded-lg bg-indigo-600 px-3 py-2
+          text-xs font-semibold text-white
+          transition hover:bg-indigo-700
+          disabled:cursor-not-allowed disabled:opacity-50
+        "
       >
-        <Send size={17} />
-        Написать уведомление
+        <Send size={14} />
+        <span className="hidden sm:inline">Написать</span>
       </button>
     </section>
   );
@@ -183,39 +184,41 @@ function NotificationSection({ user, disabled, onOpen }) {
 
 function PointsSection({ user, disabled, onOpen }) {
   return (
-    <section className="rounded-xl border border-amber-100 bg-amber-50/50 p-4">
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-          <Star size={20} />
-        </div>
+    <section className="flex items-center gap-3 rounded-xl bg-amber-50/60 px-3 py-3">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
+        <Star size={18} />
+      </div>
 
-        <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-bold text-gray-900">
-            Баллы пользователя
-          </h3>
-
-          <p className="text-xs text-gray-500 mt-1">
-            Текущий баланс:{" "}
-            <span className="font-bold text-amber-700">
-              {Number(user.points || 0).toLocaleString("ru-RU")}
-            </span>
-          </p>
-        </div>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm font-semibold text-slate-900">
+          Баллы пользователя
+        </h3>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Баланс:{" "}
+          <span className="font-bold text-amber-700">
+            {Number(user.points || 0).toLocaleString("ru-RU")}
+          </span>
+        </p>
       </div>
 
       <button
         type="button"
         disabled={disabled}
         onClick={onOpen}
-        className="w-full mt-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center justify-center gap-2 transition disabled:opacity-50"
+        className="
+          inline-flex shrink-0 items-center justify-center gap-1.5
+          rounded-lg bg-amber-500 px-3 py-2
+          text-xs font-semibold text-white
+          transition hover:bg-amber-600
+          disabled:cursor-not-allowed disabled:opacity-50
+        "
       >
-        <Star size={17} />
-        Баллы: управление
+        <Star size={14} />
+        <span className="hidden sm:inline">Управлять</span>
       </button>
     </section>
   );
 }
-
 function AccountStatus({ user, loadingAction, onAction }) {
   const blocked = user.isBlocked;
   const loading = loadingAction === `${user._id}-block`;
@@ -234,64 +237,61 @@ function AccountStatus({ user, loadingAction, onAction }) {
 
   return (
     <section>
-      <h3 className="font-bold text-gray-900 mb-3">
+      <h3 className="mb-2 text-sm font-bold text-slate-900">
         Статус аккаунта
       </h3>
 
       <div
-        className={`flex items-center justify-between p-4 rounded-xl border ${
-          blocked
-            ? "bg-red-50 border-red-200"
-            : "bg-green-50 border-green-200"
+        className={`flex items-center gap-3 rounded-xl px-3 py-3 ${
+          blocked ? "bg-red-50/70" : "bg-green-50/70"
         }`}
       >
-        <div className="flex items-center gap-3">
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-              blocked
-                ? "bg-red-100 text-red-600"
-                : "bg-green-100 text-green-600"
-            }`}
-          >
-            {blocked ? <Ban size={20} /> : <CheckCircle size={20} />}
+        <div
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+            blocked
+              ? "bg-red-100 text-red-600"
+              : "bg-green-100 text-green-600"
+          }`}
+        >
+          {blocked ? <Ban size={18} /> : <CheckCircle size={18} />}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-semibold text-slate-900">
+            {blocked ? "Пользователь заблокирован" : "Аккаунт активен"}
           </div>
-
-          <div>
-            <div className="text-sm font-semibold text-gray-900">
-              {blocked
-                ? "Пользователь заблокирован"
-                : "Аккаунт активен"}
-            </div>
-
-            <div className="text-xs text-gray-500 mt-1">
-              {blocked
-                ? "Доступ к аккаунту ограничен"
-                : "Пользователь может пользоваться платформой"}
-            </div>
+          <div className="mt-0.5 text-xs text-slate-500">
+            {blocked
+              ? "Доступ к аккаунту ограничен"
+              : "Пользователь может пользоваться платформой"}
           </div>
         </div>
+
+        <button
+          type="button"
+          disabled={!!loadingAction}
+          onClick={handleClick}
+          className={`
+            inline-flex shrink-0 items-center justify-center gap-1.5
+            rounded-lg px-3 py-2 text-xs font-semibold text-white
+            transition disabled:cursor-not-allowed disabled:opacity-50
+            ${
+              blocked
+                ? "bg-green-600 hover:bg-green-700"
+                : "bg-red-600 hover:bg-red-700"
+            }
+          `}
+        >
+          {loading ? (
+            <LoaderCircle size={14} className="animate-spin" />
+          ) : (
+            <Ban size={14} />
+          )}
+          <span className="hidden sm:inline">
+            {blocked ? "Разблокировать" : "Заблокировать"}
+          </span>
+        </button>
       </div>
-
-      <button
-        type="button"
-        disabled={!!loadingAction}
-        onClick={handleClick}
-        className={`w-full mt-3 py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition disabled:opacity-50 ${
-          blocked
-            ? "bg-green-600 hover:bg-green-700 text-white"
-            : "bg-red-600 hover:bg-red-700 text-white"
-        }`}
-      >
-        {loading ? (
-          <LoaderCircle size={17} className="animate-spin" />
-        ) : (
-          <Ban size={17} />
-        )}
-
-        {blocked
-          ? "Разблокировать пользователя"
-          : "Заблокировать пользователя"}
-      </button>
     </section>
   );
 }
@@ -300,121 +300,161 @@ function DeleteSection({ user, loadingAction, onDelete }) {
   const loading = loadingAction === `${user._id}-delete`;
 
   return (
-    <section className="border border-red-100 bg-red-50/50 rounded-xl p-4">
-      <div className="flex items-start gap-3">
-        <div className="w-9 h-9 bg-red-100 text-red-600 rounded-lg flex items-center justify-center shrink-0">
-          <Trash2 size={18} />
-        </div>
+    <section className="flex items-center gap-3 rounded-xl bg-red-50/60 px-3 py-3">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-600">
+        <Trash2 size={18} />
+      </div>
 
-        <div className="flex-1">
-          <h3 className="text-sm font-bold text-gray-900">
-            Удаление аккаунта
-          </h3>
-
-          <p className="text-xs text-gray-500 mt-1">
-            Удаление пользователя является необратимым действием.
-          </p>
-        </div>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm font-semibold text-slate-900">
+          Удаление аккаунта
+        </h3>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Необратимое действие
+        </p>
       </div>
 
       <button
         type="button"
         disabled={!!loadingAction}
         onClick={onDelete}
-        className="w-full mt-3 py-2.5 rounded-xl border border-red-200 bg-white hover:bg-red-600 hover:text-white hover:border-red-600 text-red-600 text-sm font-semibold transition disabled:opacity-50 flex items-center justify-center gap-2"
+        className="
+          inline-flex shrink-0 items-center justify-center gap-1.5
+          rounded-lg border border-red-200 bg-white px-3 py-2
+          text-xs font-semibold text-red-600
+          transition hover:border-red-600 hover:bg-red-600 hover:text-white
+          disabled:cursor-not-allowed disabled:opacity-50
+        "
       >
         {loading ? (
-          <LoaderCircle size={17} className="animate-spin" />
+          <LoaderCircle size={14} className="animate-spin" />
         ) : (
-          <Trash2 size={17} />
+          <Trash2 size={14} />
         )}
-
-        Удалить пользователя
+        <span className="hidden sm:inline">Удалить</span>
       </button>
     </section>
   );
 }
-
 function UserProfile({ user }) {
+  const stats = [
+    {
+      icon: Megaphone,
+      label: "Объявления",
+      value: user.listingsCount || 0,
+    },
+    {
+      icon: Star,
+      label: "Рейтинг",
+      value: Number(user.rating?.average || 0).toFixed(1),
+    },
+    {
+      icon: Calendar,
+      label: "Отзывы",
+      value: user.rating?.count || 0,
+    },
+    {
+      icon: Star,
+      label: "Баллы",
+      value: Number(user.points || 0).toLocaleString("ru-RU"),
+    },
+  ];
+
   return (
-    <div className="p-5 bg-gray-50 border-b border-gray-100 shrink-0">
-      <div className="flex items-center gap-4">
+    <div className="shrink-0 border-b border-slate-100 bg-white px-4 py-3">
+
+      {/* Информация о пользователе */}
+      <div className="flex items-center gap-3">
+
         {user.avatar ? (
           <img
             src={user.avatar}
             alt={user.name || "Пользователь"}
-            className="w-16 h-16 rounded-full object-cover border-2 border-white shadow-sm"
+            className="h-11 w-11 shrink-0 rounded-xl object-cover"
           />
         ) : (
-          <div className="w-16 h-16 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl font-bold">
+          <div className="
+            flex h-11 w-11 shrink-0 items-center justify-center
+            rounded-xl bg-indigo-50 text-base font-bold text-indigo-700
+          ">
             {user.name?.charAt(0)?.toUpperCase() || "?"}
           </div>
         )}
 
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold text-lg text-gray-900 truncate">
+          <h3 className="truncate text-sm font-bold text-slate-900">
             {user.name}
           </h3>
 
-          <div className="flex items-center gap-1.5 text-sm text-gray-500 mt-1 min-w-0">
-            <Mail size={14} className="shrink-0" />
+          <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+            <Mail size={12} className="shrink-0" />
             <span className="truncate">{user.email}</span>
           </div>
 
-          <div className="flex flex-wrap gap-1 mt-2">
+          <div className="mt-1.5 flex flex-wrap gap-1">
             {getRoleNames(user).map((role) => (
               <span
                 key={role}
-                className="px-2 py-1 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-700"
+                className="
+                  rounded-md bg-slate-100 px-2 py-0.5
+                  text-[10px] font-semibold text-slate-600
+                "
               >
                 {role}
               </span>
             ))}
           </div>
-
-          <Link
-            to={`/user/${user._id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50 hover:border-indigo-300"
-          >
-            <UserCog size={17} />
-            Открыть профиль пользователя
-            <ExternalLink size={15} className="ml-auto" />
-          </Link>
         </div>
+
+        {/* Кнопка профиля справа */}
+        <Link
+          to={`/user/${user._id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Открыть профиль пользователя"
+          className="
+            inline-flex shrink-0 items-center gap-1.5
+            rounded-lg border border-indigo-100
+            bg-indigo-50/70 px-2.5 py-2
+            text-xs font-semibold text-indigo-700
+            transition hover:border-indigo-200
+            hover:bg-indigo-100
+          "
+        >
+          <UserCog size={15} />
+          <span className="hidden sm:inline">Профиль</span>
+          <ExternalLink size={12} />
+        </Link>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-5">
-        <InfoBox
-          icon={Megaphone}
-          label="Объявления"
-          value={user.listingsCount || 0}
-        />
+      {/* Компактная статистика */}
+      <div className="mt-3 grid grid-cols-4 gap-1.5">
+        {stats.map(({ icon: Icon, label, value }) => (
+          <div
+            key={label}
+            className="
+              min-w-0 rounded-lg bg-slate-50
+              px-1.5 py-2 text-center
+              transition hover:bg-indigo-50/70
+            "
+          >
+            <div className="flex items-center justify-center gap-1 text-slate-400">
+              <Icon size={12} />
+              <span className="truncate text-[10px]">{label}</span>
+            </div>
 
-        <InfoBox
-          icon={Star}
-          label="Рейтинг"
-          value={Number(user.rating?.average || 0).toFixed(1)}
-        />
-
-        <InfoBox
-          icon={Calendar}
-          label="Отзывы"
-          value={user.rating?.count || 0}
-        />
-
-        <InfoBox
-          icon={Star}
-          label="Баллы"
-          value={Number(user.points || 0).toLocaleString("ru-RU")}
-        />
+            <div className="mt-1 truncate text-sm font-bold text-slate-800">
+              {value}
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div className="mt-3 text-xs text-gray-500">
+      {/* Дата регистрации */}
+      <div className="mt-2 text-[10px] text-slate-400">
         Регистрация:{" "}
         {user.createdAt
-          ? new Date(user.createdAt).toLocaleString("ru-RU")
+          ? new Date(user.createdAt).toLocaleDateString("ru-RU")
           : "-"}
       </div>
     </div>
@@ -448,31 +488,41 @@ export default function UserDetailsModal({
         className="bg-white w-full max-w-lg max-h-[92vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col"
       >
         {/* ШАПКА */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
-          <div>
-            <h2 className="font-bold text-lg text-gray-900">
-              Управление пользователем
-            </h2>
+<div className="
+  flex items-center justify-between
+  gap-3 px-5 py-3
+  bg-linear-to-br from-[#101d3b] via-blue-950 to-blue-800 text-white
+  shrink-0
+">
+  <div className="min-w-0">
+    <h2 className="text-base font-extrabold tracking-tight">
+      Управление пользователем
+    </h2>
 
-            <p className="text-xs text-gray-500 mt-0.5">
-              Профиль, роли и действия
-            </p>
-          </div>
+    <p className="mt-0.5 text-[11px] text-slate-300">
+      Профиль, роли и действия
+    </p>
+  </div>
 
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={onClose}
-            className="p-2 rounded-xl text-gray-500 hover:bg-gray-100 disabled:opacity-40"
-          >
-            <X size={21} />
-          </button>
-        </div>
+  <button
+    type="button"
+    disabled={isBusy}
+    onClick={onClose}
+    className="
+      flex h-9 w-9 shrink-0 items-center justify-center
+      rounded-xl text-slate-300
+      transition hover:bg-white/10 hover:text-white
+      disabled:opacity-40
+    "
+  >
+    <X size={19} />
+  </button>
+</div>
 
         <UserProfile user={user} />
 
         {/* ДЕЙСТВИЯ */}
-        <div className="p-5 overflow-y-auto space-y-5">
+        <div className="px-4 py-3 overflow-y-auto space-y-4">
           <RoleControls
             user={user}
             loadingAction={loadingAction}
@@ -510,7 +560,7 @@ export default function UserDetailsModal({
             type="button"
             disabled={isBusy}
             onClick={onClose}
-            className="w-full py-3 rounded-xl bg-gray-900 hover:bg-black text-white text-sm font-semibold transition disabled:opacity-50"
+            className="w-full py-3 rounded-xl bg-linear-to-br from-[#101d3b] via-blue-950 to-blue-800 text-white text-sm font-semibold transition disabled:opacity-50"
           >
             Закрыть
           </button>

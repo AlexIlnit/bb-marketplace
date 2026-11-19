@@ -42,7 +42,7 @@ export default function Favorites() {
         />
       </Helmet>
 
-      <div className="mx-auto w-full max-w-360 min-w-0 pb-10">
+      <div className="mx-auto w-full max-w-360 min-w-0 pb-5 pt-5">
         {/* Верхний блок */}
         <section className="relative mb-8 overflow-hidden rounded-[28px] bg-linear-to-br from-[#101d3b] via-blue-950 to-blue-800 px-5 py-7 text-white shadow-xl shadow-blue-950/10 sm:px-8 sm:py-9 lg:px-10">
           {/* Декоративные элементы */}
