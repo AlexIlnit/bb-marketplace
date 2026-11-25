@@ -818,7 +818,7 @@ export default function AdminCategories() {
 
         ) : (
 
-          <div className="space-y-3 p-4">
+          <div className="space-y-3 p-2 sm:p-4">
 
             {mainCategories.map(
               (parent) => {
@@ -840,11 +840,12 @@ export default function AdminCategories() {
                   <div
                     key={parent._id}
                     className="
-                      overflow-hidden
-                      rounded-2xl
-                      border
-                      border-gray-200
-                    "
+  min-w-0
+  overflow-hidden
+  rounded-2xl
+  border border-gray-200
+  bg-white
+"
                   >
 
                     {/* =================================================
@@ -862,13 +863,11 @@ export default function AdminCategories() {
                       {/* ОСНОВНАЯ СТРОКА */}
 
                       <div
-                        className="
-                          flex
-                          items-center
-                          gap-4
-                          p-4
-                        "
-                      >
+  className="
+    flex flex-wrap items-center gap-3
+    p-3 sm:p-4
+  "
+>
 
                         {/* IMAGE */}
 
@@ -877,29 +876,25 @@ export default function AdminCategories() {
                             src={parent.image}
                             alt={parent.name}
                             className="
-                              h-14
-                              w-20
-                              shrink-0
-                              rounded-xl
-                              border
-                              object-cover
-                            "
+  h-14 w-16
+  shrink-0
+  rounded-xl
+  border border-gray-200
+  object-cover
+  sm:h-16 sm:w-20
+"
                           />
                         ) : (
                           <div
                             className="
-                              flex
-                              h-14
-                              w-20
-                              shrink-0
-                              items-center
-                              justify-center
-                              rounded-xl
-                              bg-blue-100
-                              text-xl
-                              font-bold
-                              text-blue-600
-                            "
+  flex h-14 w-16
+  shrink-0
+  items-center justify-center
+  rounded-xl
+  bg-blue-100
+  text-xl font-bold text-blue-600
+  sm:h-16 sm:w-20
+"
                           >
                             {parent.name
                               .charAt(0)
@@ -931,10 +926,10 @@ export default function AdminCategories() {
 
                                 <span
                                   className="
-                                    text-lg
-                                    font-bold
-                                    text-gray-900
-                                  "
+  wrap-break-word
+  text-base font-bold text-gray-900
+  sm:text-lg
+"
                                 >
                                   {parent.name}
                                 </span>
@@ -1003,13 +998,7 @@ export default function AdminCategories() {
 
                         {isEditing ? (
 
-                          <div
-                            className="
-                              flex
-                              shrink-0
-                              gap-2
-                            "
-                          >
+                          <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:shrink-0">
 
                             <button
                               type="button"
@@ -1022,16 +1011,15 @@ export default function AdminCategories() {
                                 )
                               }
                               className="
-                                rounded-xl
-                                bg-green-600
-                                px-4
-                                py-2
-                                text-sm
-                                font-medium
-                                text-white
-                                hover:bg-green-700
-                                disabled:opacity-50
-                              "
+  min-h-10 flex-1
+  rounded-xl
+  bg-green-600
+  px-3 py-2
+  text-sm font-medium text-white
+  transition hover:bg-green-700
+  disabled:opacity-50
+  sm:flex-none sm:px-4
+"
                             >
                               {savingEdit
                                 ? "..."
@@ -1047,16 +1035,15 @@ export default function AdminCategories() {
                                 handleEditCancel
                               }
                               className="
-                                rounded-xl
-                                bg-gray-100
-                                px-4
-                                py-2
-                                text-sm
-                                font-medium
-                                text-gray-700
-                                hover:bg-gray-200
-                                disabled:opacity-50
-                              "
+  min-h-10 flex-1
+  rounded-xl
+  bg-gray-100
+  px-3 py-2
+  text-sm font-medium text-gray-700
+  transition hover:bg-gray-200
+  disabled:opacity-50
+  sm:flex-none sm:px-4
+"
                             >
                               Отмена
                             </button>
@@ -1066,13 +1053,12 @@ export default function AdminCategories() {
                         ) : (
 
                           <div
-                            className="
-                              flex
-                              shrink-0
-                              items-center
-                              gap-2
-                            "
-                          >
+  className="
+    flex w-full flex-wrap
+    gap-2
+    sm:w-auto sm:shrink-0
+  "
+>
 
                             {children.length > 0 && (
                               <button
@@ -1083,18 +1069,16 @@ export default function AdminCategories() {
                                   )
                                 }
                                 className="
-                                  flex
-                                  h-9
-                                  w-9
-                                  items-center
-                                  justify-center
-                                  rounded-xl
-                                  border
-                                  border-gray-200
-                                  bg-white
-                                  text-gray-500
-                                  hover:text-blue-600
-                                "
+  flex h-10 w-10 shrink-0
+  items-center justify-center
+  rounded-xl
+  border border-gray-200
+  bg-white
+  text-gray-500
+  transition
+  hover:border-blue-300
+  hover:text-blue-600
+"
                               >
                                 <span
                                   className={`
@@ -1120,14 +1104,14 @@ export default function AdminCategories() {
                                 )
                               }
                               className="
-                                rounded-xl
-                                bg-blue-50
-                                px-3
-                                py-2
-                                text-sm
-                                font-medium
-                                text-blue-600
-                              "
+  min-h-10 flex-1
+  rounded-xl
+  bg-blue-50
+  px-3 py-2
+  text-center text-sm font-medium text-blue-600
+  transition hover:bg-blue-100
+  sm:flex-none
+"
                             >
                               Изменить
                             </button>
@@ -1141,14 +1125,14 @@ export default function AdminCategories() {
                                 )
                               }
                               className="
-                                rounded-xl
-                                bg-red-50
-                                px-3
-                                py-2
-                                text-sm
-                                font-medium
-                                text-red-600
-                              "
+  min-h-10 flex-1
+  rounded-xl
+  bg-red-50
+  px-3 py-2
+  text-center text-sm font-medium text-red-600
+  transition hover:bg-red-100
+  sm:flex-none
+"
                             >
                               Удалить
                             </button>
@@ -1165,14 +1149,15 @@ export default function AdminCategories() {
                       ================================================= */}
 
                       {isEditing && (
-                        <div
-                          className="
-                            space-y-5
-                            px-5
-                            pb-5
-                            pt-1
-                          "
-                        >
+                       <div
+  className="
+    space-y-5
+    border-t border-gray-100
+    bg-white
+    p-3
+    sm:px-5 sm:pb-5 sm:pt-4
+  "
+>
 
                           {/* NAME */}
 
@@ -1317,26 +1302,24 @@ export default function AdminCategories() {
 
                                   {/* CHILD ROW */}
 
-                                  <div
-                                    className="
-                                      flex
-                                      items-center
-                                      gap-4
-                                      px-5
-                                      py-3
-                                    "
-                                  >
+                                 <div
+  className="
+    flex flex-wrap items-center
+    gap-3
+    px-3 py-3
+    sm:flex-nowrap sm:gap-4 sm:px-5
+  "
+>
 
                                     {/* ARROW */}
 
                                     <div
                                       className="
-                                        w-8
-                                        shrink-0
-                                        text-center
-                                        text-lg
-                                        text-gray-300
-                                      "
+  hidden
+  w-8 shrink-0
+  text-center text-lg text-gray-300
+  sm:block
+"
                                     >
                                       ↳
                                     </div>
@@ -1353,30 +1336,25 @@ export default function AdminCategories() {
                                           child.name
                                         }
                                         className="
-                                          h-12
-                                          w-16
-                                          shrink-0
-                                          rounded-lg
-                                          border
-                                          border-gray-200
-                                          object-cover
-                                        "
+  h-11 w-14
+  shrink-0
+  rounded-lg
+  border border-gray-200
+  object-cover
+  sm:h-12 sm:w-16
+"
                                       />
                                     ) : (
                                       <div
                                         className="
-                                          flex
-                                          h-12
-                                          w-16
-                                          shrink-0
-                                          items-center
-                                          justify-center
-                                          rounded-lg
-                                          bg-gray-100
-                                          text-lg
-                                          font-bold
-                                          text-gray-500
-                                        "
+  flex h-11 w-14
+  shrink-0
+  items-center justify-center
+  rounded-lg
+  bg-gray-100
+  text-lg font-bold text-gray-500
+  sm:h-12 sm:w-16
+"
                                       >
                                         {child.name
                                           .charAt(
@@ -1389,12 +1367,7 @@ export default function AdminCategories() {
 
                                     {/* NAME */}
 
-                                    <div
-                                      className="
-                                        min-w-0
-                                        flex-1
-                                      "
-                                    >
+                                    <div className="min-w-0 flex-1">
 
                                       {!isChildEditing ? (
                                         <div
@@ -1408,9 +1381,10 @@ export default function AdminCategories() {
 
                                           <span
                                             className="
-                                              font-medium
-                                              text-gray-800
-                                            "
+  wrap-break-word
+  text-sm font-semibold text-gray-800
+  sm:text-base
+"
                                           >
                                             {
                                               child.name
@@ -1466,12 +1440,12 @@ export default function AdminCategories() {
                                     {/* BUTTONS */}
 
                                     <div
-                                      className="
-                                        flex
-                                        shrink-0
-                                        gap-2
-                                      "
-                                    >
+  className="
+    flex w-full flex-wrap
+    gap-2
+    sm:w-auto sm:shrink-0
+  "
+>
 
                                       {!isChildEditing ? (
                                         <>
@@ -1491,6 +1465,7 @@ export default function AdminCategories() {
                                               text-sm
                                               font-medium
                                               text-blue-600
+                                              min-h-10 flex-1 text-center sm:flex-none
                                             "
                                           >
                                             Изменить
@@ -1512,6 +1487,7 @@ export default function AdminCategories() {
                                               text-sm
                                               font-medium
                                               text-red-600
+                                              min-h-10 flex-1 text-center sm:flex-none
                                             "
                                           >
                                             Удалить
@@ -1532,16 +1508,15 @@ export default function AdminCategories() {
                                               )
                                             }
                                             className="
-                                              rounded-xl
-                                              bg-green-600
-                                              px-4
-                                              py-2
-                                              text-sm
-                                              font-medium
-                                              text-white
-                                              hover:bg-green-700
-                                              disabled:opacity-50
-                                            "
+  min-h-10 flex-1
+  rounded-xl
+  bg-green-600
+  px-3 py-2
+  text-sm font-medium text-white
+  transition hover:bg-green-700
+  disabled:opacity-50
+  sm:flex-none sm:px-4
+"
                                           >
                                             {savingEdit
                                               ? "..."
@@ -1557,16 +1532,15 @@ export default function AdminCategories() {
                                               handleEditCancel
                                             }
                                             className="
-                                              rounded-xl
-                                              bg-gray-100
-                                              px-4
-                                              py-2
-                                              text-sm
-                                              font-medium
-                                              text-gray-700
-                                              hover:bg-gray-200
-                                              disabled:opacity-50
-                                            "
+  min-h-10 flex-1
+  rounded-xl
+  bg-gray-100
+  px-3 py-2
+  text-sm font-medium text-gray-700
+  transition hover:bg-gray-200
+  disabled:opacity-50
+  sm:flex-none sm:px-4
+"
                                           >
                                             Отмена
                                           </button>
@@ -1585,14 +1559,14 @@ export default function AdminCategories() {
 
                                   {isChildEditing && (
                                     <div
-                                      className="
-                                        ml-12
-                                        space-y-5
-                                        px-5
-                                        pb-5
-                                        pt-1
-                                      "
-                                    >
+  className="
+    space-y-5
+    border-t border-gray-100
+    bg-gray-50
+    p-3
+    sm:ml-12 sm:px-5 sm:pb-5 sm:pt-4
+  "
+>
 
                                       {/* NAME */}
 
