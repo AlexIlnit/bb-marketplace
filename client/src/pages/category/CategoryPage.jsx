@@ -18,6 +18,7 @@ import { useCategoryStore } from "../../store/categoryStore";
 import { categoryImages } from "../../data/categoryImages";
 import { getCategoryData } from "../../data/categoryData";
 import { useSiteSettingsStore } from "../../store/siteSettingsStore";
+import { sanitizeSeoHtml } from "../../utils/sanitizeSeoHtml";
 
 export default function CategoryPage() {
 
@@ -2054,19 +2055,32 @@ seoText:
       </div>
     </div>
 
-    {/* Текст из редактора админки */}
-    {currentCategory.seoText?.trim() && (
-      <div className="
+    
+{/* SEO-КОНТЕНТ ИЗ РЕДАКТОРА АДМИНКИ */}
+{currentCategory.seoText?.trim() && (
+  <div className="
+    seo-content
+    mt-10 mb-8
+    overflow-hidden
+    rounded-3xl
+    border border-slate-100
+    bg-white
+    shadow-sm
+  ">
+    <div
+      className="
         seo-content
         px-5 py-7
         sm:px-7
         md:px-9 md:py-9
-      ">
-        <div className="seo-content whitespace-pre-line">
-  {currentCategory.seoText || ""}
-</div>
-      </div>
-    )}
+      "
+      dangerouslySetInnerHTML={{
+        __html: sanitizeSeoHtml(currentCategory.seoText),
+      }}
+    />
+  </div>
+)}
+
 
     {/* FAQ */}
     {currentCategory.faq?.length > 0 && (

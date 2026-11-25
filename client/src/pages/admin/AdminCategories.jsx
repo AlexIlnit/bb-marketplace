@@ -14,6 +14,7 @@ import {
 import { uploadImage } from "../../api/uploadApi";
 
 import { useCategoryStore } from "../../store/categoryStore";
+import { sanitizeSeoHtml } from "../../utils/sanitizeSeoHtml";
 
 
 // =====================================================
@@ -30,6 +31,10 @@ function SeoEditor({
   const htmlTextareaRef = useRef(null);
   const savedRangeRef = useRef(null);
 
+  const imageInputRef = useRef(null);
+
+  const [uploadingImage, setUploadingImage] = useState(false);
+
   const [focused, setFocused] = useState(false);
   const [htmlMode, setHtmlMode] = useState(false);
 
@@ -45,7 +50,7 @@ function SeoEditor({
       !htmlMode &&
       editorRef.current.innerHTML !== (value || "")
     ) {
-      editorRef.current.innerHTML = value || "";
+      editorRef.current.innerHTML = sanitizeSeoHtml(value || "");
     }
   }, [value, focused, htmlMode]);
 
@@ -58,6 +63,104 @@ function SeoEditor({
 
     onChange(editorRef.current.innerHTML);
   };
+
+  // =====================================================
+// ВСТАВКА HTML В ПОЗИЦИЮ КУРСОРА
+// =====================================================
+
+const insertHtmlAtCursor = (html) => {
+  if (htmlMode) {
+    const textarea = htmlTextareaRef.current;
+
+    if (!textarea) {
+      onChange(`${value || ""}${html}`);
+      return;
+    }
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+
+    const updated =
+      (value || "").slice(0, start) +
+      html +
+      (value || "").slice(end);
+
+    onChange(updated);
+
+    requestAnimationFrame(() => {
+      textarea.focus();
+      const position = start + html.length;
+      textarea.setSelectionRange(position, position);
+    });
+
+    return;
+  }
+
+  const editor = editorRef.current;
+
+  if (!editor) return;
+
+  editor.focus();
+  restoreSelection();
+
+  document.execCommand("insertHTML", false, html);
+
+  handleInput();
+  saveSelection();
+};
+
+
+// =====================================================
+// ЗАГРУЗКА ФОТОГРАФИИ В CLOUDINARY
+// =====================================================
+
+const handleEditorImageUpload = async (e) => {
+  const file = e.target.files?.[0];
+
+  e.target.value = "";
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("Выберите файл изображения");
+    return;
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    alert("Размер фотографии не должен превышать 10 МБ");
+    return;
+  }
+
+  setUploadingImage(true);
+
+  try {
+    const response = await uploadImage(file);
+
+    const imageUrl = response?.data?.url;
+
+    if (!imageUrl) {
+      throw new Error("Сервер не вернул URL изображения");
+    }
+
+    const safeUrl = sanitizeSeoHtml(
+      `<img src="${imageUrl}" alt="Изображение категории" loading="lazy" style="max-width:100%;height:auto;display:block;margin:20px auto;border-radius:12px;" />`
+    );
+
+    insertHtmlAtCursor(safeUrl);
+
+  } catch (error) {
+    console.error("Ошибка загрузки фотографии:", error);
+
+    alert(
+      error?.response?.data?.message ||
+      error?.message ||
+      "Не удалось загрузить фотографию"
+    );
+
+  } finally {
+    setUploadingImage(false);
+  }
+};
 
   // =====================================================
   // СОХРАНЕНИЕ ВЫДЕЛЕНИЯ
@@ -251,7 +354,7 @@ function SeoEditor({
 
     setTimeout(() => {
       if (editorRef.current) {
-        editorRef.current.innerHTML = value || "";
+        editorRef.current.innerHTML = sanitizeSeoHtml(value || "");
       }
     }, 0);
   };
@@ -425,10 +528,10 @@ function SeoEditor({
 
     if (html) {
       document.execCommand(
-        "insertHTML",
-        false,
-        html
-      );
+  "insertHTML",
+  false,
+  sanitizeSeoHtml(html)
+);
     } else {
       const safeText = text
         .replace(/&/g, "&amp;")
@@ -1349,6 +1452,45 @@ function SeoEditor({
               🔗 Ссылка
             </button>
 
+            {/* ДОБАВИТЬ ФОТО */}
+
+<button
+  type="button"
+  disabled={uploadingImage}
+  title="Загрузить фотографию"
+  onMouseDown={(e) => {
+    e.preventDefault();
+    saveSelection();
+  }}
+  onClick={() => imageInputRef.current?.click()}
+  className={`
+    ${toolbarButton}
+    flex items-center gap-2
+    disabled:cursor-not-allowed
+    disabled:opacity-50
+  `}
+>
+  {uploadingImage ? (
+    <>
+      <span className="animate-spin">◌</span>
+      Загрузка...
+    </>
+  ) : (
+    <>
+      <span>🖼️</span>
+      Добавить фото
+    </>
+  )}
+</button>
+
+<input
+  ref={imageInputRef}
+  type="file"
+  accept="image/jpeg,image/png,image/webp,image/gif"
+  onChange={handleEditorImageUpload}
+  className="hidden"
+/>
+
             {/* HTML INSERT */}
 
             <button
@@ -1489,6 +1631,15 @@ function SeoEditor({
                 [&_th]:border-gray-300
                 [&_th]:bg-gray-100
                 [&_th]:p-2
+                [&_img]:my-5
+[&_img]:h-auto
+[&_img]:max-w-full
+[&_img]:rounded-xl
+[&_figure]:my-6
+[&_figcaption]:mt-2
+[&_figcaption]:text-center
+[&_figcaption]:text-sm
+[&_figcaption]:text-gray-500
               "
               data-placeholder={
                 isCreate
@@ -1693,7 +1844,7 @@ export default function AdminCategories() {
           name: categoryName,
           image: imageUrl,
           parent: parentId || null,
-          seoText,
+          seoText: sanitizeSeoHtml(seoText),
         });
 
 
@@ -1876,8 +2027,7 @@ export default function AdminCategories() {
             name: cleanName,
             image: imageUrl,
             parent: parentId,
-            seoText:
-              editingSeoText,
+            seoText: sanitizeSeoHtml(editingSeoText),
           }
         );
 
