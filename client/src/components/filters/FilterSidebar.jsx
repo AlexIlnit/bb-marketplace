@@ -25,7 +25,7 @@ function FilterSection({ title, icon: Icon, children }) {
         {Icon && (
           <Icon size={15} className="text-blue-500" />
         )}
-        <span className="text-xs font-bold">
+        <span className="text-sm font-bold">
           {title}
         </span>
       </div>
@@ -40,8 +40,9 @@ function FilterButton({ active, children, onClick }) {
       type="button"
       onClick={onClick}
       className={`
-        min-w-0 rounded-xl border px-2 py-2.5
-        text-[11px] font-medium leading-tight
+        flex min-h-11 min-w-0 items-center justify-center
+        rounded-xl border px-2.5 py-2.5
+        text-xs font-semibold leading-tight
         transition-all duration-200
         ${
           active
@@ -54,7 +55,6 @@ function FilterButton({ active, children, onClick }) {
     </button>
   );
 }
-
 export default function FilterSidebar() {
   const {
     totalListings,
@@ -129,13 +129,13 @@ export default function FilterSidebar() {
   }, [localSearch, search, setSearch]);
 
   const fieldClass = `
-    w-full min-w-0 rounded-xl
-    border border-blue-100 bg-white
-    px-3 py-2.5 text-xs text-gray-800
-    placeholder:text-gray-400
-    outline-none transition-all
-    focus:border-blue-400 focus:ring-2 focus:ring-blue-100
-  `;
+  box-border block h-12 w-full min-w-0
+  rounded-xl border border-blue-100 bg-white
+  px-3 py-0 text-sm leading-normal text-gray-800
+  placeholder:text-gray-400
+  outline-none transition-colors
+  focus:border-blue-400 focus:ring-2 focus:ring-blue-100
+`;
 
   const resetFilters = () => {
     setLocalSearch("");
@@ -157,19 +157,21 @@ export default function FilterSidebar() {
       {/* ПОИСК */}
       <FilterSection title="По названию" icon={Search}>
         <div className="relative">
-          <Search
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            name="search"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            className={`${fieldClass} pl-9`}
-            placeholder="Что ищем?"
-            autoComplete="off"
-          />
-        </div>
+  <Search
+    size={16}
+    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+  />
+
+  <input
+    type="search"
+    name="search"
+    value={localSearch}
+    onChange={(e) => setLocalSearch(e.target.value)}
+    className={`${fieldClass} pl-9`}
+    placeholder="Что ищем?"
+    autoComplete="off"
+  />
+</div>
       </FilterSection>
 
       {/* МЕСТОПОЛОЖЕНИЕ */}
@@ -184,7 +186,7 @@ export default function FilterSidebar() {
       className={`
         flex w-full items-center justify-between gap-2
         rounded-xl border px-3 py-2.5
-        text-xs transition-all
+        min-h-12 text-sm transition-all
         ${
           locationExpanded
             ? "border-blue-300 bg-blue-50/70 text-blue-700"
@@ -220,7 +222,7 @@ export default function FilterSidebar() {
           }}
           className={`
             flex w-full items-center justify-between
-            px-3 py-2 text-[11px]
+            px-3 py-2 text-sm
             ${
               !region && !city
                 ? "bg-blue-50 font-semibold text-blue-700"
@@ -256,7 +258,7 @@ export default function FilterSidebar() {
                       setLocationExpanded(false);
                     }}
                     className={`
-                      flex-1 px-3 py-2 text-left text-[11px]
+                      flex-1 px-3 py-2 text-left text-sm
                       ${
                         active || hasActiveCity
                           ? "font-semibold text-blue-700"
@@ -276,7 +278,7 @@ export default function FilterSidebar() {
                       type="button"
                       onClick={() => toggleItem(key)}
                       className="
-                        mr-1 flex h-7 w-7 items-center
+                        mr-1 flex h-9 w-9 items-center
                         justify-center rounded-lg
                         text-gray-400 hover:bg-blue-50 hover:text-blue-600
                       "
@@ -303,7 +305,7 @@ export default function FilterSidebar() {
                         setCity("");
                         setLocationExpanded(false);
                       }}
-                      className="flex w-full items-center justify-between px-4 py-1.5 pl-7 text-left text-[10px] text-gray-500 hover:bg-blue-50"
+                      className="flex w-full items-center justify-between px-4 py-2.5 pl-7 text-left text-xs text-gray-500 hover:bg-blue-50"
                     >
                       Все города
                       {!city && region === regionName && (
@@ -326,7 +328,7 @@ export default function FilterSidebar() {
                           }}
                           className={`
                             flex w-full items-center justify-between
-                            px-4 py-1.5 pl-7 text-left text-[10px]
+                            px-4 py-2.5 pl-7 text-left text-xs
                             ${
                               activeCity
                                 ? "bg-blue-50 font-semibold text-blue-700"
@@ -364,7 +366,7 @@ export default function FilterSidebar() {
       className={`
         flex w-full items-center justify-between gap-2
         rounded-xl border px-3 py-2.5
-        text-xs transition-all
+        min-h-12 text-sm transition-all
         ${
           categoryExpanded
             ? "border-blue-300 bg-blue-50/70 text-blue-700"
@@ -400,7 +402,7 @@ export default function FilterSidebar() {
           }}
           className={`
             flex w-full items-center justify-between
-            px-3 py-2 text-[11px]
+            px-3 py-2 text-sm
             ${
               !category
                 ? "bg-blue-50 font-semibold text-blue-700"
@@ -440,7 +442,7 @@ export default function FilterSidebar() {
                       setCategoryExpanded(false);
                     }}
                     className={`
-                      flex-1 px-3 py-2 text-left text-[11px]
+                      flex-1 px-3 py-2 text-left text-sm
                       ${
                         isActive || hasActiveChild
                           ? "font-semibold text-blue-700"
@@ -460,7 +462,7 @@ export default function FilterSidebar() {
                       type="button"
                       onClick={() => toggleItem(parent.slug)}
                       className="
-                        mr-1 flex h-7 w-7 items-center
+                        mr-1 flex h-9 w-9 items-center
                         justify-center rounded-lg
                         text-gray-400 hover:bg-blue-50 hover:text-blue-600
                       "
@@ -492,7 +494,7 @@ export default function FilterSidebar() {
                           }}
                           className={`
                             flex w-full items-center justify-between
-                            px-4 py-1.5 pl-7 text-left text-[10px]
+                            px-4 py-2.5 pl-7 text-left text-xs
                             ${
                               active
                                 ? "bg-blue-50 font-semibold text-blue-700"
@@ -522,7 +524,7 @@ export default function FilterSidebar() {
       <FilterSection title="Цена, BYN" icon={Wallet}>
         <div className="grid grid-cols-2 gap-2">
           <label className="min-w-0">
-            <span className="mb-1 block text-[10px] text-gray-400">
+            <span className="mb-1 block text-xs text-gray-400">
               От
             </span>
             <input
@@ -537,7 +539,7 @@ export default function FilterSidebar() {
           </label>
 
           <label className="min-w-0">
-            <span className="mb-1 block text-[10px] text-gray-400">
+            <span className="mb-1 block text-xs text-gray-400">
               До
             </span>
             <input
@@ -645,7 +647,7 @@ export default function FilterSidebar() {
             <h2 className="text-sm font-bold text-gray-900">
               Фильтры
             </h2>
-            <p className="text-[10px] text-gray-400">
+            <p className="text-xs text-gray-400">
               Найдите нужное объявление
             </p>
           </div>
@@ -686,7 +688,7 @@ export default function FilterSidebar() {
                   <h2 className="text-base font-bold text-gray-900">
                     Фильтры
                   </h2>
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-sm text-gray-400">
                     Настройте параметры поиска
                   </p>
                 </div>
