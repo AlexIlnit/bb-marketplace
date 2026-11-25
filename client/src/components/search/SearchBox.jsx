@@ -13,6 +13,7 @@ export default function SearchBox() {
   const boxRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const isHomePage = location.pathname === "/";
 
   useEffect(() => {
     setValue(search || "");
@@ -93,7 +94,10 @@ export default function SearchBox() {
     <form
       ref={boxRef}
       onSubmit={handleSubmit}
-      className="relative z-50 w-full min-w-0"
+      className={`
+  relative z-50 w-full min-w-0
+  ${!isHomePage ? "hidden lg:block" : "block"}
+`}
     >
       {/* ОСНОВНОЕ ПОЛЕ ПОИСКА */}
       <div
