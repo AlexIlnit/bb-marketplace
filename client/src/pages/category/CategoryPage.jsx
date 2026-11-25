@@ -2011,7 +2011,7 @@ seoText:
         <div className="
           relative
           overflow-hidden
-          bg-gradient-to-br
+          bg-linear-to-br
           from-[#101d3b]
           via-blue-900
           to-blue-700
@@ -2263,7 +2263,7 @@ seoText:
         <div className="
           relative
           overflow-hidden
-          bg-gradient-to-br
+          bg-linear-to-br
           from-[#101d3b]
           via-blue-900
           to-blue-700
@@ -2362,7 +2362,7 @@ seoText:
         {/* СПИСОК ВОПРОСОВ */}
 
         <div className="
-          bg-gradient-to-b
+          bg-linear-to-b
           from-slate-50/80
           to-white
           p-4
@@ -2473,7 +2473,7 @@ seoText:
 
                 <div className="
                   px-5 pb-5
-                  pl-[4.5rem]
+                  pl-18
                 ">
                   <div className="
                     border-t border-slate-100
