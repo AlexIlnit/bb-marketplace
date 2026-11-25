@@ -82,6 +82,8 @@ export default function FilterSidebar() {
   const [open, setOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState(search);
   const [openItems, setOpenItems] = useState({});
+  const [locationExpanded, setLocationExpanded] = useState(false);
+  const [categoryExpanded, setCategoryExpanded] = useState(false);
 
   const toggleItem = (id) => {
     setOpenItems((prev) => ({
@@ -171,291 +173,350 @@ export default function FilterSidebar() {
       </FilterSection>
 
       {/* МЕСТОПОЛОЖЕНИЕ */}
-      <FilterSection title="Местоположение" icon={MapPin}>
-        <div className="overflow-hidden rounded-xl bg-slate-50/70">
+      
+<FilterSection title="Местоположение" icon={MapPin}>
+  <div className="relative">
 
-          <button
-            type="button"
-            onClick={() => {
-              setRegion("");
-              setCity("");
-            }}
-            className={`
-              flex w-full items-center justify-between
-              px-3 py-3 text-xs transition-colors
-              ${
-                !region && !city
-                  ? "bg-blue-50 font-semibold text-blue-700"
-                  : "text-gray-700 hover:bg-blue-50/50"
-              }
-            `}
-          >
-            <span>Вся Беларусь</span>
-            {!region && !city && (
-              <Check size={15} className="text-blue-600" />
-            )}
-          </button>
+    {/* КОМПАКТНЫЙ ВЫБОР */}
+    <button
+      type="button"
+      onClick={() => setLocationExpanded((prev) => !prev)}
+      className={`
+        flex w-full items-center justify-between gap-2
+        rounded-xl border px-3 py-2.5
+        text-xs transition-all
+        ${
+          locationExpanded
+            ? "border-blue-300 bg-blue-50/70 text-blue-700"
+            : "border-blue-100 bg-white text-gray-700 hover:border-blue-300"
+        }
+      `}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <MapPin size={14} className="shrink-0 text-blue-500" />
+        <span className="truncate font-medium">
+          {city || region || "Вся Беларусь"}
+        </span>
+      </span>
 
-          {Object.entries(regions)
-            .filter(
-              ([name]) =>
-                name !== "Все города" &&
-                name !== "Вся Беларусь"
-            )
-            .map(([regionName, cities]) => {
-              const key = `region-${regionName}`;
-              const isOpen = !!openItems[key];
-              const active =
-                region === regionName && !city;
-              const hasActiveCity =
-                region === regionName && !!city;
+      <ChevronDown
+        size={15}
+        className={`shrink-0 text-gray-400 transition-transform ${
+          locationExpanded ? "rotate-180" : ""
+        }`}
+      />
+    </button>
 
-              return (
-                <div key={regionName} className="border-t border-white">
+    {/* РАСКРЫВАЮЩИЙСЯ СПИСОК ОБЛАСТЕЙ */}
+    {locationExpanded && (
+      <div className="mt-2 overflow-hidden rounded-xl border border-blue-100 bg-white shadow-sm">
 
-                  <div
+        <button
+          type="button"
+          onClick={() => {
+            setRegion("");
+            setCity("");
+            setLocationExpanded(false);
+          }}
+          className={`
+            flex w-full items-center justify-between
+            px-3 py-2 text-[11px]
+            ${
+              !region && !city
+                ? "bg-blue-50 font-semibold text-blue-700"
+                : "text-gray-600 hover:bg-blue-50/60"
+            }
+          `}
+        >
+          Вся Беларусь
+          {!region && !city && <Check size={13} />}
+        </button>
+
+        {Object.entries(regions)
+          .filter(
+            ([name]) =>
+              name !== "Все города" &&
+              name !== "Вся Беларусь"
+          )
+          .map(([regionName, cities]) => {
+            const key = `region-${regionName}`;
+            const isOpen = !!openItems[key];
+            const active = region === regionName && !city;
+            const hasActiveCity = region === regionName && !!city;
+
+            return (
+              <div key={regionName} className="border-t border-gray-100">
+
+                <div className="flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegion(regionName);
+                      setCity("");
+                      setLocationExpanded(false);
+                    }}
                     className={`
-                      flex items-center transition-colors
+                      flex-1 px-3 py-2 text-left text-[11px]
                       ${
                         active || hasActiveCity
-                          ? "bg-blue-50/70"
-                          : "hover:bg-gray-50"
+                          ? "font-semibold text-blue-700"
+                          : "text-gray-600 hover:bg-blue-50/50"
                       }
                     `}
                   >
+                    {regionName}
+                  </button>
+
+                  {active && (
+                    <Check size={13} className="mr-2 text-blue-600" />
+                  )}
+
+                  {cities.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => toggleItem(key)}
+                      className="
+                        mr-1 flex h-7 w-7 items-center
+                        justify-center rounded-lg
+                        text-gray-400 hover:bg-blue-50 hover:text-blue-600
+                      "
+                      aria-label={`Города: ${regionName}`}
+                    >
+                      <ChevronDown
+                        size={14}
+                        className={`transition-transform ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                  )}
+                </div>
+
+                {/* ГОРОДА */}
+                {isOpen && cities.length > 0 && (
+                  <div className="border-t border-gray-100 bg-slate-50/70 py-1">
+
                     <button
                       type="button"
                       onClick={() => {
                         setRegion(regionName);
                         setCity("");
+                        setLocationExpanded(false);
                       }}
-                      className={`
-                        flex-1 px-3 py-3 text-left text-xs
-                        ${
-                          active || hasActiveCity
-                            ? "font-semibold text-blue-700"
-                            : "text-gray-700"
-                        }
-                      `}
+                      className="flex w-full items-center justify-between px-4 py-1.5 pl-7 text-left text-[10px] text-gray-500 hover:bg-blue-50"
                     >
-                      {regionName}
+                      Все города
+                      {!city && region === regionName && (
+                        <Check size={12} className="text-blue-600" />
+                      )}
                     </button>
 
-                    {active && (
-                      <Check
-                        size={15}
-                        className="mr-1 text-blue-600"
-                      />
-                    )}
+                    {cities.map((cityName) => {
+                      const activeCity =
+                        region === regionName && city === cityName;
 
-                    {cities.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => toggleItem(key)}
-                        aria-label="Показать города"
-                        className="flex h-10 w-10 items-center justify-center text-gray-400 hover:text-blue-600"
-                      >
-                        <ChevronDown
-                          size={16}
-                          className={`transition-transform duration-200 ${
-                            isOpen ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-                    )}
+                      return (
+                        <button
+                          key={cityName}
+                          type="button"
+                          onClick={() => {
+                            setRegion(regionName);
+                            setCity(cityName);
+                            setLocationExpanded(false);
+                          }}
+                          className={`
+                            flex w-full items-center justify-between
+                            px-4 py-1.5 pl-7 text-left text-[10px]
+                            ${
+                              activeCity
+                                ? "bg-blue-50 font-semibold text-blue-700"
+                                : "text-gray-600 hover:bg-blue-50/60"
+                            }
+                          `}
+                        >
+                          {cityName}
+                          {activeCity && (
+                            <Check size={12} className="text-blue-600" />
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
+                )}
+              </div>
+            );
+          })}
+      </div>
+    )}
+  </div>
+</FilterSection>
 
-                  {isOpen && cities.length > 0 && (
-                    <div className="border-t border-gray-100 bg-gray-50/70 py-1">
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRegion(regionName);
-                          setCity("");
-                        }}
-                        className={`
-                          flex w-full items-center justify-between
-                          px-4 py-2.5 pl-7 text-left text-xs
-                          ${
-                            hasActiveCity
-                              ? "font-semibold text-blue-700"
-                              : "text-gray-600 hover:bg-blue-50"
-                          }
-                        `}
-                      >
-                        Все города
-                        {!city && region === regionName && (
-                          <Check size={14} className="text-blue-600" />
-                        )}
-                      </button>
-
-                      {cities.map((cityName) => {
-                        const activeCity =
-                          region === regionName &&
-                          city === cityName;
-
-                        return (
-                          <button
-                            key={cityName}
-                            type="button"
-                            onClick={() => {
-                              setRegion(regionName);
-                              setCity(cityName);
-                            }}
-                            className={`
-                              flex w-full items-center justify-between
-                              px-4 py-2.5 pl-7 text-left text-xs
-                              transition-colors
-                              ${
-                                activeCity
-                                  ? "bg-blue-50 font-semibold text-blue-700"
-                                  : "text-gray-600 hover:bg-blue-50/60"
-                              }
-                            `}
-                          >
-                            {cityName}
-                            {activeCity && (
-                              <Check size={14} className="text-blue-600" />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-        </div>
-      </FilterSection>
 
       {/* КАТЕГОРИИ */}
-      <FilterSection title="Категория" icon={Tag}>
-        <div className="overflow-hidden rounded-xl bg-slate-50/70">
+      
+<FilterSection title="Категория" icon={Tag}>
+  <div className="relative">
 
-          <button
-            type="button"
-            onClick={() => setCategory("")}
-            className={`
-              flex w-full items-center justify-between
-              px-3 py-3 text-xs transition-colors
-              ${
-                !category
-                  ? "bg-blue-50 font-semibold text-blue-700"
-                  : "text-gray-700 hover:bg-blue-50/50"
-              }
-            `}
-          >
-            Все категории
-            {!category && (
-              <Check size={15} className="text-blue-600" />
-            )}
-          </button>
+    {/* КОМПАКТНЫЙ ВЫБОР */}
+    <button
+      type="button"
+      onClick={() => setCategoryExpanded((prev) => !prev)}
+      className={`
+        flex w-full items-center justify-between gap-2
+        rounded-xl border px-3 py-2.5
+        text-xs transition-all
+        ${
+          categoryExpanded
+            ? "border-blue-300 bg-blue-50/70 text-blue-700"
+            : "border-blue-100 bg-white text-gray-700 hover:border-blue-300"
+        }
+      `}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <Tag size={14} className="shrink-0 text-blue-500" />
+        <span className="truncate font-medium">
+          {availableCategories.find((cat) => cat.slug === category)?.name ||
+            "Все категории"}
+        </span>
+      </span>
 
-          {availableCategories
-            .filter((cat) => !cat.parent)
-            .map((parent) => {
-              const children = availableCategories.filter(
-                (cat) =>
-                  cat.parent &&
-                  String(cat.parent?._id || cat.parent) ===
-                    String(parent._id)
-              );
+      <ChevronDown
+        size={15}
+        className={`shrink-0 text-gray-400 transition-transform ${
+          categoryExpanded ? "rotate-180" : ""
+        }`}
+      />
+    </button>
 
-              const isOpen = !!openItems[parent.slug];
-              const isActive = category === parent.slug;
+    {/* РАСКРЫВАЮЩИЙСЯ СПИСОК */}
+    {categoryExpanded && (
+      <div className="mt-2 overflow-hidden rounded-xl border border-blue-100 bg-white shadow-sm">
 
-              const hasActiveChild = children.some(
-                (child) => child.slug === category
-              );
+        <button
+          type="button"
+          onClick={() => {
+            setCategory("");
+            setCategoryExpanded(false);
+          }}
+          className={`
+            flex w-full items-center justify-between
+            px-3 py-2 text-[11px]
+            ${
+              !category
+                ? "bg-blue-50 font-semibold text-blue-700"
+                : "text-gray-600 hover:bg-blue-50/60"
+            }
+          `}
+        >
+          Все категории
+          {!category && <Check size={13} />}
+        </button>
 
-              return (
-                <div key={parent.slug} className="border-t border-white">
+        {availableCategories
+          .filter((cat) => !cat.parent)
+          .map((parent) => {
+            const children = availableCategories.filter(
+              (cat) =>
+                cat.parent &&
+                String(cat.parent?._id || cat.parent) ===
+                  String(parent._id)
+            );
 
-                  <div
+            const isOpen = !!openItems[parent.slug];
+            const isActive = category === parent.slug;
+
+            const hasActiveChild = children.some(
+              (child) => child.slug === category
+            );
+
+            return (
+              <div key={parent.slug} className="border-t border-gray-100">
+
+                <div className="flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategory(parent.slug);
+                      setCategoryExpanded(false);
+                    }}
                     className={`
-                      flex items-center transition-colors
+                      flex-1 px-3 py-2 text-left text-[11px]
                       ${
                         isActive || hasActiveChild
-                          ? "bg-blue-50/70"
-                          : "hover:bg-gray-50"
+                          ? "font-semibold text-blue-700"
+                          : "text-gray-600 hover:bg-blue-50/50"
                       }
                     `}
                   >
+                    {parent.name}
+                  </button>
+
+                  {isActive && (
+                    <Check size={13} className="mr-2 text-blue-600" />
+                  )}
+
+                  {children.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => setCategory(parent.slug)}
-                      className={`
-                        flex-1 px-3 py-3 text-left text-xs
-                        ${
-                          isActive || hasActiveChild
-                            ? "font-semibold text-blue-700"
-                            : "text-gray-700"
-                        }
-                      `}
+                      onClick={() => toggleItem(parent.slug)}
+                      className="
+                        mr-1 flex h-7 w-7 items-center
+                        justify-center rounded-lg
+                        text-gray-400 hover:bg-blue-50 hover:text-blue-600
+                      "
+                      aria-label={`Подкатегории: ${parent.name}`}
                     >
-                      {parent.name}
-                    </button>
-
-                    {isActive && (
-                      <Check
-                        size={15}
-                        className="mr-1 text-blue-600"
+                      <ChevronDown
+                        size={14}
+                        className={`transition-transform ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
                       />
-                    )}
-
-                    {children.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => toggleItem(parent.slug)}
-                        aria-label="Показать подкатегории"
-                        className="flex h-10 w-10 items-center justify-center text-gray-400 hover:text-blue-600"
-                      >
-                        <ChevronDown
-                          size={16}
-                          className={`transition-transform duration-200 ${
-                            isOpen ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-                    )}
-                  </div>
-
-                  {isOpen && children.length > 0 && (
-                    <div className="border-t border-gray-100 bg-gray-50/70 py-1">
-                      {children.map((child) => {
-                        const active = category === child.slug;
-
-                        return (
-                          <button
-                            key={child.slug}
-                            type="button"
-                            onClick={() => setCategory(child.slug)}
-                            className={`
-                              flex w-full items-center justify-between
-                              px-4 py-2.5 pl-7 text-left text-xs
-                              transition-colors
-                              ${
-                                active
-                                  ? "bg-blue-50 font-semibold text-blue-700"
-                                  : "text-gray-600 hover:bg-blue-50/60"
-                              }
-                            `}
-                          >
-                            {child.name}
-                            {active && (
-                              <Check size={14} className="text-blue-600" />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    </button>
                   )}
                 </div>
-              );
-            })}
-        </div>
-      </FilterSection>
+
+                {/* ПОДКАТЕГОРИИ */}
+                {isOpen && children.length > 0 && (
+                  <div className="border-t border-gray-100 bg-slate-50/70 py-1">
+                    {children.map((child) => {
+                      const active = category === child.slug;
+
+                      return (
+                        <button
+                          key={child.slug}
+                          type="button"
+                          onClick={() => {
+                            setCategory(child.slug);
+                            setCategoryExpanded(false);
+                          }}
+                          className={`
+                            flex w-full items-center justify-between
+                            px-4 py-1.5 pl-7 text-left text-[10px]
+                            ${
+                              active
+                                ? "bg-blue-50 font-semibold text-blue-700"
+                                : "text-gray-600 hover:bg-blue-50/60"
+                            }
+                          `}
+                        >
+                          {child.name}
+                          {active && (
+                            <Check size={12} className="text-blue-600" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+      </div>
+    )}
+  </div>
+</FilterSection>
+
 
       {/* ЦЕНА */}
       <FilterSection title="Цена, BYN" icon={Wallet}>

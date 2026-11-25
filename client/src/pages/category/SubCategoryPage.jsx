@@ -577,7 +577,7 @@ const seoDescription =
             min-h-90
             overflow-hidden
             rounded-3xl
-            bg-slate-900
+            bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
             text-white
             shadow-xl
             md:min-h-100
@@ -1236,7 +1236,7 @@ const seoDescription =
                     mt-6
                     inline-flex
                     rounded-xl
-                    bg-black
+                    bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
                     px-5
                     py-3
                     text-sm
@@ -1337,7 +1337,10 @@ const seoDescription =
       className="
         border-b
         border-gray-100
-        bg-gray-50
+        bg-linear-to-br
+      from-[#101d3b]
+      via-blue-900
+      to-blue-700
         px-6
         py-5
         md:px-10
@@ -1347,14 +1350,14 @@ const seoDescription =
         className="
           text-xl
           font-bold
-          text-gray-900
+          text-white
           md:text-2xl
         "
       >
         {subcategory.name}
       </h2>
 
-      <p className="mt-1 text-sm text-gray-500">
+      <p className="mt-1 text-sm text-white">
         Полезно знать
       </p>
     </div>

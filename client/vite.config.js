@@ -1,3 +1,4 @@
+
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
@@ -7,6 +8,14 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+
+  resolve: {
+    dedupe: ["react", "react-dom"],
+  },
+
+  optimizeDeps: {
+    include: ["react", "react-dom", "zustand"],
+  },
 
   server: {
     host: "localhost",
@@ -30,9 +39,7 @@ export default defineConfig({
     watch: {
       usePolling: true,
       interval: 100,
-      ignored: [
-        "**/node_modules/**",
-      ],
+      ignored: ["**/node_modules/**"],
     },
 
     hmr: {

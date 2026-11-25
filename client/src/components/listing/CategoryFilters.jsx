@@ -835,7 +835,7 @@ export default function CategoryFilters({
                 items-center
                 justify-center
                 rounded-xl
-                bg-black
+                bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
                 px-5
                 py-3
                 text-sm
