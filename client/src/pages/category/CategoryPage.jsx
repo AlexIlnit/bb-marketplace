@@ -1961,210 +1961,583 @@ seoText:
         </section>
 
 
-     
-{/* ==========================================
-    SEO-КОНТЕНТ
-========================================== */}
 
 {/* ==========================================
-    SEO-КОНТЕНТ
+    SEO-КОНТЕНТ И FAQ — ZEO DESIGN
 ========================================== */}
 
 {(
   currentCategory.seoText?.trim() ||
   currentCategory.faq?.length > 0
 ) && (
-  <section className="
-    mt-10 mb-8
-    overflow-hidden
-    rounded-3xl
-    border border-slate-200
-    bg-white
-    shadow-sm
-  ">
-    {/* Шапка */}
-    <div className="
-      relative
-      overflow-hidden
-      bg-linear-to-br
-      from-[#101d3b]
-      via-blue-900
-      to-blue-700
-      px-6 py-7
-      text-white
-      md:px-9 md:py-9
-    ">
-      <div className="
-        pointer-events-none
-        absolute -right-16 -top-20
-        h-64 w-64
-        rounded-full
-        bg-blue-400/20
-        blur-3xl
-      " />
+  <section className="mt-12 mb-10">
 
-      <div className="
-        pointer-events-none
-        absolute -bottom-24 left-1/3
-        h-64 w-64
-        rounded-full
-        bg-indigo-400/20
-        blur-3xl
-      " />
+    {/* ======================================
+        SEO-БЛОК
+    ====================================== */}
 
-      <div className="relative z-10 max-w-3xl">
-        <span className="
-          inline-flex
-          items-center
+    {currentCategory.seoText?.trim() && (
+      <div className="
+        relative
+        overflow-hidden
+        rounded-3xl
+        border border-slate-200
+        bg-white
+        shadow-sm
+      ">
+
+        {/* ДЕКОРАТИВНЫЙ ФОН */}
+
+        <div className="
+          pointer-events-none
+          absolute -right-24 -top-24
+          h-80 w-80
           rounded-full
-          border border-white/20
-          bg-white/10
-          px-3 py-1.5
-          text-xs
-          font-semibold
-          uppercase
-          tracking-wider
-          text-blue-100
-          backdrop-blur
+          bg-blue-100/70
+          blur-3xl
+        " />
+
+        <div className="
+          pointer-events-none
+          absolute -bottom-24 -left-20
+          h-72 w-72
+          rounded-full
+          bg-indigo-100/50
+          blur-3xl
+        " />
+
+        {/* ШАПКА */}
+
+        <div className="
+          relative
+          overflow-hidden
+          bg-gradient-to-br
+          from-[#101d3b]
+          via-blue-900
+          to-blue-700
+          px-6 py-8
+          text-white
+          md:px-10 md:py-10
         ">
-          Полезная информация
-        </span>
 
-        <h2 className="
-          mt-4
-          text-2xl
-          font-extrabold
-          leading-tight
-          tracking-tight
-          md:text-3xl
+          {/* ДЕКОР */}
+
+          <div className="
+            pointer-events-none
+            absolute right-10 top-5
+            h-40 w-40
+            rounded-full
+            border border-white/10
+            opacity-50
+          " />
+
+          <div className="
+            pointer-events-none
+            absolute right-20 top-14
+            h-24 w-24
+            rounded-full
+            border border-white/10
+          " />
+
+          <div className="relative z-10">
+
+            <div className="
+              inline-flex
+              items-center
+              gap-2
+              rounded-full
+              border border-white/20
+              bg-white/10
+              px-3.5 py-2
+              text-xs
+              font-semibold
+              tracking-wide
+              text-blue-100
+              shadow-lg
+              backdrop-blur-md
+            ">
+              <span className="
+                flex h-6 w-6
+                items-center justify-center
+                rounded-lg
+                bg-white/15
+                text-sm
+              ">
+                ✦
+              </span>
+
+              ПОЛЕЗНАЯ ИНФОРМАЦИЯ
+            </div>
+
+            <h2 className="
+              mt-5
+              max-w-3xl
+              text-2xl
+              font-extrabold
+              leading-tight
+              tracking-tight
+              md:text-3xl
+            ">
+              {currentCategory.shortTitle ||
+                currentCategory.title}
+            </h2>
+
+            <p className="
+              mt-3
+              max-w-2xl
+              text-sm
+              leading-7
+              text-blue-100/90
+              md:text-base
+            ">
+              Подробная информация, полезные рекомендации
+              и всё, что нужно знать о разделе на {siteName}.
+            </p>
+
+            <div className="
+              mt-5
+              flex items-center gap-2
+              text-xs font-medium
+              text-blue-200
+            ">
+              <span className="h-1.5 w-1.5 rounded-full bg-blue-300" />
+              Покупайте и продавайте с удобством на {siteName}
+            </div>
+
+          </div>
+        </div>
+
+        {/* SEO-ТЕКСТ */}
+
+        <div className="
+          relative
+          px-5 py-7
+          sm:px-8
+          md:px-10 md:py-10
         ">
-          {currentCategory.shortTitle || currentCategory.title}
-        </h2>
 
-        <p className="
-          mt-3
-          max-w-2xl
-          text-sm
-          leading-7
-          text-blue-100
-          md:text-base
-        ">
-          Полезная информация, рекомендации и подробности
-          о разделе на {siteName}.
-        </p>
-      </div>
-    </div>
-
-    
-{/* SEO-КОНТЕНТ ИЗ РЕДАКТОРА АДМИНКИ */}
-{currentCategory.seoText?.trim() && (
-  <div className="
-    seo-content
-    mt-10 mb-8
-    overflow-hidden
-    rounded-3xl
-    border border-slate-100
-    bg-white
-    shadow-sm
-  ">
-    <div
-      className="
-        seo-content
-        px-5 py-7
-        sm:px-7
-        md:px-9 md:py-9
-      "
-      dangerouslySetInnerHTML={{
-        __html: sanitizeSeoHtml(currentCategory.seoText),
-      }}
-    />
-  </div>
-)}
-
-
-    {/* FAQ */}
-    {currentCategory.faq?.length > 0 && (
-      <div className="border-t border-slate-100 px-5 py-7 sm:px-7 md:px-9">
-        <div className="mb-5">
-          <span className="
-            text-xs
-            font-bold
-            uppercase
-            tracking-wider
-            text-blue-600
+          <div className="
+            mx-auto
+            max-w-5xl
           ">
-            Вопросы и ответы
+
+            <div
+              className="seo-content
+                text-[15px]
+                leading-8
+                text-slate-600
+                [&_h1]:mb-5
+                [&_h1]:mt-8
+                [&_h1]:text-2xl
+                [&_h1]:font-extrabold
+                [&_h1]:leading-tight
+                [&_h1]:text-slate-900
+                [&_h2]:mb-4
+                [&_h2]:mt-9
+                [&_h2]:border-l-4
+                [&_h2]:border-blue-600
+                [&_h2]:pl-4
+                [&_h2]:text-xl
+                [&_h2]:font-bold
+                [&_h2]:leading-snug
+                [&_h2]:text-slate-800
+                [&_h3]:mb-3
+                [&_h3]:mt-7
+                [&_h3]:text-lg
+                [&_h3]:font-bold
+                [&_h3]:text-slate-800
+                [&_p]:mb-5
+                [&_p]:leading-8
+                [&_strong]:font-bold
+                [&_strong]:text-slate-800
+                [&_b]:font-bold
+                [&_b]:text-slate-800
+                [&_a]:font-semibold
+                [&_a]:text-blue-600
+                [&_a]:underline
+                [&_a]:decoration-blue-200
+                [&_a]:underline-offset-4
+                [&_a:hover]:text-blue-800
+                [&_ul]:mb-6
+                [&_ul]:mt-3
+                [&_ul]:list-disc
+                [&_ul]:space-y-2
+                [&_ul]:pl-6
+                [&_ol]:mb-6
+                [&_ol]:mt-3
+                [&_ol]:list-decimal
+                [&_ol]:space-y-2
+                [&_ol]:pl-6
+                [&_li]:pl-1
+                [&_li::marker]:text-blue-500
+                [&_blockquote]:my-6
+                [&_blockquote]:rounded-r-xl
+                [&_blockquote]:border-l-4
+                [&_blockquote]:border-blue-500
+                [&_blockquote]:bg-blue-50
+                [&_blockquote]:px-5
+                [&_blockquote]:py-4
+                [&_blockquote]:text-slate-700
+                [&_table]:my-6
+                [&_table]:w-full
+                [&_table]:border-collapse
+                [&_table]:text-sm
+                [&_th]:border
+                [&_th]:border-slate-200
+                [&_th]:bg-blue-50
+                [&_th]:p-3
+                [&_th]:text-left
+                [&_th]:font-bold
+                [&_th]:text-slate-800
+                [&_td]:border
+                [&_td]:border-slate-200
+                [&_td]:p-3
+                [&_hr]:my-8
+                [&_hr]:border-slate-200
+                [&_img]:my-6
+                [&_img]:h-auto
+                [&_img]:max-w-full
+                [&_img]:rounded-2xl
+              "
+              dangerouslySetInnerHTML={{
+                __html: sanitizeSeoHtml(
+                  currentCategory.seoText
+                ),
+              }}
+            />
+
+          </div>
+        </div>
+
+        {/* НИЖНЯЯ ПОЛОСА */}
+
+        <div className="
+          flex flex-wrap
+          items-center justify-between
+          gap-3
+          border-t border-slate-100
+          bg-slate-50/80
+          px-6 py-4
+          md:px-10
+        ">
+          <span className="
+            text-xs font-medium
+            text-slate-500
+          ">
+            {siteName} — доска объявлений
           </span>
 
-          <h2 className="
-            mt-1
-            text-xl
-            font-extrabold
-            text-slate-800
-            md:text-2xl
+          <span className="
+            inline-flex items-center gap-2
+            text-xs font-semibold
+            text-blue-700
           ">
-            Частые вопросы
-          </h2>
+            <span className="
+              h-2 w-2 rounded-full
+              bg-green-500
+            " />
+            Полезная информация
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {currentCategory.faq.map((item, index) => (
-            <details
-              key={item.question || index}
-              className="
-                group
-                overflow-hidden
-                rounded-2xl
-                border border-slate-200
-                bg-slate-50/70
-                transition-colors
-                open:bg-white
-                open:border-blue-200
-              "
-            >
-              <summary className="
-                flex
-                cursor-pointer
-                list-none
-                items-center
-                justify-between
-                gap-4
-                p-5
-                text-sm
-                font-semibold
-                text-slate-800
-                marker:hidden
-              ">
-                <span>{item.question}</span>
-
-                <ChevronDown
-                  size={18}
-                  className="
-                    shrink-0
-                    text-slate-400
-                    transition-transform
-                    duration-300
-                    group-open:rotate-180
-                  "
-                />
-              </summary>
-
-              <div className="
-                border-t border-slate-100
-                px-5 py-4
-                text-sm
-                leading-7
-                text-slate-600
-              ">
-                {item.answer}
-              </div>
-            </details>
-          ))}
-        </div>
       </div>
     )}
+
+    {/* ======================================
+        FAQ
+    ====================================== */}
+
+    {currentCategory.faq?.length > 0 && (
+      <div className="
+        relative
+        mt-8
+        overflow-hidden
+        rounded-3xl
+        border border-slate-200
+        bg-white
+        shadow-sm
+      ">
+
+        {/* ШАПКА FAQ */}
+
+        <div className="
+          relative
+          overflow-hidden
+          bg-gradient-to-br
+          from-[#101d3b]
+          via-blue-900
+          to-blue-700
+          px-6 py-7
+          text-white
+          md:px-9 md:py-9
+        ">
+
+          <div className="
+            pointer-events-none
+            absolute -right-12 -top-20
+            h-64 w-64
+            rounded-full
+            bg-blue-400/20
+            blur-3xl
+          " />
+
+          <div className="relative z-10">
+
+            <div className="
+              inline-flex
+              items-center
+              gap-2
+              rounded-full
+              border border-white/20
+              bg-white/10
+              px-3 py-1.5
+              text-xs
+              font-semibold
+              text-blue-100
+              backdrop-blur-md
+            ">
+              <span>💬</span>
+              ПОМОЩЬ И ОТВЕТЫ
+            </div>
+
+            <div className="
+              mt-4
+              flex flex-col
+              justify-between
+              gap-4
+              sm:flex-row
+              sm:items-end
+            ">
+
+              <div>
+                <h2 className="
+                  text-2xl
+                  font-extrabold
+                  tracking-tight
+                  md:text-3xl
+                ">
+                  Частые вопросы
+                </h2>
+
+                <p className="
+                  mt-2
+                  max-w-xl
+                  text-sm
+                  leading-6
+                  text-blue-100/90
+                ">
+                  Ответы на популярные вопросы о категории
+                  «{currentCategory.title}».
+                </p>
+              </div>
+
+              <div className="
+                inline-flex
+                w-fit
+                shrink-0
+                items-center
+                gap-2
+                rounded-xl
+                border border-white/15
+                bg-white/10
+                px-4 py-3
+                backdrop-blur-md
+              ">
+                <span className="text-xl">❔</span>
+
+                <div>
+                  <div className="text-lg font-extrabold">
+                    {currentCategory.faq.length}
+                  </div>
+                  <div className="text-[10px] text-blue-100">
+                    вопросов
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        {/* СПИСОК ВОПРОСОВ */}
+
+        <div className="
+          bg-gradient-to-b
+          from-slate-50/80
+          to-white
+          p-4
+          sm:p-6
+          md:p-8
+        ">
+
+          <div className="
+            grid
+            grid-cols-1
+            gap-3
+            lg:grid-cols-2
+          ">
+
+            {currentCategory.faq.map((item, index) => (
+              <details
+                key={item.question || index}
+                className="
+                  group
+                  overflow-hidden
+                  rounded-2xl
+                  border border-slate-200
+                  bg-white
+                  shadow-sm
+                  transition-all
+                  duration-300
+                  hover:border-blue-200
+                  hover:shadow-md
+                  open:border-blue-300
+                  open:bg-blue-50/40
+                  open:shadow-md
+                "
+              >
+
+                <summary className="
+                  flex
+                  min-h-20
+                  cursor-pointer
+                  list-none
+                  items-center
+                  gap-3
+                  p-4
+                  sm:p-5
+                  [&::-webkit-details-marker]:hidden
+                ">
+
+                  {/* НОМЕР */}
+
+                  <div className="
+                    flex
+                    h-10 w-10
+                    shrink-0
+                    items-center
+                    justify-center
+                    rounded-xl
+                    bg-blue-50
+                    text-sm
+                    font-extrabold
+                    text-blue-600
+                    transition-all
+                    duration-300
+                    group-open:bg-blue-600
+                    group-open:text-white
+                  ">
+                    {String(index + 1).padStart(2, "0")}
+                  </div>
+
+                  {/* ВОПРОС */}
+
+                  <span className="
+                    min-w-0
+                    flex-1
+                    text-sm
+                    font-bold
+                    leading-6
+                    text-slate-800
+                    transition-colors
+                    group-hover:text-blue-700
+                    group-open:text-blue-800
+                  ">
+                    {item.question}
+                  </span>
+
+                  {/* СТРЕЛКА */}
+
+                  <div className="
+                    flex
+                    h-8 w-8
+                    shrink-0
+                    items-center
+                    justify-center
+                    rounded-full
+                    bg-slate-100
+                    text-slate-500
+                    transition-all
+                    duration-300
+                    group-hover:bg-blue-100
+                    group-open:rotate-180
+                    group-open:bg-blue-600
+                    group-open:text-white
+                  ">
+                    <ChevronDown size={17} />
+                  </div>
+
+                </summary>
+
+                {/* ОТВЕТ */}
+
+                <div className="
+                  px-5 pb-5
+                  pl-[4.5rem]
+                ">
+                  <div className="
+                    border-t border-slate-100
+                    pt-4
+                    text-sm
+                    leading-7
+                    text-slate-600
+                  ">
+                    {item.answer}
+                  </div>
+                </div>
+
+              </details>
+            ))}
+
+          </div>
+
+          {/* ПОДВАЛ FAQ */}
+
+          <div className="
+            mt-6
+            flex flex-col
+            items-center
+            justify-center
+            gap-2
+            rounded-2xl
+            border border-blue-100
+            bg-blue-50/70
+            px-5 py-5
+            text-center
+            sm:flex-row
+            sm:text-left
+          ">
+            <span className="text-2xl">💡</span>
+
+            <div>
+              <div className="
+                text-sm
+                font-bold
+                text-slate-800
+              ">
+                Остались вопросы?
+              </div>
+
+              <p className="
+                mt-0.5
+                text-xs
+                leading-5
+                text-slate-500
+              ">
+                Изучите объявления категории и свяжитесь
+                с продавцом для уточнения деталей.
+              </p>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    )}
+
   </section>
 )}
+
 
 
         
