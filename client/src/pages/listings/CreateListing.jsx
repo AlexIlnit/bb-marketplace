@@ -60,6 +60,7 @@ export default function CreateListing() {
     showCategoryModal,
     categoryPath,
     rootCategories,
+    selectCategory,
     getSubcategories,
     openCategory,
     openCategoryModal,
@@ -282,6 +283,7 @@ scrollToStep,
         onBack={goBackCategory}
         onResetPath={resetCategoryPath}
         onOpenCategory={openCategory}
+        onSelectCategory={selectCategory}
       />
     </MainLayout>
   );

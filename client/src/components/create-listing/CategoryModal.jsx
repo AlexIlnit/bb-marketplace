@@ -1,4 +1,11 @@
-import { ChevronLeft, ChevronRight, X, FolderOpen } from "lucide-react";
+
+import {
+  ChevronLeft,
+  ChevronRight,
+  X,
+  FolderOpen,
+  Check,
+} from "lucide-react";
 
 export default function CategoryModal({
   open,
@@ -9,6 +16,7 @@ export default function CategoryModal({
   onBack,
   onResetPath,
   onOpenCategory,
+  onSelectCategory,
 }) {
   if (!open) return null;
 
@@ -25,13 +33,15 @@ export default function CategoryModal({
       }}
     >
       <div className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+        {/* Заголовок */}
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">
               Выберите категорию
             </h2>
             <p className="mt-1 text-sm text-gray-500">
-              Укажите подходящий раздел объявления
+              Можно выбрать любой раздел или перейти глубже
             </p>
           </div>
 
@@ -45,11 +55,13 @@ export default function CategoryModal({
           </button>
         </div>
 
+        {/* Навигация */}
         <div className="border-b border-gray-100 px-5 py-3">
-          <div className="flex min-w-0 items-center gap-2 text-sm">
+          <div className="flex min-w-0 items-center gap-2 overflow-x-auto text-sm">
+
             <button
               type="button"
-              onClick={onResetPath}
+              onClick={() => onResetPath(0)}
               className={`shrink-0 transition ${
                 categoryPath.length === 0
                   ? "font-semibold text-gray-900"
@@ -62,18 +74,16 @@ export default function CategoryModal({
             {categoryPath.map((category, index) => (
               <div
                 key={category._id}
-                className="flex min-w-0 items-center gap-2"
+                className="flex min-w-0 shrink-0 items-center gap-2"
               >
                 <ChevronRight
                   size={14}
                   className="shrink-0 text-gray-400"
                 />
+
                 <button
                   type="button"
-                  onClick={() => {
-                    if (index === categoryPath.length - 1) return;
-                    onResetPath(index + 1);
-                  }}
+                  onClick={() => onResetPath(index + 1)}
                   className={`truncate ${
                     index === categoryPath.length - 1
                       ? "font-semibold text-gray-900"
@@ -87,6 +97,7 @@ export default function CategoryModal({
           </div>
         </div>
 
+        {/* Назад */}
         {categoryPath.length > 0 && (
           <div className="px-5 pt-3">
             <button
@@ -100,53 +111,69 @@ export default function CategoryModal({
           </div>
         )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
-          {currentCategories.length > 0 ? (
-            <div className="space-y-1">
-              {currentCategories.map((category) => {
-                const children = getSubcategories(category._id);
-                const hasChildren = children.length > 0;
+        {/* Список категорий */}
+        
+<div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
+  {currentCategories.length > 0 ? (
+    <div className="space-y-1">
+      {currentCategories.map((category) => {
+        const children = getSubcategories(category._id);
+        const hasChildren = children.length > 0;
 
-                return (
-                  <button
-                    key={category._id}
-                    type="button"
-                    onClick={() => onOpenCategory(category)}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-left transition hover:bg-blue-50"
-                  >
-                    <span className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500">
-                        <FolderOpen size={18} />
-                      </span>
-                      <span className="truncate text-sm font-medium text-gray-800">
-                        {category.name}
-                      </span>
-                    </span>
+        return (
+          <div
+            key={category._id}
+            className="flex items-center justify-between gap-2 rounded-xl px-3 py-3 transition hover:bg-blue-50"
+          >
+            {/* Нажатие на категорию — выбор */}
+            <button
+              type="button"
+              onClick={() => onSelectCategory(category)}
+              className="flex min-w-0 flex-1 items-center gap-3 text-left"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500">
+                <FolderOpen size={18} />
+              </span>
 
-                    {hasChildren && (
-                      <ChevronRight
-                        size={18}
-                        className="shrink-0 text-gray-400"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="py-10 text-center">
-              <p className="text-sm text-gray-500">
-                В этой категории нет вложенных разделов.
-              </p>
-            </div>
-          )}
-        </div>
+              <span className="truncate text-sm font-medium text-gray-800">
+                {category.name}
+              </span>
+            </button>
 
+            {/* Стрелка — переход в подкатегории */}
+            {hasChildren && (
+              <button
+                type="button"
+                onClick={() => onOpenCategory(category)}
+                aria-label={`Открыть подкатегории ${category.name}`}
+                title="Открыть подкатегории"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-blue-100 hover:text-blue-600"
+              >
+                <ChevronRight size={20} />
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  ) : (
+    <div className="py-10 text-center">
+      <p className="text-sm text-gray-500">
+        В этой категории нет вложенных разделов.
+      </p>
+    </div>
+  )}
+</div>
+
+
+        {/* Подвал */}
         <div className="border-t border-gray-100 bg-gray-50 px-5 py-3">
           <p className="text-xs text-gray-500">
-            Нажмите на категорию, чтобы перейти к подразделам или выбрать её.
+            Нажмите «Выбрать», чтобы использовать категорию,
+            или стрелку, чтобы посмотреть подразделы.
           </p>
         </div>
+
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useCallback } from "react";
 
 export default function useListingCategories({
   categories,
@@ -10,6 +10,16 @@ export default function useListingCategories({
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [categoryPath, setCategoryPath] = useState([]);
 
+  const getParentId = useCallback((category) => {
+    if (!category?.parent) return null;
+
+    if (typeof category.parent === "object") {
+      return category.parent._id;
+    }
+
+    return category.parent;
+  }, []);
+
   const selectedCategory = useMemo(
     () =>
       categories.find(
@@ -18,73 +28,85 @@ export default function useListingCategories({
     [categories, form.category]
   );
 
-  const getParentId = (category) => {
-    if (!category?.parent) return null;
-
-    if (typeof category.parent === "object") {
-      return category.parent._id;
-    }
-
-    return category.parent;
-  };
-
   const rootCategories = useMemo(
     () => categories.filter((cat) => !getParentId(cat)),
-    [categories]
+    [categories, getParentId]
   );
 
-  const getSubcategories = (parentId) => {
-    return categories.filter(
-      (cat) => String(getParentId(cat)) === String(parentId)
-    );
-  };
+  const getSubcategories = useCallback(
+    (parentId) => {
+      return categories.filter(
+        (cat) => String(getParentId(cat)) === String(parentId)
+      );
+    },
+    [categories, getParentId]
+  );
 
-  const openCategory = (category) => {
+  // Выбор категории любого уровня.
+  const selectCategory = useCallback(
+    (category) => {
+      if (!category?._id) return;
+
+      setForm((prev) => ({
+        ...prev,
+        category: category._id,
+      }));
+
+      // Сбрасываем характеристики предыдущей категории.
+      setCharacteristics({});
+
+      setShowCategoryModal(false);
+      setCategoryPath([]);
+    },
+    [setForm, setCharacteristics]
+  );
+
+  // Переход внутрь категории.
+  const openCategory = useCallback((category) => {
+    if (!category?._id) return;
+
     const subcategories = getSubcategories(category._id);
 
     if (subcategories.length > 0) {
       setCategoryPath((prev) => [...prev, category]);
-      return;
+    } else {
+      // Если вложенных категорий нет — выбираем её.
+      selectCategory(category);
     }
+  }, [getSubcategories, selectCategory]);
 
-    setForm((prev) => ({
-      ...prev,
-      category: category._id,
-    }));
-
-    // При смене категории сбрасываем характеристики предыдущей.
-    setCharacteristics({});
-
-    closeCategoryModal();
-  };
-
-  const goBackCategory = () => {
+  const goBackCategory = useCallback(() => {
     setCategoryPath((prev) => prev.slice(0, -1));
-  };
+  }, []);
 
-  const closeCategoryModal = () => {
+  const closeCategoryModal = useCallback(() => {
     setShowCategoryModal(false);
     setCategoryPath([]);
-  };
+  }, []);
 
-  const openCategoryModal = () => {
+  const openCategoryModal = useCallback(() => {
     setCategoryPath([]);
     setShowCategoryModal(true);
-  };
+  }, []);
 
-  const resetCategoryPath = () => {
-    setCategoryPath([]);
-  };
+  const resetCategoryPath = useCallback((level = 0) => {
+    setCategoryPath((prev) => prev.slice(0, level));
+  }, []);
 
   return {
     selectedCategory,
     rootCategories,
     getSubcategories,
+
     showCategoryModal,
     setShowCategoryModal,
+
     categoryPath,
     setCategoryPath,
+
     openCategory,
+    selectCategory,
+
     goBackCategory,
     closeCategoryModal,
     openCategoryModal,
