@@ -119,7 +119,7 @@ function CategoriesBar() {
                   {/* Затемнение */}
                   <div className="absolute inset-0 bg-black/40" />
 
-                  {/* Название */}
+                  {/* Название категории*/}
                   <div
                     className="
                       absolute
