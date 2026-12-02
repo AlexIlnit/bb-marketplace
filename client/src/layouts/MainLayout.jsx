@@ -6,6 +6,7 @@ import CookieSettingsModal from "../components/cookies/CookieSettingsModal";
 import CookieFloatingButton from "../components/cookies/CookieFloatingButton";
 import SupportWidget from "../components/support/SupportWidget";
 import ConsentUpdateModal from "../components/consent/ConsentUpdateModal";
+import BottomNavigation from "../components/navigation/BottomNavigation";
 // import BottomHeader from "../components/layout/BottomHeader";
 
 export default function MainLayout({ children }) {
@@ -27,6 +28,7 @@ export default function MainLayout({ children }) {
       </main>
 
       <Footer />
+      <BottomNavigation />
 
       <CookieBanner />
       <CookieSettingsModal />

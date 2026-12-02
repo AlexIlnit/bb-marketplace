@@ -42,6 +42,30 @@ export const authMiddleware = async (req, res, next) => {
   }
 };
 
+// Необязательная авторизация.
+// Если токена нет или он недействителен — публичный запрос всё равно выполняется.
+export const optionalAuthMiddleware = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+
+    if (authHeader?.startsWith("Bearer ")) {
+      const token = authHeader.split(" ")[1];
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+      const user = await User.findById(decoded.id).select("-password");
+
+      if (user) {
+        req.user = user;
+      }
+    }
+  } catch {
+    // Публичный просмотр не блокируем из-за отсутствующего
+    // или недействительного токена.
+  }
+
+  next();
+};
+
 // Запрет действий для заблокированных пользователей
 export const activeUserOnly = (req, res, next) => {
   if (req.user?.isBlocked === true) {

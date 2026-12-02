@@ -1,3 +1,4 @@
+
 import cloudinary from "../config/cloudinary.js";
 
 export const uploadImage = async (req, res) => {
@@ -10,19 +11,19 @@ export const uploadImage = async (req, res) => {
       });
     }
 
-    const folder =
-      req.body.folder === "categories"
-        ? "categories"
-        : "listings";
+    // Разрешённые папки Cloudinary
+    const allowedFolders = ["categories", "listings", "club"];
+
+const folder = allowedFolders.includes(req.body.folder)
+  ? req.body.folder
+  : "listings";
 
     const result = await new Promise((resolve, reject) => {
       cloudinary.uploader
         .upload_stream(
           {
             folder,
-
             format: "webp",
-
             transformation: [
               {
                 width: 1200,
@@ -35,11 +36,7 @@ export const uploadImage = async (req, res) => {
           },
           (error, result) => {
             if (error) {
-              console.error(
-                "CLOUDINARY ERROR:",
-                error
-              );
-
+              console.error("CLOUDINARY ERROR:", error);
               reject(error);
             } else {
               resolve(result);
@@ -49,16 +46,14 @@ export const uploadImage = async (req, res) => {
         .end(file.buffer);
     });
 
-    res.json({
+    return res.json({
       url: result.secure_url,
     });
-
   } catch (error) {
-    console.error("UPLOAD ERROR:");
-    console.error(error);
+    console.error("UPLOAD ERROR:", error);
 
-    res.status(500).json({
-      message: error.message,
+    return res.status(500).json({
+      message: error.message || "Image upload failed",
     });
   }
 };

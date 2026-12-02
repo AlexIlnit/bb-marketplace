@@ -12,6 +12,7 @@ import adminChatRoutes from "./routes/adminChatRoutes.js";
 import ratingRoutes from "./routes/ratingRoutes.js";
 import dealRoutes from "./routes/dealRoutes.js";
 import reportRoutes from "./routes/reportRoutes.js";
+import clubRoutes from "./routes/clubRoutes.js";
 
 const app = express();
 
@@ -45,6 +46,8 @@ app.use("/api/ratings", ratingRoutes);
 app.use("/api/deal", dealRoutes);
 
 app.use("/api/reports", reportRoutes);
+
+app.use("/api/club", clubRoutes);
 
 app.get("/", (req, res) => {
   res.json({

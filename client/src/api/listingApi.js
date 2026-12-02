@@ -1,16 +1,5 @@
 import api from "./axios";
 
-// export const getListings = (params) => {
-//   const cleanParams = Object.fromEntries(
-//     Object.entries(params).filter(
-//       ([_, v]) => v !== "" && v !== null && v !== undefined
-//     )
-//   );
-
-//   return api.get("/listings", {
-//     params: cleanParams
-//   });
-// };
 export const getListings = (params = {}) => {
   const {
     characteristics,

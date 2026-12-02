@@ -19,6 +19,7 @@ const Profile = lazy(() => import("../pages/Profile/Profile"));
 const Favorites = lazy(() => import("../pages/Favorites/Favorites"));
 const UserProfile = lazy(() => import("../pages/UserProfile/UserProfile"));
 const ForgotPassword = lazy(() => import("../pages/Auth/ForgotPassword"));
+const ClubPage = lazy(() => import("../pages/Club/ClubPage"));
 
 
 const MessagesPage = lazy(() => import("../pages/messages/MessagesPage"));
@@ -48,6 +49,30 @@ const PageLoader = () => (
     />
   </div>
 );
+
+
+function FeaturePage({ title, description }) {
+  return (
+    <div className="mx-auto flex min-h-[55vh] max-w-3xl flex-col items-center justify-center px-4 py-16 text-center">
+      <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-3xl">
+        ✨
+      </div>
+
+      <h1 className="text-3xl font-bold tracking-tight text-[#071735] sm:text-4xl">
+        {title}
+      </h1>
+
+      <p className="mt-4 max-w-xl text-sm leading-7 text-gray-500 sm:text-base">
+        {description}
+      </p>
+
+      <span className="mt-7 rounded-full bg-blue-50 px-5 py-2 text-sm font-semibold text-blue-700">
+        Скоро на ZEO
+      </span>
+    </div>
+  );
+}
+
 
 export default function AppRouter() {
   return (
@@ -151,6 +176,52 @@ export default function AppRouter() {
         <Route path="/category/:slug" element={<CategoryPage />}/>
         <Route path="/category/:slug/:subcategorySlug" element={<SubCategoryPage />}/>
         <Route path="/admin/users" element={ <AdminRoute> <AdminUsers /> </AdminRoute> } />
+
+        
+{/* Новые разделы ZEO */}
+
+<Route path="/club" element={<ClubPage />} />
+
+<Route
+  path="/trust"
+  element={
+    <FeaturePage
+      title="Доверие ZEO"
+      description="Репутация пользователей, отзывы и инструменты безопасной торговли."
+    />
+  }
+/>
+
+<Route
+  path="/radar"
+  element={
+    <FeaturePage
+      title="Радар ZEO"
+      description="Следите за интересными объявлениями и находите предложения, которые легко пропустить."
+    />
+  }
+/>
+
+<Route
+  path="/find"
+  element={
+    <FeaturePage
+      title="Находка ZEO"
+      description="Интересные предложения и товары, которые заслуживают вашего внимания."
+    />
+  }
+/>
+
+<Route
+  path="/price-drop"
+  element={
+    <FeaturePage
+      title="Ценопад ZEO"
+      description="Отслеживайте снижение цен и находите выгодные предложения."
+    />
+  }
+/>
+  
 
         <Route path="*" element={<NotFound />} />
       </Routes>

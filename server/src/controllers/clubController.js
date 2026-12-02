@@ -1,0 +1,468 @@
+import mongoose from "mongoose";
+import ClubPost from "../models/ClubPost.js";
+import ClubComment from "../models/ClubComment.js";
+
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+const authorFields = "name avatar role";
+
+const getPostData = (post, userId = null) => {
+  const item = post.toObject();
+
+  item.likeCount = item.likes?.length || 0;
+  item.commentCount = item.commentCount || 0;
+  item.likedByMe = userId
+    ? item.likes?.some((id) => id.toString() === userId.toString())
+    : false;
+
+  delete item.likes;
+
+  return item;
+};
+
+// GET /api/club/posts
+export const getClubPosts = async (req, res) => {
+  try {
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 30);
+
+    const category = String(req.query.category || "").trim().toLowerCase();
+    const search = String(req.query.search || "").trim();
+
+    const filter = {
+      status: "published",
+    };
+
+    if (category && category !== "all") {
+      filter.category = category;
+    }
+
+    if (search) {
+      const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      filter.$or = [
+        { title: { $regex: safeSearch, $options: "i" } },
+        { text: { $regex: safeSearch, $options: "i" } },
+      ];
+    }
+
+    const [posts, total] = await Promise.all([
+      ClubPost.find(filter)
+        .populate("author", authorFields)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+
+      ClubPost.countDocuments(filter),
+    ]);
+
+    const postIds = posts.map((post) => post._id);
+
+    const commentCounts = await ClubComment.aggregate([
+      {
+        $match: {
+          post: { $in: postIds },
+          status: "published",
+        },
+      },
+      {
+        $group: {
+          _id: "$post",
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const commentsMap = new Map(
+      commentCounts.map((item) => [item._id.toString(), item.count])
+    );
+
+    const userId = req.user?._id?.toString();
+
+    const result = posts.map((post) => {
+      const item = {
+        ...post,
+        likeCount: post.likes?.length || 0,
+        commentCount: commentsMap.get(post._id.toString()) || 0,
+        likedByMe: userId
+          ? post.likes?.some((id) => id.toString() === userId)
+          : false,
+      };
+
+      delete item.likes;
+
+      return item;
+    });
+
+    return res.json({
+      posts: result,
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit),
+        hasMore: page * limit < total,
+      },
+    });
+  } catch (error) {
+    console.error("getClubPosts:", error);
+
+    return res.status(500).json({
+      message: "Не удалось загрузить публикации",
+    });
+  }
+};
+
+// GET /api/club/posts/:id
+export const getClubPost = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Некорректный ID публикации" });
+    }
+
+    const post = await ClubPost.findOne({
+      _id: id,
+      status: "published",
+    }).populate("author", authorFields);
+
+    if (!post) {
+      return res.status(404).json({ message: "Публикация не найдена" });
+    }
+
+    const commentCount = await ClubComment.countDocuments({
+      post: id,
+      status: "published",
+    });
+
+    const result = getPostData(post, req.user?._id);
+    result.commentCount = commentCount;
+
+    return res.json({ post: result });
+  } catch (error) {
+    console.error("getClubPost:", error);
+
+    return res.status(500).json({
+      message: "Не удалось загрузить публикацию",
+    });
+  }
+};
+
+// POST /api/club/posts
+export const createClubPost = async (req, res) => {
+  try {
+    const { title, text, category, images } = req.body;
+
+    if (!title?.trim() || !text?.trim()) {
+      return res.status(400).json({
+        message: "Заполните заголовок и текст публикации",
+      });
+    }
+
+    if (title.trim().length > 150) {
+      return res.status(400).json({
+        message: "Заголовок не должен превышать 150 символов",
+      });
+    }
+
+    if (text.trim().length > 10000) {
+      return res.status(400).json({
+        message: "Текст не должен превышать 10000 символов",
+      });
+    }
+
+    if (images !== undefined && !Array.isArray(images)) {
+      return res.status(400).json({
+        message: "Изображения должны быть переданы массивом",
+      });
+    }
+
+    if (images?.length > 8) {
+      return res.status(400).json({
+        message: "Можно добавить не более 8 изображений",
+      });
+    }
+
+    const post = await ClubPost.create({
+      author: req.user._id,
+      title: title.trim(),
+      text: text.trim(),
+      category: String(category || "general").trim().toLowerCase(),
+      images: (images || []).filter(
+        (image) => typeof image === "string" && image.trim()
+      ),
+    });
+
+    await post.populate("author", authorFields);
+
+    return res.status(201).json({
+      message: "Публикация создана",
+      post: getPostData(post, req.user._id),
+    });
+  } catch (error) {
+    console.error("createClubPost:", error);
+
+    return res.status(500).json({
+      message: "Не удалось создать публикацию",
+    });
+  }
+};
+
+// DELETE /api/club/posts/:id
+export const deleteClubPost = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Некорректный ID публикации" });
+    }
+
+    const post = await ClubPost.findById(id);
+
+    if (!post) {
+      return res.status(404).json({ message: "Публикация не найдена" });
+    }
+
+    const isOwner = post.author.toString() === req.user._id.toString();
+    const isModerator = ["admin", "moderator"].includes(req.user.role);
+
+    if (!isOwner && !isModerator) {
+      return res.status(403).json({
+        message: "Недостаточно прав для удаления публикации",
+      });
+    }
+
+    await Promise.all([
+      ClubPost.deleteOne({ _id: id }),
+      ClubComment.deleteMany({ post: id }),
+    ]);
+
+    return res.json({
+      message: "Публикация удалена",
+    });
+  } catch (error) {
+    console.error("deleteClubPost:", error);
+
+    return res.status(500).json({
+      message: "Не удалось удалить публикацию",
+    });
+  }
+};
+
+// POST /api/club/posts/:id/like
+export const toggleClubPostLike = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Некорректный ID публикации" });
+    }
+
+    const post = await ClubPost.findOne({
+      _id: id,
+      status: "published",
+    });
+
+    if (!post) {
+      return res.status(404).json({ message: "Публикация не найдена" });
+    }
+
+    const userId = req.user._id;
+    const alreadyLiked = post.likes.some(
+      (like) => like.toString() === userId.toString()
+    );
+
+    if (alreadyLiked) {
+      await ClubPost.updateOne(
+        { _id: id },
+        { $pull: { likes: userId } }
+      );
+    } else {
+      await ClubPost.updateOne(
+        { _id: id },
+        { $addToSet: { likes: userId } }
+      );
+    }
+
+    const updated = await ClubPost.findById(id).select("likes");
+
+    return res.json({
+      liked: !alreadyLiked,
+      likeCount: updated?.likes.length || 0,
+    });
+  } catch (error) {
+    console.error("toggleClubPostLike:", error);
+
+    return res.status(500).json({
+      message: "Не удалось изменить реакцию",
+    });
+  }
+};
+
+// GET /api/club/posts/:id/comments
+export const getClubComments = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Некорректный ID публикации" });
+    }
+
+    const post = await ClubPost.findOne({
+      _id: id,
+      status: "published",
+    });
+
+    if (!post) {
+      return res.status(404).json({ message: "Публикация не найдена" });
+    }
+
+    const comments = await ClubComment.find({
+      post: id,
+      status: "published",
+    })
+      .populate("author", authorFields)
+      .sort({ createdAt: 1 });
+
+    return res.json({ comments });
+  } catch (error) {
+    console.error("getClubComments:", error);
+
+    return res.status(500).json({
+      message: "Не удалось загрузить комментарии",
+    });
+  }
+};
+
+// POST /api/club/posts/:id/comments
+export const createClubComment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const text = String(req.body.text || "").trim();
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Некорректный ID публикации" });
+    }
+
+    if (!text) {
+      return res.status(400).json({ message: "Введите текст комментария" });
+    }
+
+    if (text.length > 2000) {
+      return res.status(400).json({
+        message: "Комментарий не должен превышать 2000 символов",
+      });
+    }
+
+    const post = await ClubPost.findOne({
+      _id: id,
+      status: "published",
+    });
+
+    if (!post) {
+      return res.status(404).json({ message: "Публикация не найдена" });
+    }
+
+    const comment = await ClubComment.create({
+      post: id,
+      author: req.user._id,
+      text,
+    });
+
+    await comment.populate("author", authorFields);
+
+    return res.status(201).json({
+      message: "Комментарий добавлен",
+      comment,
+    });
+  } catch (error) {
+    console.error("createClubComment:", error);
+
+    return res.status(500).json({
+      message: "Не удалось добавить комментарий",
+    });
+  }
+};
+
+// DELETE /api/club/comments/:id
+export const deleteClubComment = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Некорректный ID комментария" });
+    }
+
+    const comment = await ClubComment.findById(id);
+
+    if (!comment) {
+      return res.status(404).json({ message: "Комментарий не найден" });
+    }
+
+    const isOwner =
+      comment.author.toString() === req.user._id.toString();
+
+    const isModerator = ["admin", "moderator"].includes(req.user.role);
+
+    if (!isOwner && !isModerator) {
+      return res.status(403).json({
+        message: "Недостаточно прав для удаления комментария",
+      });
+    }
+
+    await ClubComment.deleteOne({ _id: id });
+
+    return res.json({
+      message: "Комментарий удалён",
+    });
+  } catch (error) {
+    console.error("deleteClubComment:", error);
+
+    return res.status(500).json({
+      message: "Не удалось удалить комментарий",
+    });
+  }
+};
+
+// PATCH /api/club/posts/:id/moderation
+export const moderateClubPost = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Некорректный ID публикации" });
+    }
+
+    if (!["published", "hidden"].includes(status)) {
+      return res.status(400).json({
+        message: "Допустимые статусы: published, hidden",
+      });
+    }
+
+    const post = await ClubPost.findByIdAndUpdate(
+      id,
+      { status },
+      { new: true, runValidators: true }
+    ).populate("author", authorFields);
+
+    if (!post) {
+      return res.status(404).json({ message: "Публикация не найдена" });
+    }
+
+    return res.json({
+      message: status === "hidden"
+        ? "Публикация скрыта"
+        : "Публикация опубликована",
+      post: getPostData(post, req.user._id),
+    });
+  } catch (error) {
+    console.error("moderateClubPost:", error);
+
+    return res.status(500).json({
+      message: "Не удалось изменить статус публикации",
+    });
+  }
+};
