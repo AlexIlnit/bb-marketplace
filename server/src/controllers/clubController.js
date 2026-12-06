@@ -466,3 +466,89 @@ export const moderateClubPost = async (req, res) => {
     });
   }
 };
+
+export const getPendingClubPosts = async (req, res) => {
+  try {
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(
+      Math.max(Number(req.query.limit) || 10, 1),
+      30
+    );
+
+    const [posts, total] = await Promise.all([
+      ClubPost.find({ status: "pending" })
+        .populate("author", authorFields)
+        .sort({ createdAt: 1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+
+      ClubPost.countDocuments({ status: "pending" }),
+    ]);
+
+    return res.json({
+      posts: posts.map((post) => ({
+        ...post,
+        likeCount: post.likes?.length || 0,
+        commentCount: 0,
+        likedByMe: false,
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit),
+        hasMore: page * limit < total,
+      },
+    });
+  } catch (error) {
+    console.error("getPendingClubPosts:", error);
+
+    return res.status(500).json({
+      message: "Не удалось загрузить публикации на модерацию",
+    });
+  }
+};
+
+export const approveClubPost = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        message: "Некорректный ID публикации",
+      });
+    }
+
+    const post = await ClubPost.findOneAndUpdate(
+      {
+        _id: id,
+        status: "pending",
+      },
+      {
+        $set: { status: "published" },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    ).populate("author", authorFields);
+
+    if (!post) {
+      return res.status(404).json({
+        message: "Публикация не найдена или уже обработана",
+      });
+    }
+
+    return res.json({
+      message: "Публикация одобрена и опубликована",
+      post: getPostData(post, req.user._id),
+    });
+  } catch (error) {
+    console.error("approveClubPost:", error);
+
+    return res.status(500).json({
+      message: "Не удалось одобрить публикацию",
+    });
+  }
+};

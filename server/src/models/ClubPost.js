@@ -49,8 +49,8 @@ const clubPostSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["published", "hidden"],
-      default: "published",
+      enum: ["pending", "published", "hidden"],
+      default: "pending",
       index: true,
     },
   },

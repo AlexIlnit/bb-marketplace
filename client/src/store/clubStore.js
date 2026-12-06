@@ -4,6 +4,16 @@ import api from "../api/axios";
 
 const useClubStore = create((set, get) => ({
   posts: [],
+  pendingPosts: [],
+moderationPagination: {
+  page: 1,
+  limit: 10,
+  total: 0,
+  pages: 0,
+  hasMore: false,
+},
+moderationLoading: false,
+moderationError: null,
   currentPost: null,
   comments: [],
   pagination: {
@@ -85,26 +95,143 @@ const useClubStore = create((set, get) => ({
   },
 
   // Создание публикации
-  createPost: async (postData) => {
-    try {
-      const response = await api.post("/club/posts", postData);
+  // Создание публикации — она ожидает модерации
+createPost: async (postData) => {
+  try {
+    const response = await api.post("/club/posts", postData);
+    const post = response.data.post;
 
+    // Не добавляем pending-публикацию в публичную ленту
+    if (post.status === "published") {
       set((state) => ({
-        posts: [response.data.post, ...state.posts],
+        posts: [post, ...state.posts],
         pagination: {
           ...state.pagination,
           total: state.pagination.total + 1,
         },
       }));
-
-      return response.data.post;
-    } catch (error) {
-      throw new Error(
-        error.response?.data?.message ||
-          "Не удалось создать публикацию"
-      );
     }
-  },
+
+    return post;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.message ||
+        "Не удалось создать публикацию"
+    );
+  }
+},
+
+// Загрузка публикаций, ожидающих модерации
+fetchPendingPosts: async ({
+  page = 1,
+  limit = 10,
+  append = false,
+} = {}) => {
+  set({
+    moderationLoading: true,
+    moderationError: null,
+  });
+
+  try {
+    const response = await api.get("/club/moderation", {
+      params: { page, limit },
+    });
+
+    const data = response.data;
+
+    set((state) => ({
+      pendingPosts: append
+        ? [
+            ...state.pendingPosts,
+            ...(data.posts || []).filter(
+              (post) =>
+                !state.pendingPosts.some(
+                  (item) => item._id === post._id
+                )
+            ),
+          ]
+        : data.posts || [],
+
+      moderationPagination:
+        data.pagination || state.moderationPagination,
+
+      moderationLoading: false,
+      moderationError: null,
+    }));
+
+    return data;
+  } catch (error) {
+    const message =
+      error.response?.data?.message ||
+      "Не удалось загрузить очередь модерации";
+
+    set({
+      moderationLoading: false,
+      moderationError: message,
+    });
+
+    throw new Error(message);
+  }
+},
+
+
+// Одобрение публикации
+approvePendingPost: async (id) => {
+  try {
+    const response = await api.patch(
+      `/club/posts/${id}/approve`
+    );
+
+    set((state) => ({
+      pendingPosts: state.pendingPosts.filter(
+        (post) => post._id !== id
+      ),
+
+      moderationPagination: {
+        ...state.moderationPagination,
+        total: Math.max(
+          0,
+          state.moderationPagination.total - 1
+        ),
+      },
+    }));
+
+    return response.data.post;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.message ||
+        "Не удалось одобрить публикацию"
+    );
+  }
+},
+
+// Удаление публикации из очереди модерации
+deletePendingPost: async (id) => {
+  try {
+    await api.delete(`/club/moderation/${id}`);
+
+    set((state) => ({
+      pendingPosts: state.pendingPosts.filter(
+        (post) => post._id !== id
+      ),
+
+      moderationPagination: {
+        ...state.moderationPagination,
+        total: Math.max(
+          0,
+          state.moderationPagination.total - 1
+        ),
+      },
+    }));
+
+    return true;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.message ||
+        "Не удалось удалить публикацию"
+    );
+  }
+},
 
   // Получение одной публикации
   fetchPost: async (id) => {
@@ -289,6 +416,16 @@ const useClubStore = create((set, get) => ({
   resetClub: () =>
     set({
       posts: [],
+      pendingPosts: [],
+moderationPagination: {
+  page: 1,
+  limit: 10,
+  total: 0,
+  pages: 0,
+  hasMore: false,
+},
+moderationLoading: false,
+moderationError: null,
       currentPost: null,
       comments: [],
       pagination: {

@@ -1,3 +1,4 @@
+
 import express from "express";
 
 import {
@@ -17,16 +18,18 @@ import {
   createClubComment,
   deleteClubComment,
   moderateClubPost,
+  getPendingClubPosts,
+  approveClubPost,
 } from "../controllers/clubController.js";
 
 const router = express.Router();
 
-// Публичная лента
+// Публичная лента — только одобренные публикации
 router.get("/posts", optionalAuthMiddleware, getClubPosts);
 router.get("/posts/:id", optionalAuthMiddleware, getClubPost);
 router.get("/posts/:id/comments", optionalAuthMiddleware, getClubComments);
 
-// Публикации
+// Создание публикации — новая публикация получает статус pending
 router.post(
   "/posts",
   authMiddleware,
@@ -34,10 +37,43 @@ router.post(
   createClubPost
 );
 
+// Очередь модерации — только администратор и модератор
+router.get(
+  "/moderation",
+  authMiddleware,
+  moderatorOrAdmin,
+  getPendingClubPosts
+);
+
+// Одобрение публикации
+router.patch(
+  "/posts/:id/approve",
+  authMiddleware,
+  moderatorOrAdmin,
+  approveClubPost
+);
+
+// Удаление из очереди модерации
+router.delete(
+  "/moderation/:id",
+  authMiddleware,
+  moderatorOrAdmin,
+  deleteClubPost
+);
+
+// Удаление публикации владельцем, администратором или модератором
 router.delete(
   "/posts/:id",
   authMiddleware,
   deleteClubPost
+);
+
+// Изменение статуса публикации модератором
+router.patch(
+  "/posts/:id/moderation",
+  authMiddleware,
+  moderatorOrAdmin,
+  moderateClubPost
 );
 
 // Лайки
@@ -60,14 +96,6 @@ router.delete(
   "/comments/:id",
   authMiddleware,
   deleteClubComment
-);
-
-// Модерация
-router.patch(
-  "/posts/:id/moderation",
-  authMiddleware,
-  moderatorOrAdmin,
-  moderateClubPost
 );
 
 export default router;

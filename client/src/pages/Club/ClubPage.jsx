@@ -5,6 +5,7 @@ import { Helmet } from "react-helmet-async";
 
 import MainLayout from "../../layouts/MainLayout";
 import useClubStore from "../../store/clubStore";
+import { useAuthStore } from "../../store/authStore";
 
 import {
   UsersRound,
@@ -29,6 +30,9 @@ import {
   Image as ImageIcon,
   RefreshCw,
   AlertCircle,
+  ShieldCheck,
+Check,
+Trash2,
 } from "lucide-react";
 import { uploadImage } from "../../api/uploadApi";
 
@@ -158,19 +162,33 @@ function LoadingCard() {
 
 export default function Club() {
   const {
-    posts,
-    pagination,
-    loading,
-    loadingMore,
-    error,
-    comments,
-    fetchPosts,
-    loadMore,
-    createPost,
-    toggleLike,
-    fetchComments,
-    createComment,
-  } = useClubStore();
+  posts,
+  pagination,
+  loading,
+  loadingMore,
+  error,
+  comments,
+
+  pendingPosts,
+  moderationPagination,
+  moderationLoading,
+  moderationError,
+
+  fetchPosts,
+  loadMore,
+  createPost,
+  toggleLike,
+  fetchComments,
+  createComment,
+
+  fetchPendingPosts,
+  approvePendingPost,
+  deletePendingPost,
+} = useClubStore();
+
+const user = useAuthStore((state) => state.user);
+
+const isModerator = ["admin", "moderator"].includes(user?.role);
 
   const [activeCategory, setActiveCategory] = useState("all");
   const [search, setSearch] = useState("");
@@ -197,6 +215,10 @@ export default function Club() {
 const [uploadingImages, setUploadingImages] = useState(false);
 const [uploadProgress, setUploadProgress] = useState(0);
 
+const [processingPost, setProcessingPost] = useState(null);
+const [moderationMessage, setModerationMessage] = useState("");
+const [moderationActionError, setModerationActionError] = useState("");
+
 const MAX_IMAGES = 8;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
@@ -219,6 +241,13 @@ const ALLOWED_IMAGE_TYPES = [
 
     return () => clearTimeout(timer);
   }, [activeCategory, search, fetchPosts]);
+
+  // Загрузка очереди модерации для администратора и модератора
+useEffect(() => {
+  if (isModerator) {
+    fetchPendingPosts({ page: 1, limit: 10 });
+  }
+}, [isModerator, fetchPendingPosts]);
 
   // Выбор категории
   const selectCategory = (value) => {
@@ -430,6 +459,65 @@ const clearSelectedImages = () => {
   setShowCreateModal(false);
   setActionError("");
 };
+// Одобрение публикации
+const handleApprovePost = async (postId) => {
+  try {
+    setProcessingPost(postId);
+    setModerationMessage("");
+    setModerationActionError("");
+
+    await approvePendingPost(postId);
+
+    // Обновляем публичную ленту с учётом активных фильтров
+    await fetchPosts({
+      page: 1,
+      limit: 10,
+      category: activeCategory,
+      search: search.trim(),
+    });
+
+    setModerationMessage("Публикация успешно одобрена.");
+  } catch (error) {
+    setModerationActionError(
+      error.message || "Не удалось одобрить публикацию"
+    );
+  } finally {
+    setProcessingPost(null);
+  }
+};
+
+// Удаление публикации из очереди
+const handleDeletePendingPost = async (postId) => {
+  const confirmed = window.confirm(
+    "Удалить эту публикацию без возможности восстановления?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setProcessingPost(postId);
+    setModerationMessage("");
+    setModerationActionError("");
+
+    await deletePendingPost(postId);
+
+    setModerationMessage("Публикация удалена.");
+  } catch (error) {
+    setModerationActionError(
+      error.message || "Не удалось удалить публикацию"
+    );
+  } finally {
+    setProcessingPost(null);
+  }
+};
+
+// Обновление очереди
+const handleRefreshModeration = () => {
+  fetchPendingPosts({
+    page: 1,
+    limit: 10,
+  });
+};
 
   return (
     <MainLayout>
@@ -533,6 +621,260 @@ const clearSelectedImages = () => {
               </div>
             ))}
           </section>
+
+                    {/* MODERATION PANEL */}
+          {isModerator && (
+            <section className="mb-8 overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm">
+              {/* Заголовок панели */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-linear-to-r from-[#101d3b] to-[#1764d8] px-5 py-4 text-white sm:px-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
+                    <ShieldCheck size={22} />
+                  </div>
+
+                  <div>
+                    <h2 className="font-black">
+                      Модерация клуба
+                    </h2>
+                    <p className="mt-0.5 text-xs text-blue-100">
+                      Проверка новых публикаций участников
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold">
+                    Ожидают: {moderationPagination.total}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={handleRefreshModeration}
+                    disabled={moderationLoading}
+                    title="Обновить очередь"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 transition hover:bg-white/25 disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      size={17}
+                      className={
+                        moderationLoading ? "animate-spin" : ""
+                      }
+                    />
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-4 sm:p-6">
+                {/* Сообщения */}
+                {moderationMessage && (
+                  <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+                    {moderationMessage}
+                  </div>
+                )}
+
+                {moderationActionError && (
+                  <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    <AlertCircle size={17} />
+                    <span>{moderationActionError}</span>
+
+                    <button
+                      type="button"
+                      onClick={() => setModerationActionError("")}
+                      className="ml-auto"
+                    >
+                      <X size={17} />
+                    </button>
+                  </div>
+                )}
+
+                {/* Загрузка */}
+                {moderationLoading && pendingPosts.length === 0 && (
+                  <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
+                    <Loader2 size={20} className="animate-spin" />
+                    Загружаем очередь модерации...
+                  </div>
+                )}
+
+                {/* Ошибка загрузки */}
+                {!moderationLoading && moderationError && (
+                  <div className="rounded-xl bg-rose-50 p-5 text-center">
+                    <p className="text-sm text-rose-700">
+                      {moderationError}
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={handleRefreshModeration}
+                      className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white"
+                    >
+                      Повторить
+                    </button>
+                  </div>
+                )}
+
+                {/* Пустая очередь */}
+                {!moderationLoading &&
+                  !moderationError &&
+                  pendingPosts.length === 0 && (
+                    <div className="py-10 text-center">
+                      <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                        <Check size={28} />
+                      </div>
+
+                      <h3 className="font-bold text-slate-800">
+                        Очередь пуста
+                      </h3>
+
+                      <p className="mt-1 text-sm text-slate-500">
+                        Все публикации проверены. Новых материалов пока нет.
+                      </p>
+                    </div>
+                  )}
+
+                {/* Список ожидающих публикаций */}
+                {pendingPosts.length > 0 && (
+                  <div className="space-y-4">
+                    {pendingPosts.map((post) => {
+                      const busy = processingPost === post._id;
+
+                      return (
+                        <article
+                          key={post._id}
+                          className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                        >
+                          <div className="p-4 sm:p-5">
+                            {/* Автор и дата */}
+                            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex min-w-0 items-center gap-3">
+                                <Avatar author={post.author} />
+
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-bold text-slate-900">
+                                    {getAuthorName(post.author)}
+                                  </p>
+
+                                  <p className="mt-1 text-xs text-slate-400">
+                                    {formatDate(post.createdAt)}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
+                                Ожидает проверки
+                              </span>
+                            </div>
+
+                            {/* Категория */}
+                            <div className="mb-2">
+                              <span className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
+                                {categoryLabels[post.category] ||
+                                  post.category ||
+                                  "Общее"}
+                              </span>
+                            </div>
+
+                            {/* Заголовок и текст */}
+                            <h3 className="mb-2 text-base font-black text-slate-900">
+                              {post.title}
+                            </h3>
+
+                            <p className="whitespace-pre-line wrap-break-word text-sm leading-6 text-slate-600">
+                              {post.text}
+                            </p>
+
+                            {/* Фотографии */}
+                            {post.images?.length > 0 && (
+                              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                {post.images.slice(0, 8).map((image, index) => (
+                                  <a
+                                    key={`${image}-${index}`}
+                                    href={image}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="overflow-hidden rounded-xl bg-slate-200"
+                                  >
+                                    <img
+                                      src={image}
+                                      alt={`Фото публикации ${index + 1}`}
+                                      loading="lazy"
+                                      className="aspect-square w-full object-cover transition hover:scale-105"
+                                    />
+                                  </a>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Действия */}
+                            <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleDeletePendingPost(post._id)
+                                }
+                                disabled={busy}
+                                className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-bold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                {busy ? (
+                                  <Loader2
+                                    size={16}
+                                    className="animate-spin"
+                                  />
+                                ) : (
+                                  <Trash2 size={16} />
+                                )}
+                                Удалить
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleApprovePost(post._id)
+                                }
+                                disabled={busy}
+                                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                {busy ? (
+                                  <Loader2
+                                    size={16}
+                                    className="animate-spin"
+                                  />
+                                ) : (
+                                  <Check size={17} />
+                                )}
+                                Одобрить
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+
+                    {/* Следующая страница очереди */}
+                    {moderationPagination.hasMore && (
+                      <div className="pt-2 text-center">
+                        <button
+                          type="button"
+                          disabled={moderationLoading}
+                          onClick={() =>
+                            fetchPendingPosts({
+                              page: moderationPagination.page + 1,
+                              limit: moderationPagination.limit,
+                              append: true,
+                            })
+                          }
+                          className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-600 disabled:opacity-50"
+                        >
+                          {moderationLoading
+                            ? "Загружаем..."
+                            : "Показать ещё"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
 
           <div className="grid grid-cols-1 gap-7 lg:grid-cols-[1fr_300px]">
 
