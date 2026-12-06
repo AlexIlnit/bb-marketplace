@@ -180,10 +180,13 @@ export default function Club() {
   toggleLike,
   fetchComments,
   createComment,
+  deletePost,
+  deleteComment,
 
   fetchPendingPosts,
   approvePendingPost,
   deletePendingPost,
+  
 } = useClubStore();
 
 const user = useAuthStore((state) => state.user);
@@ -218,6 +221,7 @@ const [uploadProgress, setUploadProgress] = useState(0);
 const [processingPost, setProcessingPost] = useState(null);
 const [moderationMessage, setModerationMessage] = useState("");
 const [moderationActionError, setModerationActionError] = useState("");
+const [processingComment, setProcessingComment] = useState(null);
 
 const MAX_IMAGES = 8;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
@@ -517,6 +521,53 @@ const handleRefreshModeration = () => {
     page: 1,
     limit: 10,
   });
+};
+
+// Удаление опубликованной темы модератором
+const handleDeletePublishedPost = async (post) => {
+  const confirmed = window.confirm(
+    `Удалить тему «${post.title}» вместе со всеми комментариями?`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setProcessingPost(post._id);
+    setActionError("");
+
+    await deletePost(post._id);
+
+    if (selectedPost?._id === post._id) {
+      setShowCommentsModal(false);
+      setSelectedPost(null);
+    }
+
+    setModerationMessage("Тема и её комментарии удалены.");
+  } catch (error) {
+    setActionError(error.message);
+  } finally {
+    setProcessingPost(null);
+  }
+};
+
+// Удаление комментария модератором
+const handleDeleteComment = async (comment) => {
+  const confirmed = window.confirm(
+    "Удалить этот комментарий?"
+  );
+
+  if (!confirmed || !selectedPost) return;
+
+  try {
+    setProcessingComment(comment._id);
+    setActionError("");
+
+    await deleteComment(comment._id, selectedPost._id);
+  } catch (error) {
+    setActionError(error.message);
+  } finally {
+    setProcessingComment(null);
+  }
 };
 
   return (
@@ -1046,7 +1097,24 @@ const handleRefreshModeration = () => {
                               Популярное
                             </span>
                           )}
+                        {isModerator && (
+  <button
+    type="button"
+    onClick={() => handleDeletePublishedPost(post)}
+    disabled={processingPost === post._id}
+    title="Удалить тему"
+    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 disabled:opacity-50"
+  >
+    {processingPost === post._id ? (
+      <Loader2 size={17} className="animate-spin" />
+    ) : (
+      <Trash2 size={17} />
+    )}
+  </button>
+)}
                         </div>
+
+
 
                         {/* CATEGORY */}
                         <div className="mb-3">
@@ -1615,14 +1683,32 @@ const handleRefreshModeration = () => {
 
                       <div className="min-w-0 flex-1 rounded-2xl bg-slate-50 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-bold text-slate-800">
-                            {getAuthorName(comment.author)}
-                          </span>
+  <span className="text-sm font-bold text-slate-800">
+    {getAuthorName(comment.author)}
+  </span>
 
-                          <span className="text-xs text-slate-400">
-                            {formatDate(comment.createdAt)}
-                          </span>
-                        </div>
+  <div className="flex items-center gap-2">
+    <span className="text-xs text-slate-400">
+      {formatDate(comment.createdAt)}
+    </span>
+
+    {isModerator && (
+      <button
+        type="button"
+        onClick={() => handleDeleteComment(comment)}
+        disabled={processingComment === comment._id}
+        title="Удалить комментарий"
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+      >
+        {processingComment === comment._id ? (
+          <Loader2 size={15} className="animate-spin" />
+        ) : (
+          <Trash2 size={15} />
+        )}
+      </button>
+    )}
+  </div>
+</div>
 
                         <p className="mt-2 whitespace-pre-line wrap-break-word text-sm leading-6 text-slate-600">
                           {comment.text}

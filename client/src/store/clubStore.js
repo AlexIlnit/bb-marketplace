@@ -387,6 +387,49 @@ deletePendingPost: async (id) => {
     }
   },
 
+  // Удаление комментария
+deleteComment: async (commentId, postId) => {
+  try {
+    await api.delete(`/club/comments/${commentId}`);
+
+    set((state) => ({
+      comments: state.comments.filter(
+        (comment) => comment._id !== commentId
+      ),
+
+      posts: state.posts.map((post) =>
+        post._id === postId
+          ? {
+              ...post,
+              commentCount: Math.max(
+                0,
+                (post.commentCount || 0) - 1
+              ),
+            }
+          : post
+      ),
+
+      currentPost:
+        state.currentPost?._id === postId
+          ? {
+              ...state.currentPost,
+              commentCount: Math.max(
+                0,
+                (state.currentPost.commentCount || 0) - 1
+              ),
+            }
+          : state.currentPost,
+    }));
+
+    return true;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.message ||
+        "Не удалось удалить комментарий"
+    );
+  }
+},
+
   // Удаление публикации
   deletePost: async (id) => {
     try {
