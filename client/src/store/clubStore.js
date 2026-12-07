@@ -1,21 +1,37 @@
 
 import { create } from "zustand";
 import api from "../api/axios";
+import { useAuthStore } from "./authStore";
+
+const matchesClubFilters = (post, filters = {}) => {
+  if (!post) return false;
+
+  const category = filters.category || "all";
+  const search = (filters.search || "").trim().toLowerCase();
+
+  if (category !== "all" && post.category !== category) {
+    return false;
+  }
+
+  if (search) {
+    const text = `${post.title || ""} ${post.text || ""}`.toLowerCase();
+
+    if (!text.includes(search)) {
+      return false;
+    }
+  }
+
+  return true;
+};
+
+const getId = (value) => value?.toString();
 
 const useClubStore = create((set, get) => ({
   posts: [],
   pendingPosts: [],
-moderationPagination: {
-  page: 1,
-  limit: 10,
-  total: 0,
-  pages: 0,
-  hasMore: false,
-},
-moderationLoading: false,
-moderationError: null,
   currentPost: null,
   comments: [],
+
   pagination: {
     page: 1,
     limit: 10,
@@ -24,11 +40,297 @@ moderationError: null,
     hasMore: false,
   },
 
+  moderationPagination: {
+    page: 1,
+    limit: 10,
+    total: 0,
+    pages: 0,
+    hasMore: false,
+  },
+
+  activeFilters: {
+    category: "all",
+    search: "",
+  },
+
+  processedCommentDeletes: [],
+
   loading: false,
   loadingMore: false,
   error: null,
 
-  // Загрузка публикаций
+  moderationLoading: false,
+  moderationError: null,
+
+  // ==========================================
+  // SOCKET.IO: обработка событий клуба
+  // ==========================================
+
+  handleSocketEvent: (event, payload = {}) => {
+    const currentUserId = getId(
+      useAuthStore.getState().user?._id
+    );
+
+    set((state) => {
+      switch (event) {
+        // Новая опубликованная публикация
+        case "club:post:created": {
+          const post = payload.post;
+
+          if (!post?._id) return state;
+
+          const exists = state.posts.some(
+            (item) => item._id === post._id
+          );
+
+          if (exists) return state;
+
+          if (!matchesClubFilters(post, state.activeFilters)) {
+            return state;
+          }
+
+          return {
+            posts: [post, ...state.posts],
+
+            pagination: {
+              ...state.pagination,
+              total: state.pagination.total + 1,
+            },
+          };
+        }
+
+        // Одобрение публикации
+        case "club:post:approved": {
+          const post = payload.post;
+
+          if (!post?._id) return state;
+
+          const wasPending = state.pendingPosts.some(
+            (item) => item._id === post._id
+          );
+
+          const alreadyPublished = state.posts.some(
+            (item) => item._id === post._id
+          );
+
+          const shouldShow = matchesClubFilters(
+            post,
+            state.activeFilters
+          );
+
+          return {
+            pendingPosts: state.pendingPosts.filter(
+              (item) => item._id !== post._id
+            ),
+
+            posts: shouldShow
+              ? [
+                  post,
+                  ...state.posts.filter(
+                    (item) => item._id !== post._id
+                  ),
+                ]
+              : state.posts,
+
+            moderationPagination: {
+              ...state.moderationPagination,
+              total: wasPending
+                ? Math.max(
+                    0,
+                    state.moderationPagination.total - 1
+                  )
+                : state.moderationPagination.total,
+            },
+
+            pagination: {
+              ...state.pagination,
+              total:
+                !alreadyPublished && shouldShow
+                  ? state.pagination.total + 1
+                  : state.pagination.total,
+            },
+          };
+        }
+
+        // Скрытие или удаление публикации
+        case "club:post:hidden":
+        case "club:post:deleted": {
+          const postId = payload.postId;
+
+          if (!postId) return state;
+
+          const existed = state.posts.some(
+            (item) => item._id === postId
+          );
+
+          const wasPending = state.pendingPosts.some(
+            (item) => item._id === postId
+          );
+
+          const currentPostDeleted =
+            state.currentPost?._id === postId;
+
+          return {
+            posts: state.posts.filter(
+              (item) => item._id !== postId
+            ),
+
+            pendingPosts: state.pendingPosts.filter(
+              (item) => item._id !== postId
+            ),
+
+            currentPost: currentPostDeleted
+              ? null
+              : state.currentPost,
+
+            comments: currentPostDeleted
+              ? []
+              : state.comments,
+
+            pagination: {
+              ...state.pagination,
+              total: existed
+                ? Math.max(0, state.pagination.total - 1)
+                : state.pagination.total,
+            },
+
+            moderationPagination: {
+              ...state.moderationPagination,
+              total: wasPending
+                ? Math.max(
+                    0,
+                    state.moderationPagination.total - 1
+                  )
+                : state.moderationPagination.total,
+            },
+          };
+        }
+
+        // Лайки
+        case "club:post:liked":
+        case "club:post:unliked": {
+          const { postId, userId, likeCount } = payload;
+
+          if (!postId) return state;
+
+          const isLiked = event === "club:post:liked";
+
+          const updatePost = (post) => {
+            if (post._id !== postId) return post;
+
+            return {
+              ...post,
+              likeCount,
+              likedByMe:
+                getId(userId) === currentUserId
+                  ? isLiked
+                  : post.likedByMe,
+            };
+          };
+
+          return {
+            posts: state.posts.map(updatePost),
+
+            currentPost: state.currentPost
+              ? updatePost(state.currentPost)
+              : null,
+          };
+        }
+
+        // Новый комментарий
+        case "club:comment:created": {
+          const { postId, comment } = payload;
+
+          if (!comment?._id || !postId) return state;
+
+          const alreadyExists = state.comments.some(
+            (item) => item._id === comment._id
+          );
+
+          return {
+            comments: alreadyExists
+              ? state.comments
+              : [...state.comments, comment],
+
+            posts: state.posts.map((post) =>
+              post._id === postId
+                ? {
+                    ...post,
+                    commentCount:
+                      (post.commentCount || 0) +
+                      (alreadyExists ? 0 : 1),
+                  }
+                : post
+            ),
+
+            currentPost:
+              state.currentPost?._id === postId
+                ? {
+                    ...state.currentPost,
+                    commentCount:
+                      (state.currentPost.commentCount || 0) +
+                      (alreadyExists ? 0 : 1),
+                  }
+                : state.currentPost,
+          };
+        }
+
+        // Удаление комментария
+        case "club:comment:deleted": {
+          const { commentId, postId } = payload;
+
+          if (!commentId || !postId) return state;
+
+          const alreadyProcessed =
+            state.processedCommentDeletes.includes(commentId);
+
+          if (alreadyProcessed) return state;
+
+          return {
+            comments: state.comments.filter(
+              (item) => item._id !== commentId
+            ),
+
+            processedCommentDeletes: [
+              ...state.processedCommentDeletes.slice(-99),
+              commentId,
+            ],
+
+            posts: state.posts.map((post) =>
+              post._id === postId
+                ? {
+                    ...post,
+                    commentCount: Math.max(
+                      0,
+                      (post.commentCount || 0) - 1
+                    ),
+                  }
+                : post
+            ),
+
+            currentPost:
+              state.currentPost?._id === postId
+                ? {
+                    ...state.currentPost,
+                    commentCount: Math.max(
+                      0,
+                      (state.currentPost.commentCount || 0) - 1
+                    ),
+                  }
+                : state.currentPost,
+          };
+        }
+
+        default:
+          return state;
+      }
+    });
+  },
+
+  // ==========================================
+  // ПУБЛИКАЦИИ
+  // ==========================================
+
   fetchPosts: async ({
     page = 1,
     limit = 10,
@@ -37,13 +339,26 @@ moderationError: null,
     append = false,
   } = {}) => {
     set({
-      ...(append ? { loadingMore: true } : { loading: true }),
+      ...(append
+        ? { loadingMore: true }
+        : { loading: true }),
+
       error: null,
+
+      activeFilters: {
+        category,
+        search,
+      },
     });
 
     try {
       const response = await api.get("/club/posts", {
-        params: { page, limit, category, search },
+        params: {
+          page,
+          limit,
+          category,
+          search,
+        },
       });
 
       const data = response.data;
@@ -62,6 +377,7 @@ moderationError: null,
           : data.posts || [],
 
         pagination: data.pagination || state.pagination,
+
         loading: false,
         loadingMore: false,
       }));
@@ -80,13 +396,13 @@ moderationError: null,
     }
   },
 
-  // Следующая страница
   loadMore: async (filters = {}) => {
-    const { pagination, loadingMore } = get();
+    const { pagination, loadingMore, activeFilters } = get();
 
     if (loadingMore || !pagination.hasMore) return;
 
     return get().fetchPosts({
+      ...activeFilters,
       ...filters,
       page: pagination.page + 1,
       limit: pagination.limit,
@@ -94,151 +410,239 @@ moderationError: null,
     });
   },
 
-  // Создание публикации
-  // Создание публикации — она ожидает модерации
-createPost: async (postData) => {
-  try {
-    const response = await api.post("/club/posts", postData);
-    const post = response.data.post;
+  createPost: async (postData) => {
+    try {
+      const response = await api.post("/club/posts", postData);
+      const post = response.data.post;
 
-    // Не добавляем pending-публикацию в публичную ленту
-    if (post.status === "published") {
+      if (!post) {
+        throw new Error(
+          "Сервер не вернул созданную публикацию"
+        );
+      }
+
+      set((state) => {
+        if (post.status === "published") {
+          const exists = state.posts.some(
+            (item) => item._id === post._id
+          );
+
+          const shouldShow = matchesClubFilters(
+            post,
+            state.activeFilters
+          );
+
+          return {
+            posts:
+              shouldShow && !exists
+                ? [post, ...state.posts]
+                : state.posts,
+
+            pagination: {
+              ...state.pagination,
+              total:
+                shouldShow && !exists
+                  ? state.pagination.total + 1
+                  : state.pagination.total,
+            },
+          };
+        }
+
+        const exists = state.pendingPosts.some(
+          (item) => item._id === post._id
+        );
+
+        return {
+          pendingPosts: exists
+            ? state.pendingPosts
+            : [post, ...state.pendingPosts],
+
+          moderationPagination: {
+            ...state.moderationPagination,
+            total: exists
+              ? state.moderationPagination.total
+              : state.moderationPagination.total + 1,
+          },
+        };
+      });
+
+      return post;
+    } catch (error) {
+      throw new Error(
+        error.response?.data?.message ||
+          error.message ||
+          "Не удалось создать публикацию"
+      );
+    }
+  },
+
+  // ==========================================
+  // МОДЕРАЦИЯ
+  // ==========================================
+
+  fetchPendingPosts: async ({
+    page = 1,
+    limit = 10,
+    append = false,
+  } = {}) => {
+    set({
+      moderationLoading: true,
+      moderationError: null,
+    });
+
+    try {
+      const response = await api.get("/club/moderation", {
+        params: { page, limit },
+      });
+
+      const data = response.data;
+
       set((state) => ({
-        posts: [post, ...state.posts],
-        pagination: {
-          ...state.pagination,
-          total: state.pagination.total + 1,
+        pendingPosts: append
+          ? [
+              ...state.pendingPosts,
+              ...(data.posts || []).filter(
+                (post) =>
+                  !state.pendingPosts.some(
+                    (item) => item._id === post._id
+                  )
+              ),
+            ]
+          : data.posts || [],
+
+        moderationPagination:
+          data.pagination || state.moderationPagination,
+
+        moderationLoading: false,
+        moderationError: null,
+      }));
+
+      return data;
+    } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        "Не удалось загрузить очередь модерации";
+
+      set({
+        moderationLoading: false,
+        moderationError: message,
+      });
+
+      throw new Error(message);
+    }
+  },
+
+  approvePendingPost: async (id) => {
+    try {
+      const response = await api.patch(
+        `/club/posts/${id}/approve`
+      );
+
+      const approvedPost = response.data.post;
+
+      if (!approvedPost) {
+        throw new Error(
+          "Сервер не вернул одобренную публикацию"
+        );
+      }
+
+      set((state) => {
+        const wasPending = state.pendingPosts.some(
+          (post) => post._id === id
+        );
+
+        const alreadyPublished = state.posts.some(
+          (post) => post._id === id
+        );
+
+        const shouldShow = matchesClubFilters(
+          approvedPost,
+          state.activeFilters
+        );
+
+        return {
+          pendingPosts: state.pendingPosts.filter(
+            (post) => post._id !== id
+          ),
+
+          posts: shouldShow
+            ? [
+                approvedPost,
+                ...state.posts.filter(
+                  (post) => post._id !== id
+                ),
+              ]
+            : state.posts,
+
+          moderationPagination: {
+            ...state.moderationPagination,
+            total: wasPending
+              ? Math.max(
+                  0,
+                  state.moderationPagination.total - 1
+                )
+              : state.moderationPagination.total,
+          },
+
+          pagination: {
+            ...state.pagination,
+            total:
+              !alreadyPublished && shouldShow
+                ? state.pagination.total + 1
+                : state.pagination.total,
+          },
+        };
+      });
+
+      return approvedPost;
+    } catch (error) {
+      throw new Error(
+        error.response?.data?.message ||
+          error.message ||
+          "Не удалось одобрить публикацию"
+      );
+    }
+  },
+
+  deletePendingPost: async (id) => {
+    try {
+      await api.delete(`/club/moderation/${id}`);
+
+      set((state) => ({
+        pendingPosts: state.pendingPosts.filter(
+          (post) => post._id !== id
+        ),
+
+        moderationPagination: {
+          ...state.moderationPagination,
+          total: Math.max(
+            0,
+            state.moderationPagination.total - 1
+          ),
         },
       }));
+
+      return true;
+    } catch (error) {
+      throw new Error(
+        error.response?.data?.message ||
+          error.message ||
+          "Не удалось удалить публикацию"
+      );
     }
+  },
 
-    return post;
-  } catch (error) {
-    throw new Error(
-      error.response?.data?.message ||
-        "Не удалось создать публикацию"
-    );
-  }
-},
+  // ==========================================
+  // ОТДЕЛЬНАЯ ПУБЛИКАЦИЯ
+  // ==========================================
 
-// Загрузка публикаций, ожидающих модерации
-fetchPendingPosts: async ({
-  page = 1,
-  limit = 10,
-  append = false,
-} = {}) => {
-  set({
-    moderationLoading: true,
-    moderationError: null,
-  });
-
-  try {
-    const response = await api.get("/club/moderation", {
-      params: { page, limit },
-    });
-
-    const data = response.data;
-
-    set((state) => ({
-      pendingPosts: append
-        ? [
-            ...state.pendingPosts,
-            ...(data.posts || []).filter(
-              (post) =>
-                !state.pendingPosts.some(
-                  (item) => item._id === post._id
-                )
-            ),
-          ]
-        : data.posts || [],
-
-      moderationPagination:
-        data.pagination || state.moderationPagination,
-
-      moderationLoading: false,
-      moderationError: null,
-    }));
-
-    return data;
-  } catch (error) {
-    const message =
-      error.response?.data?.message ||
-      "Не удалось загрузить очередь модерации";
-
-    set({
-      moderationLoading: false,
-      moderationError: message,
-    });
-
-    throw new Error(message);
-  }
-},
-
-
-// Одобрение публикации
-approvePendingPost: async (id) => {
-  try {
-    const response = await api.patch(
-      `/club/posts/${id}/approve`
-    );
-
-    set((state) => ({
-      pendingPosts: state.pendingPosts.filter(
-        (post) => post._id !== id
-      ),
-
-      moderationPagination: {
-        ...state.moderationPagination,
-        total: Math.max(
-          0,
-          state.moderationPagination.total - 1
-        ),
-      },
-    }));
-
-    return response.data.post;
-  } catch (error) {
-    throw new Error(
-      error.response?.data?.message ||
-        "Не удалось одобрить публикацию"
-    );
-  }
-},
-
-// Удаление публикации из очереди модерации
-deletePendingPost: async (id) => {
-  try {
-    await api.delete(`/club/moderation/${id}`);
-
-    set((state) => ({
-      pendingPosts: state.pendingPosts.filter(
-        (post) => post._id !== id
-      ),
-
-      moderationPagination: {
-        ...state.moderationPagination,
-        total: Math.max(
-          0,
-          state.moderationPagination.total - 1
-        ),
-      },
-    }));
-
-    return true;
-  } catch (error) {
-    throw new Error(
-      error.response?.data?.message ||
-        "Не удалось удалить публикацию"
-    );
-  }
-},
-
-  // Получение одной публикации
   fetchPost: async (id) => {
     try {
       const response = await api.get(`/club/posts/${id}`);
 
-      set({ currentPost: response.data.post });
+      set({
+        currentPost: response.data.post,
+      });
 
       return response.data.post;
     } catch (error) {
@@ -249,16 +653,24 @@ deletePendingPost: async (id) => {
     }
   },
 
-  // Лайк
+  // ==========================================
+  // ЛАЙКИ
+  // ==========================================
+
   toggleLike: async (id) => {
-    const post = get().posts.find((item) => item._id === id);
+    const state = get();
+
+    const post =
+      state.posts.find((item) => item._id === id) ||
+      (state.currentPost?._id === id
+        ? state.currentPost
+        : null);
 
     if (!post) return;
 
     const previousLiked = Boolean(post.likedByMe);
     const previousCount = post.likeCount || 0;
 
-    // Оптимистичное обновление
     const updatePost = (item) =>
       item._id === id
         ? {
@@ -273,6 +685,7 @@ deletePendingPost: async (id) => {
 
     set((state) => ({
       posts: state.posts.map(updatePost),
+
       currentPost:
         state.currentPost?._id === id
           ? updatePost(state.currentPost)
@@ -280,7 +693,9 @@ deletePendingPost: async (id) => {
     }));
 
     try {
-      const response = await api.post(`/club/posts/${id}/like`);
+      const response = await api.post(
+        `/club/posts/${id}/like`
+      );
 
       set((state) => ({
         posts: state.posts.map((item) =>
@@ -292,6 +707,7 @@ deletePendingPost: async (id) => {
               }
             : item
         ),
+
         currentPost:
           state.currentPost?._id === id
             ? {
@@ -304,7 +720,6 @@ deletePendingPost: async (id) => {
 
       return response.data;
     } catch (error) {
-      // Откат при ошибке
       set((state) => ({
         posts: state.posts.map((item) =>
           item._id === id
@@ -315,6 +730,7 @@ deletePendingPost: async (id) => {
               }
             : item
         ),
+
         currentPost:
           state.currentPost?._id === id
             ? {
@@ -332,14 +748,20 @@ deletePendingPost: async (id) => {
     }
   },
 
-  // Получение комментариев
+  // ==========================================
+  // КОММЕНТАРИИ
+  // ==========================================
+
   fetchComments: async (postId) => {
     try {
       const response = await api.get(
         `/club/posts/${postId}/comments`
       );
 
-      set({ comments: response.data.comments || [] });
+      set({
+        comments: response.data.comments || [],
+        processedCommentDeletes: [],
+      });
 
       return response.data.comments;
     } catch (error) {
@@ -350,7 +772,6 @@ deletePendingPost: async (id) => {
     }
   },
 
-  // Добавление комментария
   createComment: async (postId, text) => {
     try {
       const response = await api.post(
@@ -358,27 +779,40 @@ deletePendingPost: async (id) => {
         { text }
       );
 
-      set((state) => ({
-        comments: [...state.comments, response.data.comment],
-        posts: state.posts.map((post) =>
-          post._id === postId
-            ? {
-                ...post,
-                commentCount: (post.commentCount || 0) + 1,
-              }
-            : post
-        ),
-        currentPost:
-          state.currentPost?._id === postId
-            ? {
-                ...state.currentPost,
-                commentCount:
-                  (state.currentPost.commentCount || 0) + 1,
-              }
-            : state.currentPost,
-      }));
+      const comment = response.data.comment;
 
-      return response.data.comment;
+      set((state) => {
+        const exists = state.comments.some(
+          (item) => item._id === comment._id
+        );
+
+        if (exists) return state;
+
+        return {
+          comments: [...state.comments, comment],
+
+          posts: state.posts.map((post) =>
+            post._id === postId
+              ? {
+                  ...post,
+                  commentCount:
+                    (post.commentCount || 0) + 1,
+                }
+              : post
+          ),
+
+          currentPost:
+            state.currentPost?._id === postId
+              ? {
+                  ...state.currentPost,
+                  commentCount:
+                    (state.currentPost.commentCount || 0) + 1,
+                }
+              : state.currentPost,
+        };
+      });
+
+      return comment;
     } catch (error) {
       throw new Error(
         error.response?.data?.message ||
@@ -387,65 +821,97 @@ deletePendingPost: async (id) => {
     }
   },
 
-  // Удаление комментария
-deleteComment: async (commentId, postId) => {
-  try {
-    await api.delete(`/club/comments/${commentId}`);
+  deleteComment: async (commentId, postId) => {
+    try {
+      await api.delete(`/club/comments/${commentId}`);
 
-    set((state) => ({
-      comments: state.comments.filter(
-        (comment) => comment._id !== commentId
-      ),
+      set((state) => {
+        if (
+          state.processedCommentDeletes.includes(commentId)
+        ) {
+          return state;
+        }
 
-      posts: state.posts.map((post) =>
-        post._id === postId
-          ? {
-              ...post,
-              commentCount: Math.max(
-                0,
-                (post.commentCount || 0) - 1
-              ),
-            }
-          : post
-      ),
+        return {
+          comments: state.comments.filter(
+            (comment) => comment._id !== commentId
+          ),
 
-      currentPost:
-        state.currentPost?._id === postId
-          ? {
-              ...state.currentPost,
-              commentCount: Math.max(
-                0,
-                (state.currentPost.commentCount || 0) - 1
-              ),
-            }
-          : state.currentPost,
-    }));
+          processedCommentDeletes: [
+            ...state.processedCommentDeletes.slice(-99),
+            commentId,
+          ],
 
-    return true;
-  } catch (error) {
-    throw new Error(
-      error.response?.data?.message ||
-        "Не удалось удалить комментарий"
-    );
-  }
-},
+          posts: state.posts.map((post) =>
+            post._id === postId
+              ? {
+                  ...post,
+                  commentCount: Math.max(
+                    0,
+                    (post.commentCount || 0) - 1
+                  ),
+                }
+              : post
+          ),
 
-  // Удаление публикации
+          currentPost:
+            state.currentPost?._id === postId
+              ? {
+                  ...state.currentPost,
+                  commentCount: Math.max(
+                    0,
+                    (state.currentPost.commentCount || 0) - 1
+                  ),
+                }
+              : state.currentPost,
+        };
+      });
+
+      return true;
+    } catch (error) {
+      throw new Error(
+        error.response?.data?.message ||
+          "Не удалось удалить комментарий"
+      );
+    }
+  },
+
+  // ==========================================
+  // УДАЛЕНИЕ ПУБЛИКАЦИИ
+  // ==========================================
+
   deletePost: async (id) => {
     try {
       await api.delete(`/club/posts/${id}`);
 
-      set((state) => ({
-        posts: state.posts.filter((post) => post._id !== id),
-        currentPost:
-          state.currentPost?._id === id
-            ? null
-            : state.currentPost,
-        pagination: {
-          ...state.pagination,
-          total: Math.max(0, state.pagination.total - 1),
-        },
-      }));
+      set((state) => {
+        const existed = state.posts.some(
+          (post) => post._id === id
+        );
+
+        return {
+          posts: state.posts.filter(
+            (post) => post._id !== id
+          ),
+
+          currentPost:
+            state.currentPost?._id === id
+              ? null
+              : state.currentPost,
+
+          comments:
+            state.currentPost?._id === id
+              ? []
+              : state.comments,
+
+          pagination: {
+            ...state.pagination,
+            total: existed
+              ? Math.max(0, state.pagination.total - 1)
+              : state.pagination.total,
+          },
+        };
+      });
 
       return true;
     } catch (error) {
@@ -456,21 +922,17 @@ deleteComment: async (commentId, postId) => {
     }
   },
 
+  // ==========================================
+  // СБРОС СОСТОЯНИЯ
+  // ==========================================
+
   resetClub: () =>
     set({
       posts: [],
       pendingPosts: [],
-moderationPagination: {
-  page: 1,
-  limit: 10,
-  total: 0,
-  pages: 0,
-  hasMore: false,
-},
-moderationLoading: false,
-moderationError: null,
       currentPost: null,
       comments: [],
+
       pagination: {
         page: 1,
         limit: 10,
@@ -478,7 +940,28 @@ moderationError: null,
         pages: 0,
         hasMore: false,
       },
+
+      moderationPagination: {
+        page: 1,
+        limit: 10,
+        total: 0,
+        pages: 0,
+        hasMore: false,
+      },
+
+      activeFilters: {
+        category: "all",
+        search: "",
+      },
+
+      processedCommentDeletes: [],
+
+      loading: false,
+      loadingMore: false,
       error: null,
+
+      moderationLoading: false,
+      moderationError: null,
     }),
 }));
 
