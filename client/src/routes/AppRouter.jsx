@@ -31,6 +31,7 @@ const Offer = lazy(() => import("../pages/Offer"));
 const Rules = lazy(() => import("../pages/Rules"));
 const Copyright = lazy(() => import("../pages/Copyright"));
 const NotFound = lazy(() => import("../pages/NotFound"));
+const Sitemap = lazy(() => import("../pages/Sitemap"));
 
 
 const CategoryPage = lazy(() => import("../pages/category/CategoryPage"));
@@ -152,6 +153,7 @@ export default function AppRouter() {
         <Route path="/offer" element={<Offer />}/>
         <Route path="/rules" element={<Rules />}/>
         <Route path="/copyright" element={<Copyright />}/>
+        <Route path="/sitemap" element={<Sitemap />} />
 
         <Route
           path="/admin"

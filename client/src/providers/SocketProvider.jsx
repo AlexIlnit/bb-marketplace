@@ -7,6 +7,7 @@ import useClubStore from "../store/clubStore";
 
 const CLUB_EVENTS = [
   "club:post:created",
+  "club:post:pending",
   "club:post:approved",
   "club:post:hidden",
   "club:post:deleted",
@@ -18,42 +19,67 @@ const CLUB_EVENTS = [
 
 export default function SocketProvider({ children }) {
   useEffect(() => {
+    const initialAuth = useAuthStore.getState();
+
     let currentUserId =
-      useAuthStore.getState().user?._id?.toString() || null;
+      initialAuth.user?._id?.toString() || null;
+
+    let currentToken =
+      initialAuth.token || localStorage.getItem("token") || null;
+
+    // ==========================================
+    // ПОДГОТОВКА АВТОРИЗАЦИИ SOCKET
+    // ==========================================
+
+    const updateSocketAuth = () => {
+      const auth = useAuthStore.getState();
+
+      const token =
+        auth.token || localStorage.getItem("token") || null;
+
+      socket.auth = {
+        token,
+      };
+
+      return {
+        userId: auth.user?._id?.toString() || null,
+        token,
+      };
+    };
 
     // ==========================================
     // ПОДКЛЮЧЕНИЕ
     // ==========================================
+const isDev = import.meta.env.DEV;
 
-    const handleConnect = () => {
-      const user = useAuthStore.getState().user;
+const handleConnect = () => {
+  if (!isDev) return;
 
-      if (user?._id) {
-        socket.emit("addUser", user._id);
+  const user = useAuthStore.getState().user;
 
-        console.log(
-          "🟢 Socket connected:",
-          user._id
-        );
-      } else {
-        console.log("🟢 Socket connected: guest");
-      }
-    };
+  console.log(
+    "🟢 Socket connected:",
+    user?._id || "guest"
+  );
+};
 
-    const handleConnectError = (error) => {
-      console.error(
-        "🔴 Socket connection error:",
-        error.message
-      );
-    };
+const handleConnectError = (error) => {
+  if (!isDev) return;
 
-    const handleDisconnect = (reason) => {
-      console.log(
-        "🟡 Socket disconnected:",
-        reason
-      );
-    };
+  console.error(
+    "🔴 Socket connection error:",
+    error.message
+  );
+};
 
+const handleDisconnect = (reason) => {
+  if (!isDev) return;
+
+  console.log(
+    "🟡 Socket disconnected:",
+    reason
+  );
+};
     // ==========================================
     // REALTIME: КЛУБ ZEO
     // ==========================================
@@ -68,7 +94,6 @@ export default function SocketProvider({ children }) {
       };
 
       clubHandlers[event] = handler;
-
       socket.on(event, handler);
     });
 
@@ -81,25 +106,34 @@ export default function SocketProvider({ children }) {
     socket.on("disconnect", handleDisconnect);
 
     // ==========================================
-    // АВТОРИЗАЦИЯ / ВЫХОД
+    // АВТОРИЗАЦИЯ / ВЫХОД / ОБНОВЛЕНИЕ ТОКЕНА
     // ==========================================
 
     const unsubscribe = useAuthStore.subscribe((state) => {
       const nextUserId =
         state.user?._id?.toString() || null;
 
-      if (nextUserId === currentUserId) {
+      const nextToken =
+        state.token || localStorage.getItem("token") || null;
+
+      // Важно учитывать не только смену пользователя,
+      // но и обновление JWT у того же пользователя.
+      if (
+        nextUserId === currentUserId &&
+        nextToken === currentToken
+      ) {
         return;
       }
 
       currentUserId = nextUserId;
+      currentToken = nextToken;
 
-      // Отключаем старую пользовательскую сессию
-      if (socket.connected) {
-        socket.disconnect();
-      }
+      socket.auth = {
+        token: nextToken,
+      };
 
-      // Подключаем новую сессию
+      // Переподключаемся с новыми данными авторизации.
+      socket.disconnect();
       socket.connect();
     });
 
@@ -107,10 +141,10 @@ export default function SocketProvider({ children }) {
     // ПЕРВОЕ ПОДКЛЮЧЕНИЕ
     // ==========================================
 
+    updateSocketAuth();
+
     if (!socket.connected) {
       socket.connect();
-    } else {
-      handleConnect();
     }
 
     // ==========================================

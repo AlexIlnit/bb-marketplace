@@ -258,21 +258,31 @@ export const createClubPost = async (req, res) => {
       ),
     });
 
-    await post.populate("author", authorFields);
+   await post.populate("author", authorFields);
 
-    const result = getPostData(post, req.user._id);
+const result = getPostData(post, req.user._id);
 
-    // Публикуем событие только для опубликованной темы
-    if (result.status === "published") {
-      emitClubEvent(req, "club:post:created", {
-        post: result,
-      });
-    }
+if (result.status === "published") {
+  emitClubEvent(req, "club:post:created", {
+    post: result,
+  });
+}
 
-    return res.status(201).json({
-      message: "Публикация создана",
-      post: result,
-    });
+if (result.status === "pending") {
+  const io = req.app.get("io");
+
+  io?.to("club:moderators").emit("club:post:pending", {
+    post: result,
+  });
+}
+
+return res.status(201).json({
+  message:
+    result.status === "pending"
+      ? "Публикация отправлена на модерацию"
+      : "Публикация создана",
+  post: result,
+});
   } catch (error) {
     console.error("createClubPost:", error);
 
@@ -577,6 +587,7 @@ export const deleteClubComment = async (req, res) => {
 
 // PATCH /api/club/posts/:id/moderation
 
+
 export const moderateClubPost = async (req, res) => {
   try {
     const { id } = req.params;
@@ -594,15 +605,25 @@ export const moderateClubPost = async (req, res) => {
       });
     }
 
-    const post = await ClubPost.findByIdAndUpdate(
-      id,
-      { status },
-      { new: true, runValidators: true }
+    const post = await ClubPost.findOneAndUpdate(
+      {
+        _id: id,
+        status: {
+          $in: ["published", "hidden"],
+          $ne: status,
+        },
+      },
+      { $set: { status } },
+      {
+        new: true,
+        runValidators: true,
+      }
     ).populate("author", authorFields);
 
     if (!post) {
       return res.status(404).json({
-        message: "Публикация не найдена",
+        message:
+          "Публикация не найдена или её статус уже изменён",
       });
     }
 

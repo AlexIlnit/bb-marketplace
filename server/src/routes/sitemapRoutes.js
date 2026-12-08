@@ -1,112 +1,248 @@
+
 import express from "express";
+
 import Listing from "../models/Listing.js";
 import Category from "../models/Category.js";
+
 import { slugify } from "../utils/slugify.js";
 
 const router = express.Router();
 
 const SITE_URL = "https://zeo.by";
 
+// =====================================================
+// СТАТИЧЕСКИЕ СТРАНИЦЫ
+// =====================================================
+
+const staticPages = [
+  {
+    path: "/",
+    changefreq: "daily",
+    priority: "1.0",
+  },
+  {
+    path: "/club",
+    changefreq: "daily",
+    priority: "0.8",
+  },
+  {
+    path: "/trust",
+    changefreq: "weekly",
+    priority: "0.8",
+  },
+  {
+    path: "/radar",
+    changefreq: "daily",
+    priority: "0.8",
+  },
+  {
+    path: "/find",
+    changefreq: "daily",
+    priority: "0.8",
+  },
+  {
+    path: "/price-drop",
+    changefreq: "daily",
+    priority: "0.8",
+  },
+  {
+    path: "/rules",
+    changefreq: "monthly",
+    priority: "0.5",
+  },
+  {
+    path: "/terms",
+    changefreq: "monthly",
+    priority: "0.4",
+  },
+  {
+    path: "/privacy",
+    changefreq: "monthly",
+    priority: "0.4",
+  },
+  {
+    path: "/personal-data",
+    changefreq: "monthly",
+    priority: "0.4",
+  },
+  {
+    path: "/offer",
+    changefreq: "monthly",
+    priority: "0.4",
+  },
+  {
+    path: "/copyright",
+    changefreq: "monthly",
+    priority: "0.4",
+  },
+  {
+    path: "/sitemap",
+    changefreq: "monthly",
+    priority: "0.4",
+  },
+];
+
+// =====================================================
+// XML ESCAPE
+// =====================================================
+
+const escapeXml = (value) => {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+};
+
+// =====================================================
+// LASTMOD
+// =====================================================
+
+const formatLastmod = (date) => {
+  if (!date) return "";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "";
+  }
+
+  return `<lastmod>${parsedDate.toISOString()}</lastmod>`;
+};
+
+// =====================================================
+// XML URL
+// =====================================================
+
+const createUrl = ({
+  loc,
+  lastmod,
+  changefreq,
+  priority,
+}) => `
+  <url>
+    <loc>${escapeXml(loc)}</loc>
+    ${formatLastmod(lastmod)}
+    <changefreq>${changefreq}</changefreq>
+    <priority>${priority}</priority>
+  </url>
+`;
+
+// =====================================================
+// SITEMAP.XML
+// =====================================================
+
 router.get("/sitemap.xml", async (req, res) => {
   try {
     const [listings, categories] = await Promise.all([
-      Listing.find({ status: "approved" })
-  .select("_id title updatedAt")
-  .lean(),
+      Listing.find({
+        status: "approved",
+      })
+        .select("_id title updatedAt createdAt")
+        .lean(),
 
-      Category.find({})
-        .select("_id slug updatedAt")
+      Category.find({
+        slug: {
+          $exists: true,
+          $ne: "",
+        },
+      })
+        .select("_id slug updatedAt createdAt")
         .lean(),
     ]);
 
     const urls = [];
 
-    // Главная
-    urls.push(`
-      <url>
-        <loc>${SITE_URL}/</loc>
-        <changefreq>daily</changefreq>
-        <priority>1.0</priority>
-      </url>
-    `);
-
-    // Основные страницы
-    const staticPages = [
-      {
-        path: "/",
-        changefreq: "daily",
-        priority: "1.0",
-      },
-      {
-        path: "/favorites",
-        changefreq: "weekly",
-        priority: "0.3",
-      },
-    ];
+    // -------------------------------------------------
+    // СТАТИЧЕСКИЕ СТРАНИЦЫ
+    // -------------------------------------------------
 
     staticPages.forEach((page) => {
-      if (page.path === "/") return;
-
-      urls.push(`
-        <url>
-          <loc>${SITE_URL}${page.path}</loc>
-          <changefreq>${page.changefreq}</changefreq>
-          <priority>${page.priority}</priority>
-        </url>
-      `);
+      urls.push(
+        createUrl({
+          loc: `${SITE_URL}${page.path}`,
+          changefreq: page.changefreq,
+          priority: page.priority,
+        })
+      );
     });
 
-    // Категории
+    // -------------------------------------------------
+    // ВСЕ КАТЕГОРИИ И ПОДКАТЕГОРИИ MONGODB
+    // -------------------------------------------------
+
     categories.forEach((category) => {
       if (!category.slug) return;
 
-      urls.push(`
-        <url>
-          <loc>${SITE_URL}/category/${encodeURIComponent(
-        category.slug
-      )}</loc>
-          <lastmod>${new Date(
-            category.updatedAt || Date.now()
-          ).toISOString()}</lastmod>
-          <changefreq>daily</changefreq>
-          <priority>0.8</priority>
-        </url>
-      `);
+      urls.push(
+        createUrl({
+          loc: `${SITE_URL}/category/${encodeURIComponent(
+            category.slug
+          )}`,
+          lastmod:
+            category.updatedAt || category.createdAt,
+          changefreq: "weekly",
+          priority: "0.7",
+        })
+      );
     });
 
-    // Объявления
-   listings.forEach((listing) => {
-  const slug = slugify(listing.title);
+    // -------------------------------------------------
+    // ОПУБЛИКОВАННЫЕ ОБЪЯВЛЕНИЯ
+    // -------------------------------------------------
 
-  urls.push(`
-    <url>
-      <loc>${SITE_URL}/listing/${listing._id}/${slug}</loc>
-      <lastmod>${new Date(listing.updatedAt || Date.now()).toISOString()}</lastmod>
-      <changefreq>weekly</changefreq>
-      <priority>0.8</priority>
-    </url>
-  `);
-});
+    listings.forEach((listing) => {
+      if (!listing.title) return;
+
+      const slug = slugify(listing.title);
+
+      urls.push(
+        createUrl({
+          loc: `${SITE_URL}/listing/${listing._id}/${encodeURIComponent(
+            slug
+          )}`,
+          lastmod:
+            listing.updatedAt || listing.createdAt,
+          changefreq: "weekly",
+          priority: "0.7",
+        })
+      );
+    });
+
+    // -------------------------------------------------
+    // ФОРМИРУЕМ XML
+    // -------------------------------------------------
 
     const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset
-  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.join("\n")}
 </urlset>`;
 
     res
       .status(200)
-      .set("Content-Type", "application/xml; charset=utf-8")
+      .set({
+        "Content-Type": "application/xml; charset=utf-8",
+        "Cache-Control": "public, max-age=1800",
+      })
       .send(sitemap);
+
   } catch (error) {
     console.error("SITEMAP ERROR:", error);
 
-    res.status(500).send("Error generating sitemap");
+    res.status(500).send(
+      "Error generating sitemap"
+    );
   }
 });
+
+// =====================================================
+// ROBOTS.TXT
+// =====================================================
+
 router.get("/robots.txt", (req, res) => {
   res
+    .status(200)
     .type("text/plain")
     .send(`User-agent: *
 Allow: /

@@ -1,11 +1,13 @@
+
 import "./config/env.js";
 
 import http from "http";
+import jwt from "jsonwebtoken";
 import { Server } from "socket.io";
 
 import app from "./app.js";
+import User from "./models/User.js";
 import { connectDB } from "./config/db.js";
-import { seedCategories } from "./seeds/categorySeed.js";
 
 // routes
 import adminRoutes from "./routes/adminRoutes.js";
@@ -19,6 +21,11 @@ import sitemapRoutes from "./routes/sitemapRoutes.js";
 export const onlineUsers = new Map();
 
 const PORT = process.env.PORT || 5000;
+
+// Храним все сокеты каждого пользователя.
+// onlineUsers остаётся Map(userId -> socketId),
+// чтобы не ломать существующие обработчики приложения.
+const userSockets = new Map();
 
 // ================= DB =================
 
@@ -49,91 +56,154 @@ const io = new Server(server, {
   },
 });
 
-// Передаём socket.io и onlineUsers в Express
 app.set("io", io);
 app.set("onlineUsers", onlineUsers);
+
+// ================= SOCKET AUTH =================
+
+// Гости могут подключаться к публичным событиям.
+// Если токен передан, он обязательно проверяется.
+io.use(async (socket, next) => {
+  try {
+    const token = socket.handshake.auth?.token;
+
+    if (!token) {
+      socket.user = null;
+      socket.userId = null;
+      return next();
+    }
+
+    if (!process.env.JWT_SECRET) {
+      return next(new Error("Socket authentication unavailable"));
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    if (!decoded?.id) {
+      return next(new Error("Invalid token"));
+    }
+
+    const user = await User.findById(decoded.id).select("-password");
+
+    if (!user) {
+      return next(new Error("User not found"));
+    }
+    if (user.isBlocked) {
+      return next(new Error("USER_BLOCKED"));
+    }
+
+    socket.user = user;
+    socket.userId = String(user._id);
+
+    return next();
+  } catch (error) {
+    if (error.name === "TokenExpiredError") {
+      return next(new Error("TOKEN_EXPIRED"));
+    }
+
+    return next(new Error("Invalid socket token"));
+  }
+});
 
 // ================= SOCKET CONNECTION =================
 
 io.on("connection", (socket) => {
-  // console.log("Socket connected:", socket.id);
+  const userId = socket.userId;
 
-  // ================= ADD USER =================
+  // ================= AUTHENTICATED USER =================
 
-  socket.on("addUser", (userId) => {
-    if (!userId) {
-      return;
+  if (userId) {
+    // Личная комната пользователя.
+    socket.join(`user:${userId}`);
+
+    // Только подтверждённые сервером роли получают
+    // доступ к закрытой комнате модерации клуба.
+    if (
+  !socket.user?.isBlocked &&
+  (
+    socket.user?.role === "admin" ||
+    socket.user?.role === "moderator"
+  )
+) {
+      socket.join("club:moderators");
     }
 
-    const id = String(userId);
+    let sockets = userSockets.get(userId);
 
-    socket.userId = id;
+    if (!sockets) {
+      sockets = new Set();
+      userSockets.set(userId, sockets);
+    }
 
-    onlineUsers.set(id, socket.id);
+    const wasOffline = sockets.size === 0;
 
-    // console.log("USER ONLINE:", id);
+    sockets.add(socket.id);
+    onlineUsers.set(userId, socket.id);
 
-    socket.broadcast.emit("userOnline", id);
-  });
+    // Уведомляем остальных только при переходе offline -> online.
+    if (wasOffline) {
+      socket.broadcast.emit("userOnline", userId);
+    }
+  }
 
   // ================= TYPING =================
 
-  socket.on("typing", ({ receiverId, isTyping }) => {
+  socket.on("typing", ({ receiverId, isTyping } = {}) => {
     if (!receiverId || !socket.userId) {
       return;
     }
 
-    const receiverSocket = onlineUsers.get(
-      String(receiverId)
-    );
+    const receiverSocket = onlineUsers.get(String(receiverId));
 
     if (!receiverSocket) {
       return;
     }
 
     io.to(receiverSocket).emit("typing", {
-      senderId: String(socket.userId),
-      isTyping,
+      senderId: socket.userId,
+      isTyping: Boolean(isTyping),
     });
   });
 
   // ================= DISCONNECT =================
 
   socket.on("disconnect", () => {
-    if (!socket.userId) {
+    if (!userId) {
       return;
     }
 
-    const userId = String(socket.userId);
+    const sockets = userSockets.get(userId);
 
-    const currentSocket = onlineUsers.get(userId);
-
-    // Не удаляем нового socket,
-    // если старый socket отключился
-    if (currentSocket === socket.id) {
-      onlineUsers.delete(userId);
-
-      // console.log("USER OFFLINE:", userId);
-
-      io.emit("userOffline", userId);
+    if (!sockets) {
+      return;
     }
+
+    sockets.delete(socket.id);
+
+    if (sockets.size > 0) {
+      // Пользователь всё ещё подключён в другой вкладке.
+      // Переключаем активный socket для входящих typing-событий.
+      const remainingSocketId = sockets.values().next().value;
+
+      onlineUsers.set(userId, remainingSocketId);
+      return;
+    }
+
+    userSockets.delete(userId);
+    onlineUsers.delete(userId);
+
+    io.emit("userOffline", userId);
   });
 });
 
 // ================= ROUTES =================
 
 app.use("/api/admin", adminRoutes);
-
 app.use("/api/favorites", favoriteRoutes);
-
 app.use("/api/notifications", notificationRoutes);
-
 app.use("/api/chat", chatRoutes);
-
 app.use("/api/settings", siteSettingsRoutes);
-
 app.use("/api/messages", messageRoutes);
-
 app.use("/", sitemapRoutes);
 
 // ================= START SERVER =================

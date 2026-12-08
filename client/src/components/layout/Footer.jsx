@@ -143,6 +143,22 @@ export default function Footer() {
                   Подать объявление
                 </Link>
               </li>
+              <li>
+                <Link
+                  className="text-gray-300 transition hover:text-white"
+                  to="/club"
+                >
+                  Клуб Zeo
+                </Link>
+              </li>
+              <li>
+              <Link
+                to="/sitemap"
+                className="text-gray-300 transition hover:text-white"
+              >
+                Карта сайта
+              </Link>
+              </li>
 
             </ul>
 

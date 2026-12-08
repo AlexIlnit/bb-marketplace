@@ -73,6 +73,36 @@ const useClubStore = create((set, get) => ({
 
     set((state) => {
       switch (event) {
+        // Новая публикация ожидает модерации
+case "club:post:pending": {
+  const post = payload.post;
+
+  if (!post?._id) return state;
+
+  const exists = state.pendingPosts.some(
+    (item) => item._id === post._id
+  );
+
+  const nextTotal = exists
+    ? state.moderationPagination.total
+    : state.moderationPagination.total + 1;
+
+  return {
+    pendingPosts: exists
+      ? state.pendingPosts.map((item) =>
+          item._id === post._id ? post : item
+        )
+      : [post, ...state.pendingPosts],
+
+    moderationPagination: {
+      ...state.moderationPagination,
+      total: nextTotal,
+      pages: Math.ceil(
+        nextTotal / state.moderationPagination.limit
+      ),
+    },
+  };
+}
         // Новая опубликованная публикация
         case "club:post:created": {
           const post = payload.post;
