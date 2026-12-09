@@ -1,3 +1,4 @@
+
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
@@ -7,133 +8,178 @@ import { sendSms } from "../utils/sendSms.js";
 import SiteSettings from "../models/SiteSettings.js";
 import { sendPasswordResetEmail } from "../utils/sendPasswordResetEmail.js";
 
+// =====================================================
+// HELPERS
+// =====================================================
 
-// REGISTER
-export const register = async (req, res) => {
+const getPublicUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  avatar: user.avatar,
+  isSupport: user.isSupport,
+  role: user.role,
+  isBlocked: user.isBlocked,
+});
 
+const clearLoginCode = (user, clearSentAt = true) => {
+  user.loginCodeHash = null;
+  user.loginCodeExpires = null;
+  user.loginCodeAttempts = 0;
+
+  if (clearSentAt) {
+    user.loginCodeSentAt = null;
+  }
+};
+
+const checkSmsCooldown = (user) => {
+  if (!user.loginCodeSentAt) {
+    return null;
+  }
+
+  const secondsPassed =
+    (Date.now() - user.loginCodeSentAt.getTime()) / 1000;
+
+  if (secondsPassed >= 60) {
+    return null;
+  }
+
+  return Math.ceil(60 - secondsPassed);
+};
+
+const createLoginCode = () => {
+  const code = crypto
+    .randomInt(100000, 1000000)
+    .toString();
+
+  const hash = crypto
+    .createHash("sha256")
+    .update(code)
+    .digest("hex");
+
+  return { code, hash };
+};
+
+const sendLoginSms = async (user, code) => {
   try {
+    await sendSms(user.phone, code);
+  } catch (error) {
+    clearLoginCode(user);
+    await user.save();
+    throw error;
+  }
+};
 
+// =====================================================
+// REGISTER
+// =====================================================
+
+export const register = async (req, res) => {
+  try {
     const {
       name,
       email,
       phone,
       password,
       acceptedTerms,
-      acceptedTermsVersion
+      acceptedTermsVersion,
     } = req.body;
 
-
-
-    const exists = await User.findOne({ email });
-
-
-    if (exists) {
-
+    if (!name || !email || !phone || !password) {
       return res.status(400).json({
-        message:"Пользователь уже существует"
+        message: "Заполните все обязательные поля",
       });
-
     }
 
-
+    if (
+      typeof password !== "string" ||
+      password.length < 8 ||
+      password.length > 128
+    ) {
+      return res.status(400).json({
+        message: "Пароль должен содержать от 8 до 128 символов",
+      });
+    }
 
     if (acceptedTerms !== true) {
-
       return res.status(400).json({
-        message:
-        "Необходимо принять пользовательское соглашение"
+        message: "Необходимо принять пользовательское соглашение",
       });
-
     }
 
+    const normalizedEmail = String(email).trim().toLowerCase();
 
+    const exists = await User.findOne({
+      email: normalizedEmail,
+    });
 
-    const hashedPassword =
-      await bcrypt.hash(password,10);
+    if (exists) {
+      return res.status(400).json({
+        message: "Пользователь уже существует",
+      });
+    }
 
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-
-    const emailToken =
-      crypto.randomBytes(32).toString("hex");
-
-
+    const emailToken = crypto.randomBytes(32).toString("hex");
 
     const user = await User.create({
+      name: String(name).trim(),
+      email: normalizedEmail,
+      phone: String(phone).trim(),
+      password: hashedPassword,
 
-      name,
+      acceptedTerms: true,
+      acceptedTermsVersion: acceptedTermsVersion || "1.0",
+      acceptedTermsDate: new Date(),
 
-      email,
-
-      phone,
-
-      password:hashedPassword,
-
-
-      acceptedTerms:true,
-
-      acceptedTermsVersion:
-        acceptedTermsVersion || "1.0",
-
-      acceptedTermsDate:
-        new Date(),
-
-
-      emailVerified:false,
-
-      emailVerifyToken:emailToken,
-
-      emailVerifyExpires:
-        Date.now() + 
-        24 * 60 * 60 * 1000
-
+      emailVerified: false,
+      emailVerifyToken: emailToken,
+      emailVerifyExpires: new Date(
+        Date.now() + 24 * 60 * 60 * 1000
+      ),
     });
 
-await sendVerifyEmail(
-  user.email,
-  emailToken
-);
+    await sendVerifyEmail(user.email, emailToken);
 
-    // здесь позже подключим Nodemailer
-
-    
-
-    res.json({
-
-      message:
-      "Регистрация успешна. Проверьте email",
-
-      email:user.email
-
+    return res.json({
+      message: "Регистрация успешна. Проверьте email",
+      email: user.email,
     });
+  } catch (err) {
+    console.error("REGISTER ERROR:", err);
 
-
-
-  } catch(err){
-
-    res.status(500).json({
-      message:err.message
+    return res.status(500).json({
+      message: "Ошибка регистрации",
     });
-
   }
-
 };
 
+// =====================================================
 // LOGIN
+// =====================================================
+
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         message: "Введите email и пароль",
       });
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = email.trim().toLowerCase();
 
     const user = await User.findOne({
       email: normalizedEmail,
-    });
+    }).select("+password");
 
     if (!user) {
       return res.status(401).json({
@@ -158,45 +204,37 @@ export const login = async (req, res) => {
       });
     }
 
-    // Подтверждение email обязательно в обоих режимах
     if (user.emailVerified !== true) {
       return res.status(403).json({
         message: "Подтвердите email перед входом",
       });
     }
 
-    // Читаем настройку сайта из MongoDB.
-    // Если настройка ещё не создана, используем безопасное
-    // для совместимости поведение — SMS включены.
     const settings = await SiteSettings.findOne();
 
+    // Если настройка отсутствует, SMS-вход включён.
     const smsLoginEnabled =
       settings?.smsLoginEnabled !== false;
 
-    // РЕЖИМ 1: вход без SMS — email + пароль
+    // -------------------------------------------------
+    // LOGIN WITHOUT SMS
+    // -------------------------------------------------
+
     if (!smsLoginEnabled) {
-      // Удаляем старый незавершённый код, если он остался.
-      user.loginCodeHash = null;
-      user.loginCodeExpires = null;
-      user.loginCodeAttempts = 0;
-      user.loginCodeSentAt = null;
+      clearLoginCode(user);
 
       await user.save();
 
       return res.json({
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        avatar: user.avatar,
-        isSupport: user.isSupport,
-        role: user.role,
-        isBlocked: user.isBlocked,
-        token: generateToken(user._id),
+        ...getPublicUser(user),
+        token: generateToken(user),
       });
     }
 
-    // РЕЖИМ 2: вход с подтверждением по SMS
+    // -------------------------------------------------
+    // LOGIN WITH SMS
+    // -------------------------------------------------
+
     if (!user.phone) {
       return res.status(400).json({
         message:
@@ -204,16 +242,19 @@ export const login = async (req, res) => {
       });
     }
 
-    const code = crypto
-      .randomInt(100000, 1000000)
-      .toString();
+    // Ограничение повторной отправки через login.
+    const retryAfter = checkSmsCooldown(user);
 
-    const loginCodeHash = crypto
-      .createHash("sha256")
-      .update(code)
-      .digest("hex");
+    if (retryAfter !== null) {
+      return res.status(429).json({
+        message: `Повторно отправить код можно через ${retryAfter} сек.`,
+        retryAfter,
+      });
+    }
 
-    user.loginCodeHash = loginCodeHash;
+    const { code, hash } = createLoginCode();
+
+    user.loginCodeHash = hash;
     user.loginCodeExpires = new Date(
       Date.now() + 5 * 60 * 1000
     );
@@ -222,7 +263,7 @@ export const login = async (req, res) => {
 
     await user.save();
 
-    await sendSms(user.phone, code);
+    await sendLoginSms(user, code);
 
     return res.json({
       success: true,
@@ -239,23 +280,33 @@ export const login = async (req, res) => {
   }
 };
 
-
+// =====================================================
+// VERIFY LOGIN CODE
+// =====================================================
 
 export const verifyLoginCode = async (req, res) => {
   try {
-    const {
-      email,
-      code,
-    } = req.body;
+    const { email, code } = req.body;
 
-    if (!email || !code) {
+    if (
+      typeof email !== "string" ||
+      !email.trim() ||
+      code === undefined ||
+      code === null
+    ) {
       return res.status(400).json({
         message: "Введите код подтверждения",
       });
     }
 
+    if (!/^\d{6}$/.test(String(code))) {
+      return res.status(400).json({
+        message: "Код должен содержать 6 цифр",
+      });
+    }
+
     const user = await User.findOne({
-      email: email.toLowerCase().trim(),
+      email: email.trim().toLowerCase(),
     });
 
     if (!user) {
@@ -264,10 +315,21 @@ export const verifyLoginCode = async (req, res) => {
       });
     }
 
+    if (user.isBlocked) {
+      return res.status(403).json({
+        message: "Аккаунт заблокирован",
+      });
+    }
+
+    if (user.emailVerified !== true) {
+      return res.status(403).json({
+        message: "Подтвердите email перед входом",
+      });
+    }
+
     if (!user.loginCodeHash) {
       return res.status(400).json({
-        message:
-          "Сначала необходимо запросить код",
+        message: "Сначала необходимо запросить код",
       });
     }
 
@@ -275,29 +337,24 @@ export const verifyLoginCode = async (req, res) => {
       !user.loginCodeExpires ||
       user.loginCodeExpires < new Date()
     ) {
-      user.loginCodeHash = null;
-      user.loginCodeExpires = null;
-      user.loginCodeAttempts = 0;
-      user.loginCodeSentAt = null;
+      clearLoginCode(user);
 
       await user.save();
 
       return res.status(400).json({
-        message:
-          "Срок действия кода истёк",
+        message: "Срок действия кода истёк",
       });
     }
 
-    if (user.loginCodeAttempts >= 5) {
-      user.loginCodeHash = null;
-      user.loginCodeExpires = null;
-      user.loginCodeAttempts = 0;
+    if ((user.loginCodeAttempts || 0) >= 5) {
+      // Не очищаем loginCodeSentAt:
+      // сохраняем ограничение повторной отправки.
+      clearLoginCode(user, false);
 
       await user.save();
 
       return res.status(429).json({
-        message:
-          "Слишком много попыток. Запросите новый код",
+        message: "Слишком много попыток. Запросите новый код",
       });
     }
 
@@ -307,136 +364,96 @@ export const verifyLoginCode = async (req, res) => {
       .digest("hex");
 
     if (codeHash !== user.loginCodeHash) {
-      user.loginCodeAttempts += 1;
+      user.loginCodeAttempts =
+        (user.loginCodeAttempts || 0) + 1;
+
+      if (user.loginCodeAttempts >= 5) {
+        clearLoginCode(user, false);
+
+        await user.save();
+
+        return res.status(429).json({
+          message: "Слишком много попыток. Запросите новый код",
+        });
+      }
 
       await user.save();
 
       return res.status(400).json({
-        message:
-          "Неверный код",
+        message: "Неверный код",
       });
     }
 
-    user.loginCodeHash = null;
-    user.loginCodeExpires = null;
-    user.loginCodeAttempts = 0;
+    // Успешное подтверждение.
+    clearLoginCode(user);
 
     await user.save();
 
     return res.json({
-      _id: user._id,
-
-      name: user.name,
-
-      email: user.email,
-
-      phone: user.phone,
-
-      avatar: user.avatar,
-
-      role: user.role,
-
-      isBlocked: user.isBlocked,
-
-      token: generateToken(
-        user._id
-      ),
+      ...getPublicUser(user),
+      token: generateToken(user),
     });
-
   } catch (err) {
-    console.error(
-      "VERIFY LOGIN CODE ERROR:",
-      err
-    );
+    console.error("VERIFY LOGIN CODE ERROR:", err);
 
-    res.status(500).json({
-      message:
-        "Ошибка подтверждения кода",
+    return res.status(500).json({
+      message: "Ошибка подтверждения кода",
     });
   }
 };
 
-
-
+// =====================================================
 // VERIFY EMAIL
+// =====================================================
 
-export const verifyEmail = async(req,res)=>{
+export const verifyEmail = async (req, res) => {
+  try {
+    const user = await User.findOne({
+      emailVerifyToken: req.params.token,
+    });
 
-try {
+    if (!user) {
+      return res.status(400).send(
+        "Ссылка недействительна"
+      );
+    }
 
-const user = await User.findOne({
+    if (
+      !user.emailVerifyExpires ||
+      user.emailVerifyExpires < new Date()
+    ) {
+      return res.status(400).send(
+        "Срок действия ссылки истёк"
+      );
+    }
 
-emailVerifyToken:req.params.token
+    user.emailVerified = true;
+    user.emailVerifyToken = null;
+    user.emailVerifyExpires = null;
 
-});
+    await user.save();
 
-if(!user){
+    return res.redirect(
+      `${process.env.FRONTEND_URL}/login?verified=true`
+    );
+  } catch (err) {
+    console.error("VERIFY ERROR:", err);
 
-return res.status(400).send(
-"Ссылка недействительна"
-);
-
-}
-
-
-
-if(
-user.emailVerifyExpires < Date.now()
-){
-
-return res.status(400).send(
-"Срок действия ссылки истёк"
-);
-
-}
-
-
-
-user.emailVerified = true;
-
-user.emailVerifyToken = null;
-
-user.emailVerifyExpires = null;
-
-
-await user.save();
-
-
-console.log(
-"EMAIL VERIFIED SUCCESS"
-);
-
-
-
-res.redirect(
-  `${process.env.FRONTEND_URL}/login?verified=true`
-);
-
-
-
-}catch(err){
-
-console.error(
-"VERIFY ERROR:",
-err
-);
-
-
-res.status(500).send(
-"Ошибка подтверждения email"
-);
-
-}
-
+    return res.status(500).send(
+      "Ошибка подтверждения email"
+    );
+  }
 };
 
+// =====================================================
 // RESEND LOGIN CODE
+// =====================================================
 
 export const resendLoginCode = async (req, res) => {
   try {
     const { email } = req.body;
 
-    if (!email) {
+    if (typeof email !== "string" || !email.trim()) {
       return res.status(400).json({
         message: "Email обязателен",
       });
@@ -444,14 +461,14 @@ export const resendLoginCode = async (req, res) => {
 
     const settings = await SiteSettings.findOne();
 
-if (settings?.smsLoginEnabled === false) {
-  return res.status(403).json({
-    message: "Вход по SMS отключён администратором",
-  });
-}
+    if (settings?.smsLoginEnabled === false) {
+      return res.status(403).json({
+        message: "Вход по SMS отключён администратором",
+      });
+    }
 
     const user = await User.findOne({
-      email: email.toLowerCase().trim(),
+      email: email.trim().toLowerCase(),
     });
 
     if (!user) {
@@ -468,83 +485,58 @@ if (settings?.smsLoginEnabled === false) {
       });
     }
 
-    if (!user.phone) {
-      return res.status(400).json({
-        message:
-          "Номер телефона не указан",
+    if (user.emailVerified !== true) {
+      return res.status(403).json({
+        message: "Подтвердите email перед входом",
       });
     }
 
-    if (user.loginCodeSentAt) {
-      const secondsPassed =
-        (Date.now() -
-          user.loginCodeSentAt.getTime()) /
-        1000;
-
-      if (secondsPassed < 60) {
-        const retryAfter = Math.ceil(
-          60 - secondsPassed
-        );
-
-        return res.status(429).json({
-          message:
-            `Повторно отправить код можно через ${retryAfter} сек.`,
-          retryAfter,
-        });
-      }
+    if (!user.phone) {
+      return res.status(400).json({
+        message: "Номер телефона не указан",
+      });
     }
 
-    const code = crypto
-      .randomInt(100000, 1000000)
-      .toString();
+    const retryAfter = checkSmsCooldown(user);
 
-    const loginCodeHash = crypto
-      .createHash("sha256")
-      .update(code)
-      .digest("hex");
+    if (retryAfter !== null) {
+      return res.status(429).json({
+        message: `Повторно отправить код можно через ${retryAfter} сек.`,
+        retryAfter,
+      });
+    }
 
-    user.loginCodeHash = loginCodeHash;
+    const { code, hash } = createLoginCode();
 
-    user.loginCodeExpires =
-      new Date(
-        Date.now() + 5 * 60 * 1000
-      );
-
+    user.loginCodeHash = hash;
+    user.loginCodeExpires = new Date(
+      Date.now() + 5 * 60 * 1000
+    );
     user.loginCodeAttempts = 0;
-
     user.loginCodeSentAt = new Date();
 
     await user.save();
 
-    await sendSms(
-      user.phone,
-      code
-    );
+    await sendLoginSms(user, code);
 
     return res.json({
       success: true,
-      message:
-        "Новый код отправлен на телефон",
+      message: "Новый код отправлен на телефон",
       retryAfter: 60,
     });
-
   } catch (err) {
-    console.error(
-      "RESEND LOGIN CODE ERROR:",
-      err
-    );
+    console.error("RESEND LOGIN CODE ERROR:", err);
 
-    res.status(500).json({
-      message:
-        "Не удалось отправить код",
+    return res.status(500).json({
+      message: "Не удалось отправить код",
     });
   }
 };
 
-/**
- * Запрос восстановления пароля.
- * POST /api/auth/forgot-password
- */
+// =====================================================
+// FORGOT PASSWORD
+// =====================================================
+
 export const forgotPassword = async (req, res) => {
   try {
     const email = String(req.body.email || "")
@@ -557,7 +549,6 @@ export const forgotPassword = async (req, res) => {
       });
     }
 
-    // Одинаковый ответ для существующих и несуществующих аккаунтов.
     const genericResponse = {
       success: true,
       message:
@@ -570,7 +561,6 @@ export const forgotPassword = async (req, res) => {
       return res.json(genericResponse);
     }
 
-    // Генерируем случайный одноразовый токен.
     const resetToken = crypto.randomBytes(32).toString("hex");
 
     const resetTokenHash = crypto
@@ -588,9 +578,9 @@ export const forgotPassword = async (req, res) => {
     try {
       await sendPasswordResetEmail(user.email, resetToken);
     } catch (emailError) {
-      // Не оставляем активный токен, если письмо отправить не удалось.
       user.passwordResetTokenHash = null;
       user.passwordResetExpires = null;
+
       await user.save();
 
       throw emailError;
@@ -606,17 +596,16 @@ export const forgotPassword = async (req, res) => {
   }
 };
 
+// =====================================================
+// RESET PASSWORD
+// =====================================================
 
-/**
- * Установка нового пароля по одноразовому токену.
- * POST /api/auth/reset-password
- */
 export const resetPassword = async (req, res) => {
   try {
     const token = String(req.body.token || "").trim();
     const password = req.body.password;
 
-    if (!token || !/^[a-f0-9]{64}$/i.test(token)) {
+    if (!/^[a-f0-9]{64}$/i.test(token)) {
       return res.status(400).json({
         message: "Ссылка восстановления недействительна или истекла",
       });
@@ -640,7 +629,9 @@ export const resetPassword = async (req, res) => {
     const user = await User.findOne({
       passwordResetTokenHash: tokenHash,
       passwordResetExpires: { $gt: new Date() },
-    }).select("+passwordResetTokenHash +passwordResetExpires");
+    }).select(
+      "+passwordResetTokenHash +passwordResetExpires"
+    );
 
     if (!user) {
       return res.status(400).json({
@@ -650,15 +641,15 @@ export const resetPassword = async (req, res) => {
 
     user.password = await bcrypt.hash(password, 10);
 
-    // Ссылка одноразовая: повторное использование невозможно.
+    // Отзываем все ранее выданные JWT.
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+
+    // Ссылка одноразовая.
     user.passwordResetTokenHash = null;
     user.passwordResetExpires = null;
 
-    // Инвалидируем незавершённое подтверждение входа по SMS.
-    user.loginCodeHash = null;
-    user.loginCodeExpires = null;
-    user.loginCodeAttempts = 0;
-    user.loginCodeSentAt = null;
+    // Сбрасываем незавершённый вход по SMS.
+    clearLoginCode(user);
 
     await user.save();
 

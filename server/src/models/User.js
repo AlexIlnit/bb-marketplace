@@ -14,9 +14,10 @@ const userSchema = new mongoose.Schema(
     },
 
     password: {
-      type: String,
-      required: true,
-    },
+  type: String,
+  required: true,
+  select: false,
+},
 
     acceptedTerms: {
       type: Boolean,
@@ -77,6 +78,11 @@ consentStatus: {
       trim: true,
       default: "",
     },
+
+    tokenVersion: {
+  type: Number,
+  default: 0,
+},
 
     points: {
     type: Number,

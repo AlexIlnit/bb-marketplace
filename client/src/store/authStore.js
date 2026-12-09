@@ -1,4 +1,6 @@
+
 import { create } from "zustand";
+import { getMe } from "../api/authApi";
 
 const getStoredUser = () => {
   try {
@@ -9,34 +11,72 @@ const getStoredUser = () => {
   }
 };
 
-export const useAuthStore = create((set) => ({
+const getStoredToken = () => {
+  try {
+    return localStorage.getItem("token") || null;
+  } catch {
+    return null;
+  }
+};
+
+let restorePromise = null;
+
+const normalizeUser = (user) => ({
+  ...user,
+  _id: user._id || user.id,
+  isBlocked: Boolean(user.isBlocked),
+});
+
+export const useAuthStore = create((set, get) => ({
   user: getStoredUser(),
-  token: localStorage.getItem("token") || null,
+  token: getStoredToken(),
+
+  // checking | authenticated | unauthenticated | error
+  authStatus: getStoredToken()
+    ? "checking"
+    : "unauthenticated",
+
+  // ===================================================
+  // SET USER
+  // ===================================================
 
   setUser: (user, token) => {
     if (!user) return;
 
-    const normalizedUser = {
-      ...user,
-      _id: user._id || user.id,
-      isBlocked: Boolean(user.isBlocked),
-    };
+    const currentToken = token || getStoredToken();
 
-    const currentToken = token || localStorage.getItem("token");
+    if (!currentToken) {
+      console.error("Не получен токен авторизации");
+      return;
+    }
 
-    localStorage.setItem("user", JSON.stringify(normalizedUser));
+    const normalizedUser = normalizeUser(user);
 
-    if (currentToken) {
+    try {
+      localStorage.setItem(
+        "user",
+        JSON.stringify(normalizedUser)
+      );
+
       localStorage.setItem("token", currentToken);
+    } catch (error) {
+      console.error(
+        "Не удалось сохранить сессию:",
+        error
+      );
     }
 
     set({
       user: normalizedUser,
-      token: currentToken || null,
+      token: currentToken,
+      authStatus: "authenticated",
     });
   },
 
-  // Обновление отдельных полей пользователя без потери остальных данных
+  // ===================================================
+  // UPDATE USER
+  // ===================================================
+
   updateUser: (updates) => {
     set((state) => {
       if (!state.user) return state;
@@ -46,7 +86,17 @@ export const useAuthStore = create((set) => ({
         ...updates,
       };
 
-      localStorage.setItem("user", JSON.stringify(updatedUser));
+      try {
+        localStorage.setItem(
+          "user",
+          JSON.stringify(updatedUser)
+        );
+      } catch (error) {
+        console.error(
+          "Не удалось обновить пользователя в хранилище:",
+          error
+        );
+      }
 
       return {
         user: updatedUser,
@@ -54,13 +104,106 @@ export const useAuthStore = create((set) => ({
     });
   },
 
+  // ===================================================
+  // RESTORE SESSION
+  // ===================================================
+
+  restoreSession: () => {
+    if (restorePromise) {
+      return restorePromise;
+    }
+
+    const task = Promise.resolve().then(async () => {
+      const token = getStoredToken();
+
+      if (!token) {
+        get().logout();
+        return false;
+      }
+
+      set({
+        token,
+        authStatus: "checking",
+      });
+
+      try {
+        const response = await getMe();
+
+        // Защита от устаревшего запроса.
+        if (getStoredToken() !== token) {
+          return false;
+        }
+
+        if (!response?.data) {
+          throw new Error(
+            "Сервер не вернул данные пользователя"
+          );
+        }
+
+        get().setUser(response.data, token);
+
+        return true;
+      } catch (error) {
+        // Пока выполнялся запрос, могла измениться сессия.
+        if (getStoredToken() !== token) {
+          return false;
+        }
+
+        const status = error.response?.status;
+        const code = error.response?.data?.code;
+
+        // Сессия истекла или была отозвана сервером.
+        if (
+          status === 401 ||
+          status === 404 ||
+          code === "TOKEN_REVOKED" ||
+          code === "TOKEN_EXPIRED"
+        ) {
+          get().logout();
+          return false;
+        }
+
+        // Например, сервер временно недоступен.
+        // Сохраняем токен, чтобы можно было повторить проверку.
+        set({
+          authStatus: "error",
+        });
+
+        console.error(
+          "Ошибка восстановления сессии:",
+          error
+        );
+
+        return false;
+      }
+    });
+
+    restorePromise = task.finally(() => {
+      restorePromise = null;
+    });
+
+    return restorePromise;
+  },
+
+  // ===================================================
+  // LOGOUT
+  // ===================================================
+
   logout: () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("token");
+    try {
+      localStorage.removeItem("user");
+      localStorage.removeItem("token");
+    } catch (error) {
+      console.error(
+        "Не удалось очистить данные сессии:",
+        error
+      );
+    }
 
     set({
       user: null,
       token: null,
+      authStatus: "unauthenticated",
     });
   },
 }));

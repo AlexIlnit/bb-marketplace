@@ -1,8 +1,13 @@
+
 import { useEffect } from "react";
+
 import AppRouter from "./routes/AppRouter";
+
 import { useSiteSettingsStore } from "./store/siteSettingsStore";
 import { useAuthStore } from "./store/authStore";
-import { getMe } from "./api/authApi";
+import { useCookieStore } from "./store/cookieStore";
+
+import Metrika from "./components/analytics/Metrika";
 
 export default function App() {
   const settings = useSiteSettingsStore(
@@ -13,62 +18,63 @@ export default function App() {
     (state) => state.fetchSettings
   );
 
+  const loadCookies = useCookieStore(
+    (state) => state.load
+  );
+
+  const restoreSession = useAuthStore(
+    (state) => state.restoreSession
+  );
+
+  // Загружаем настройки сайта.
   useEffect(() => {
-    fetchSettings().catch(() => {});
+    fetchSettings().catch((error) => {
+      console.error("Ошибка загрузки настроек:", error);
+    });
   }, [fetchSettings]);
 
-  // Обновляем пользователя данными с сервера.
+  // Загружаем согласие на cookies.
   useEffect(() => {
-    const restoreUser = async () => {
-      const token = useAuthStore.getState().token;
+    loadCookies();
+  }, [loadCookies]);
 
-      if (!token) return;
+  // Восстанавливаем авторизацию.
+  useEffect(() => {
+    restoreSession();
+  }, [restoreSession]);
 
-      try {
-        const response = await getMe();
+  // Обновляем favicon.
+  useEffect(() => {
+    if (!settings?.favicon) return;
 
-        useAuthStore.getState().setUser(
-          response.data,
-          token
-        );
-      } catch (error) {
-        console.error(
-          "Ошибка восстановления пользователя:",
-          error
-        );
+    const faviconUrl = `${settings.favicon}${
+      settings.favicon.includes("?") ? "&" : "?"
+    }v=${Date.now()}`;
+
+    const updateLink = (rel, type = "") => {
+      let link = document.querySelector(
+        `link[rel="${rel}"]`
+      );
+
+      if (!link) {
+        link = document.createElement("link");
+        link.rel = rel;
+        document.head.appendChild(link);
       }
+
+      if (type) link.type = type;
+
+      link.href = faviconUrl;
     };
 
-    restoreUser();
-  }, []);
+    updateLink("icon", "image/x-icon");
+    updateLink("shortcut icon", "image/x-icon");
+  }, [settings?.favicon]);
 
- // Обновляем favicon сайта.
-useEffect(() => {
-  if (!settings?.favicon) return;
-
-  const faviconUrl = `${settings.favicon}${
-    settings.favicon.includes("?") ? "&" : "?"
-  }v=${Date.now()}`;
-
-  const updateLink = (rel, type = "") => {
-    let link = document.querySelector(
-      `link[rel="${rel}"]`
-    );
-
-    if (!link) {
-      link = document.createElement("link");
-      link.rel = rel;
-      document.head.appendChild(link);
-    }
-
-    if (type) link.type = type;
-
-    link.href = faviconUrl;
-  };
-
-  updateLink("icon", "image/x-icon");
-  updateLink("shortcut icon", "image/x-icon");
-}, [settings?.favicon]);
-
-  return <AppRouter />;
+  return (
+    <>
+      <Metrika />
+      <AppRouter />
+    </>
+  );
 }

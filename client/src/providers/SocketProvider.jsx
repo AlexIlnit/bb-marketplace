@@ -19,71 +19,86 @@ const CLUB_EVENTS = [
 
 export default function SocketProvider({ children }) {
   useEffect(() => {
-    const initialAuth = useAuthStore.getState();
+    let appliedAuth = null;
 
-    let currentUserId =
-      initialAuth.user?._id?.toString() || null;
+    const isDev = import.meta.env.DEV;
 
-    let currentToken =
-      initialAuth.token || localStorage.getItem("token") || null;
+    // Подключение с актуальной авторизацией.
+    const syncSocket = (authState) => {
+      const { authStatus, token } = authState;
 
-    // ==========================================
-    // ПОДГОТОВКА АВТОРИЗАЦИИ SOCKET
-    // ==========================================
+      // Не подключаемся, пока восстанавливаем сессию.
+      if (
+  authStatus === "checking" ||
+  authStatus === "error"
+) {
+        appliedAuth = null;
 
-    const updateSocketAuth = () => {
-      const auth = useAuthStore.getState();
+        if (socket.connected) {
+          socket.disconnect();
+        }
 
-      const token =
-        auth.token || localStorage.getItem("token") || null;
+        return;
+      }
+
+      const currentToken =
+        authStatus === "authenticated"
+          ? token || localStorage.getItem("token")
+          : null;
+
+      const authKey = currentToken
+        ? `authenticated:${currentToken}`
+        : "guest";
+
+      // Нет необходимости переподключаться без изменений.
+      if (appliedAuth === authKey) {
+        return;
+      }
+
+      appliedAuth = authKey;
 
       socket.auth = {
-        token,
+        token: currentToken,
       };
 
-      return {
-        userId: auth.user?._id?.toString() || null,
-        token,
-      };
+      if (socket.connected) {
+        socket.disconnect();
+      }
+
+      socket.connect();
     };
 
-    // ==========================================
-    // ПОДКЛЮЧЕНИЕ
-    // ==========================================
-const isDev = import.meta.env.DEV;
+    // События подключения.
+    const handleConnect = () => {
+      if (!isDev) return;
 
-const handleConnect = () => {
-  if (!isDev) return;
+      const user = useAuthStore.getState().user;
 
-  const user = useAuthStore.getState().user;
+      console.log(
+        "🟢 Socket connected:",
+        user?._id || "guest"
+      );
+    };
 
-  console.log(
-    "🟢 Socket connected:",
-    user?._id || "guest"
-  );
-};
+    const handleConnectError = (error) => {
+      if (!isDev) return;
 
-const handleConnectError = (error) => {
-  if (!isDev) return;
+      console.error(
+        "🔴 Socket connection error:",
+        error.message
+      );
+    };
 
-  console.error(
-    "🔴 Socket connection error:",
-    error.message
-  );
-};
+    const handleDisconnect = (reason) => {
+      if (!isDev) return;
 
-const handleDisconnect = (reason) => {
-  if (!isDev) return;
+      console.log(
+        "🟡 Socket disconnected:",
+        reason
+      );
+    };
 
-  console.log(
-    "🟡 Socket disconnected:",
-    reason
-  );
-};
-    // ==========================================
-    // REALTIME: КЛУБ ZEO
-    // ==========================================
-
+    // События клуба.
     const clubHandlers = {};
 
     CLUB_EVENTS.forEach((event) => {
@@ -97,59 +112,19 @@ const handleDisconnect = (reason) => {
       socket.on(event, handler);
     });
 
-    // ==========================================
-    // СОБЫТИЯ ПОДКЛЮЧЕНИЯ
-    // ==========================================
-
     socket.on("connect", handleConnect);
     socket.on("connect_error", handleConnectError);
     socket.on("disconnect", handleDisconnect);
 
-    // ==========================================
-    // АВТОРИЗАЦИЯ / ВЫХОД / ОБНОВЛЕНИЕ ТОКЕНА
-    // ==========================================
-
-    const unsubscribe = useAuthStore.subscribe((state) => {
-      const nextUserId =
-        state.user?._id?.toString() || null;
-
-      const nextToken =
-        state.token || localStorage.getItem("token") || null;
-
-      // Важно учитывать не только смену пользователя,
-      // но и обновление JWT у того же пользователя.
-      if (
-        nextUserId === currentUserId &&
-        nextToken === currentToken
-      ) {
-        return;
+    // Следим за авторизацией.
+    const unsubscribe = useAuthStore.subscribe(
+      (state) => {
+        syncSocket(state);
       }
+    );
 
-      currentUserId = nextUserId;
-      currentToken = nextToken;
-
-      socket.auth = {
-        token: nextToken,
-      };
-
-      // Переподключаемся с новыми данными авторизации.
-      socket.disconnect();
-      socket.connect();
-    });
-
-    // ==========================================
-    // ПЕРВОЕ ПОДКЛЮЧЕНИЕ
-    // ==========================================
-
-    updateSocketAuth();
-
-    if (!socket.connected) {
-      socket.connect();
-    }
-
-    // ==========================================
-    // ОЧИСТКА
-    // ==========================================
+    // Первичная синхронизация.
+    syncSocket(useAuthStore.getState());
 
     return () => {
       unsubscribe();
@@ -162,6 +137,7 @@ const handleDisconnect = (reason) => {
         socket.off(event, clubHandlers[event]);
       });
 
+      appliedAuth = null;
       socket.disconnect();
     };
   }, []);

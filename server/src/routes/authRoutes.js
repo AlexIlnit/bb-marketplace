@@ -1,4 +1,9 @@
+
 import express from "express";
+import bcrypt from "bcryptjs";
+
+import User from "../models/User.js";
+
 import {
   register,
   login,
@@ -8,17 +13,32 @@ import {
   forgotPassword,
   resetPassword,
 } from "../controllers/authController.js";
+
 import { authMiddleware } from "../middleware/auth.js";
-import User from "../models/User.js";
-import bcrypt from "bcryptjs";
 
 const router = express.Router();
 
+// Безопасное получение текущего пользователя.
 router.get("/me", authMiddleware, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select(
-      "-password -loginCode -loginCodeExpires"
-    );
+    const user = await User.findById(req.user._id)
+      .select(
+        [
+          "_id",
+          "name",
+          "email",
+          "phone",
+          "avatar",
+          "role",
+          "isSupport",
+          "isBlocked",
+          "emailVerified",
+          "acceptedTerms",
+          "acceptedTermsVersion",
+          "acceptedTermsDate",
+        ].join(" ")
+      )
+      .lean();
 
     if (!user) {
       return res.status(404).json({
@@ -36,105 +56,114 @@ router.get("/me", authMiddleware, async (req, res) => {
   }
 });
 
+// Регистрация и авторизация.
 router.post("/register", register);
 router.get("/verify/:token", verifyEmail);
 router.post("/login", login);
 router.post("/verify-login-code", verifyLoginCode);
-router.post( "/resend-login-code", resendLoginCode);
+router.post("/resend-login-code", resendLoginCode);
+
+// Восстановление пароля.
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
+
+// Обновление профиля.
 router.put("/profile", authMiddleware, async (req, res) => {
-
   try {
-
     const {
       name,
       phone,
       oldPassword,
-      newPassword
+      newPassword,
     } = req.body;
-
 
     const user = await User.findById(req.user._id);
 
-
-    if(!user){
+    if (!user) {
       return res.status(404).json({
-        message:"Пользователь не найден"
+        message: "Пользователь не найден",
       });
     }
 
-
-    if(newPassword){
-
-      if(!oldPassword){
+    if (newPassword !== undefined && newPassword !== "") {
+      if (!oldPassword) {
         return res.status(400).json({
-          message:"Введите старый пароль"
+          message: "Введите старый пароль",
         });
       }
 
+      if (
+        typeof newPassword !== "string" ||
+        newPassword.length < 8 ||
+        newPassword.length > 128
+      ) {
+        return res.status(400).json({
+          message: "Пароль должен содержать от 8 до 128 символов",
+        });
+      }
 
       const isMatch = await bcrypt.compare(
         oldPassword,
         user.password
       );
 
-
-      if(!isMatch){
+      if (!isMatch) {
         return res.status(400).json({
-          message:"Старый пароль указан неверно"
+          message: "Старый пароль указан неверно",
         });
       }
-
-
-      if(newPassword.length < 6){
-        return res.status(400).json({
-          message:"Новый пароль минимум 6 символов"
-        });
-      }
-
 
       user.password = await bcrypt.hash(
         newPassword,
         10
       );
-
     }
 
+    if (name !== undefined) {
+      if (typeof name !== "string" || !name.trim()) {
+        return res.status(400).json({
+          message: "Введите корректное имя",
+        });
+      }
 
-    if(name !== undefined){
-      user.name = name;
+      user.name = name.trim();
     }
 
+    if (phone !== undefined) {
+      if (typeof phone !== "string") {
+        return res.status(400).json({
+          message: "Некорректный номер телефона",
+        });
+      }
 
-    if(phone !== undefined){
-      user.phone = phone;
+      user.phone = phone.trim();
     }
-
 
     await user.save();
 
-
-    res.json({
-      message:"Профиль обновлен",
-      user:{
-        name:user.name,
-        phone:user.phone,
-        acceptedTerms:user.acceptedTerms,
-        acceptedTermsVersion:user.acceptedTermsVersion,
-        acceptedTermsDate:user.acceptedTermsDate
-      }
+    return res.json({
+      message: "Профиль обновлён",
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        avatar: user.avatar,
+        role: user.role,
+        isSupport: user.isSupport,
+        isBlocked: user.isBlocked,
+        acceptedTerms: user.acceptedTerms,
+        acceptedTermsVersion: user.acceptedTermsVersion,
+        acceptedTermsDate: user.acceptedTermsDate,
+      },
     });
+  } catch (error) {
+    console.error("UPDATE PROFILE ERROR:", error);
 
-
-  } catch(err){
-
-    res.status(500).json({
-      message:err.message
+    return res.status(500).json({
+      message: "Не удалось обновить профиль",
     });
-
   }
-
 });
 
 export default router;

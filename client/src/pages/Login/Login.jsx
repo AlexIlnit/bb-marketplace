@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,7 +24,35 @@ import { useAuthStore } from "../../store/authStore";
 
 export default function Login() {
   const navigate = useNavigate();
-  const setUser = useAuthStore((s) => s.setUser);
+const location = useLocation();
+
+const setUser = useAuthStore((s) => s.setUser);
+
+const finishLogin = (data) => {
+  if (!data?.token) {
+    setError("Не удалось получить токен авторизации.");
+    return;
+  }
+
+  // Сохраняем пользователя и JWT.
+  setUser(data, data.token);
+
+  // Возвращаем пользователя на исходную страницу.
+  const from = location.state?.from;
+
+  const fallback =
+    data.role === "admin" ? "/admin" : "/profile";
+
+  const destination = from?.pathname
+    ? {
+        pathname: from.pathname,
+        search: from.search || "",
+        hash: from.hash || "",
+      }
+    : fallback;
+
+  navigate(destination, { replace: true });
+};
 
   const [step, setStep] = useState("login");
   const [email, setEmail] = useState("");
@@ -66,11 +94,10 @@ export default function Login() {
       }
 
       if (data.token) {
-        setUser(data, data.token);
-        navigate(data.role === "admin" ? "/admin" : "/profile");
-      } else {
-        setError("Не удалось выполнить вход. Попробуйте ещё раз.");
-      }
+  finishLogin(data);
+} else {
+  setError("Не удалось выполнить вход. Попробуйте ещё раз.");
+}
     } catch (err) {
       setError(err.response?.data?.message || "Ошибка входа");
     } finally {
@@ -95,8 +122,7 @@ export default function Login() {
         return;
       }
 
-      setUser(data, data.token);
-      navigate(data.role === "admin" ? "/admin" : "/profile");
+      finishLogin(data);
     } catch (err) {
       setError(err.response?.data?.message || "Неверный код");
     } finally {
