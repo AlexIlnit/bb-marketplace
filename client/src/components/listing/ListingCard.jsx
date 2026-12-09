@@ -8,7 +8,6 @@ import { useAuthStore } from "../../store/authStore";
 
 import NoImage from "../ui/NoImage";
 import AuthRequiredModal from "../ui/AuthRequiredModal";
-import { slugify } from "../../utils/slugify";
 
 function ListingCardContent({ listing, priority = false }) {
   const navigate = useNavigate();
@@ -47,9 +46,13 @@ function ListingCardContent({ listing, priority = false }) {
     );
   };
 
-  const handleOpen = () => {
-  const slug = slugify(listing.title);
-  navigate(`/listing/${listing._id}/${slug}`);
+const handleOpen = () => {
+  if (!listing.slug) {
+    console.error("У объявления отсутствует slug:", listing._id);
+    return;
+  }
+
+  navigate(`/listing/${encodeURIComponent(listing.slug)}`);
 };
 
   const handleFavorite = (event) => {

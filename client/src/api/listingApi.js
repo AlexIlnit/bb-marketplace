@@ -34,8 +34,9 @@ export const getAllListings = () => {
   return api.get("/listings");
 };
 
-export const getListingById = (id) =>
-  api.get(`/listings/${id}`);
+// Получить объявление по уникальному slug
+export const getListingBySlug = (slug) =>
+  api.get(`/listings/${encodeURIComponent(slug)}`);
 
 export const createListing = (data) =>
   api.post("/listings", data, {

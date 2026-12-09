@@ -7,6 +7,47 @@ import Category from "../models/Category.js";
 import SiteSettings from "../models/SiteSettings.js";
 
 
+
+const transliterationMap = {
+  а: "a", б: "b", в: "v", г: "g", д: "d",
+  е: "e", ё: "e", ж: "zh", з: "z", и: "i",
+  й: "i", к: "k", л: "l", м: "m", н: "n",
+  о: "o", п: "p", р: "r", с: "s", т: "t",
+  у: "u", ф: "f", х: "h", ц: "ts", ч: "ch",
+  ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "",
+  э: "e", ю: "yu", я: "ya", ў: "u",
+};
+
+const createSlugBase = (title) => {
+  return String(title || "")
+    .toLowerCase()
+    .trim()
+    .split("")
+    .map((char) => transliterationMap[char] ?? char)
+    .join("")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "") || "obyavlenie";
+};
+
+const generateUniqueSlug = async (title) => {
+  const baseSlug = createSlugBase(title);
+
+  let slug = baseSlug;
+  let counter = 2;
+
+  while (await Listing.exists({ slug })) {
+    slug = `${baseSlug}-${counter}`;
+    counter++;
+  }
+
+  return slug;
+};
+
+
 // =====================================
 // Получить категорию и все её подкатегории
 // =====================================
@@ -82,9 +123,10 @@ if (characteristics) {
     });
   }
 }
-
+const slug = await generateUniqueSlug(title);
 const listing = await Listing.create({
   title,
+  slug,
   description,
   price,
   region,
@@ -324,18 +366,18 @@ const total = await Listing.countDocuments(finalFilter);
     res.status(500).json({ message: error.message });
   }
 };
-export const getListingById = async (req, res) => {
-  try {
-    const { id } = req.params;
 
-    // Проверяем MongoDB ObjectId
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+export const getListingBySlug = async (req, res) => {
+  try {
+    const { slug } = req.params;
+
+    if (!slug) {
       return res.status(400).json({
-        message: "Некорректный ID объявления",
+        message: "Не указан адрес объявления",
       });
     }
 
-    const listing = await Listing.findById(id)
+    const listing = await Listing.findOne({ slug })
       .populate(
         "user",
         "name email avatar phone rating"
@@ -355,14 +397,8 @@ export const getListingById = async (req, res) => {
 
     const listingData = listing.toObject();
 
-    // =====================================
-    // Скрываем телефон
-    // =====================================
-
-    if (listingData.showPhone === false) {
-      if (listingData.user) {
-        delete listingData.user.phone;
-      }
+    if (listingData.showPhone === false && listingData.user) {
+      delete listingData.user.phone;
     }
 
     res.json({
@@ -370,13 +406,14 @@ export const getListingById = async (req, res) => {
       sellerListingsCount,
     });
   } catch (error) {
-    console.error("GET LISTING BY ID ERROR:", error);
+    console.error("GET LISTING BY SLUG ERROR:", error);
 
     res.status(500).json({
       message: error.message,
     });
   }
 };
+
 export const deleteListing = async (req, res) => {
   try {
     const listing = await Listing.findById(req.params.id);

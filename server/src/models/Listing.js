@@ -1,72 +1,90 @@
+
 import mongoose from "mongoose";
 
 const listingSchema = new mongoose.Schema(
   {
     title: {
       type: String,
-      required: true
+      required: true,
     },
+
+    // Красивый URL объявления
+    slug: {
+  type: String,
+  trim: true,
+  default: undefined,
+},
+
     description: {
       type: String,
-      required: true
+      required: true,
     },
+
     price: {
       type: Number,
-      required: true
+      required: true,
     },
 
     images: {
-    type: [String],
-    default: []
+      type: [String],
+      default: [],
     },
 
     city: String,
+
     region: {
       type: String,
-      required: true
+      required: true,
     },
-    
+
     category: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "Category"
+      ref: "Category",
     },
 
     views: {
       type: Number,
-      default: 0
+      default: 0,
     },
+
     status: {
       type: String,
       enum: ["pending", "approved", "rejected"],
-      default: "pending"
+      default: "pending",
     },
+
     isTop: {
-    type: Boolean,
-    default: false,
+      type: Boolean,
+      default: false,
     },
 
     topUntil: {
-    type: Date,
-    default: null,
+      type: Date,
+      default: null,
     },
+
     pointsAwarded: {
-    type: Boolean,
-    default: false,
+      type: Boolean,
+      default: false,
     },
+
     condition: {
       type: String,
       enum: ["new", "used"],
-      default: "used"
+      default: "used",
     },
+
     sellerType: {
       type: String,
       enum: ["private", "company"],
-      default: "private"
+      default: "private",
     },
+
     user: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User"
+      ref: "User",
     },
+
     showPhone: {
       type: Boolean,
       default: true,
@@ -76,27 +94,48 @@ const listingSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+
     characteristics: {
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
+
     publicationRewardGranted: {
       type: Boolean,
       default: false,
     },
-    isDemo: { type: Boolean, default: false, index: true },
-    seedBatch: { type: String, default: null, index: true },
+
+    isDemo: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+
+    seedBatch: {
+      type: String,
+      default: null,
+      index: true,
+    },
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 
-// 🔥 ИНДЕКСЫ ОСТАЮТСЯ ЗДЕСЬ (они ускоряют работу getListings в разы)
+// Индексы объявлений
 listingSchema.index({ status: 1, createdAt: -1 });
 listingSchema.index({ city: 1, status: 1 });
 listingSchema.index({ region: 1, status: 1 });
 
-// 🔥 ЕДИНСТВЕННЫЙ ПРАВИЛЬНЫЙ ЭКСПОРТ МОДЕЛИ
+// Уникальный индекс slug
+listingSchema.index(
+  { slug: 1 },
+  {
+    unique: true,
+    sparse: true,
+  }
+);
+
 const Listing = mongoose.model("Listing", listingSchema);
+
 export default Listing;

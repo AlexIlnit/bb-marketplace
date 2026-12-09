@@ -82,9 +82,8 @@ export default function AppRouter() {
       <Routes>
         {/* Прямой рендеринг без ожидания ленивых чанков */}
         <Route path="/" element={<Home />} />
-        {/* SEO URL и старые ссылки без slug */}
-<Route path="/listing/:id/:slug" element={<Listing />} />
-<Route path="/listing/:id" element={<Listing />} />
+        {/* SEO URL объявления без MongoDB ID */}
+<Route path="/listing/:slug" element={<Listing />} />
         
         <Route path="/user/:id" element={<UserProfile />}/>
 

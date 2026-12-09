@@ -3,7 +3,7 @@ import express from "express";
 
 import {
   getListings,
-  getListingById,
+  getListingBySlug,
   createListing,
   deleteListing,
   updateListing,
@@ -31,7 +31,9 @@ router.patch(
 // Получение объявлений
 router.get("/count", getListingsCount);
 router.get("/", getListings);
-router.get("/:id", getListingById);
+
+// Получение одного объявления по красивому URL
+router.get("/:slug", getListingBySlug);
 
 // Удаление своего объявления
 router.delete("/:id", authMiddleware, deleteListing);

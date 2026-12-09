@@ -2,17 +2,17 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Heart, ImageOff, Flag } from "lucide-react";
 
-import { getListingById } from "../../api/listingApi";
+import { getListingBySlug } from "../../api/listingApi";
 import MainLayout from "../../layouts/MainLayout";
 import api from "../../api/axios";
 import { useFavoriteStore } from "../../store/favoriteStore";
 import { categoryCharacteristics } from "../../data/categoryCharacteristics";
 import { useAuthStore } from "../../store/authStore";
 import SEO from "../../components/seo/Seo";
-import { slugify } from "../../utils/slugify";
+
 
 export default function Listing() {
-  const { id } = useParams();
+  const { slug } = useParams();
   const navigate = useNavigate();
 
   const [listing, setListing] = useState(null);
@@ -60,34 +60,25 @@ const isOwnListing =
       )
     : false;
 
-  useEffect(() => {
+ useEffect(() => {
   let cancelled = false;
 
   const loadListing = async () => {
     try {
       setLoading(true);
+      setListing(null);
 
-      const { data } = await getListingById(id);
+      const { data } = await getListingBySlug(slug);
 
       if (cancelled) return;
 
       setListing(data);
-
-// Формируем правильный SEO URL
-const slug = slugify(data.title);
-const canonicalPath = `/listing/${data._id}/${slug}`;
-
-const currentPath = window.location.pathname.replace(/\/+$/, "");
-
-if (currentPath !== canonicalPath) {
-  navigate(canonicalPath, { replace: true });
-}
-
-setCurrentImage(0);
-setShowPhone(false);
+      setCurrentImage(0);
+      setShowPhone(false);
     } catch (error) {
       if (!cancelled) {
         console.error("Ошибка загрузки объявления:", error);
+        setListing(null);
       }
     } finally {
       if (!cancelled) {
@@ -96,12 +87,14 @@ setShowPhone(false);
     }
   };
 
-  loadListing();
+  if (slug) {
+    loadListing();
+  }
 
   return () => {
     cancelled = true;
   };
-}, [id]);
+}, [slug]);
 
 // =========================
 // ИСТОРИЯ ПРОСМОТРОВ
@@ -170,8 +163,8 @@ useEffect(() => {
     listing.description?.slice(0, 150) ||
     "Смотрите объявление на маркетплейсе";
 
-  const canonicalPath = `/listing/${listing._id}/${slugify(listing.title)}`;
-const url = `${window.location.origin}${canonicalPath}`;
+  const canonicalPath = `/listing/${listing.slug}`;
+const url = `https://zeo.by${canonicalPath}`;
 
   // =========================
   // ФОТО
