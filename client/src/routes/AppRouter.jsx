@@ -4,6 +4,7 @@ import { lazy, Suspense } from "react";
 import ProtectedRoute from "./ProtectedRoute";
 import GuestRoute from "./GuestRoute";
 import AdminRoute from "./AdminRoute";
+import ScrollToTop from "../components/ScrollToTop";
 
 // 🔥 КРИТИЧЕСКИЙ ФИКС ДЛЯ СКОРОСТИ LCP:
 // Главные страницы импортируем СИНХРОННО. Браузер отобразит их контент и картинки мгновенно!
@@ -77,7 +78,8 @@ function FeaturePage({ title, description }) {
 
 export default function AppRouter() {
   return (
-    // Заменим скучный Loading... на аккуратный визуальный индикатор (опционально)
+    <>
+    <ScrollToTop />
     <Suspense fallback={<PageLoader />}>
       <Routes>
         {/* Прямой рендеринг без ожидания ленивых чанков */}
@@ -227,5 +229,6 @@ export default function AppRouter() {
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
+    </>
   );
 }

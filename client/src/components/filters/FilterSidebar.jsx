@@ -524,7 +524,7 @@ export default function FilterSidebar() {
       <FilterSection title="Цена, BYN" icon={Wallet}>
         <div className="grid grid-cols-2 gap-2">
           <label className="min-w-0">
-            <span className="mb-1 block text-xs text-gray-400">
+            <span className="mb-1 block text-xs text-gray-600">
               От
             </span>
             <input
@@ -539,7 +539,7 @@ export default function FilterSidebar() {
           </label>
 
           <label className="min-w-0">
-            <span className="mb-1 block text-xs text-gray-400">
+            <span className="mb-1 block text-xs text-gray-600">
               До
             </span>
             <input
@@ -647,7 +647,7 @@ export default function FilterSidebar() {
             <h2 className="text-sm font-bold text-gray-900">
               Фильтры
             </h2>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-gray-600">
               Найдите нужное объявление
             </p>
           </div>
