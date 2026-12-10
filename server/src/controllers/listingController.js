@@ -828,3 +828,140 @@ export const promoteListing = async (req, res) => {
     });
   }
 };
+
+
+export const getRadarListings = async (req, res) => {
+  try {
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(
+      24,
+      Math.max(1, Number.parseInt(req.query.limit, 10) || 12)
+    );
+    const skip = (page - 1) * limit;
+
+    const mode = ["latest", "popular", "top", "discover"].includes(
+      req.query.mode
+    )
+      ? req.query.mode
+      : "latest";
+
+    const filter = {
+      status: "approved",
+      slug: { $exists: true, $ne: "" },
+    };
+
+    // География — по той же логике, что и в каталоге
+    const city = req.query.city;
+    const region = req.query.region;
+
+    if (
+      city &&
+      city !== "Вся Беларусь" &&
+      city !== "Все города" &&
+      city !== "Все области"
+    ) {
+      filter.city = city;
+    } else if (
+      region &&
+      region !== "Вся Беларусь" &&
+      region !== "Все области" &&
+      region !== "Все города"
+    ) {
+      filter.region = region;
+    }
+
+    // Поиск
+    if (req.query.search?.trim()) {
+      filter.title = {
+        $regex: escapeRegex(req.query.search.trim()),
+        $options: "i",
+      };
+    }
+
+    // Категория вместе с подкатегориями
+    if (req.query.category) {
+      const category = await Category.findOne({
+        slug: req.query.category,
+      }).lean();
+
+      if (!category) {
+        return res.json({
+          listings: [],
+          total: 0,
+          page,
+          totalPages: 0,
+          hasMore: false,
+        });
+      }
+
+      const categoryIds = await getCategoryTreeIds(category._id);
+
+      filter.category = {
+        $in: categoryIds,
+      };
+    }
+
+    const now = new Date();
+
+    // Только активное продвижение
+    if (mode === "top") {
+      filter.isTop = true;
+      filter.topUntil = { $gt: now };
+    }
+
+    const total = await Listing.countDocuments(filter);
+
+    let listings;
+
+    if (mode === "discover") {
+      // Случайная находка
+      const sampled = await Listing.aggregate([
+        { $match: filter },
+        { $sample: { size: 1 } },
+      ]);
+
+      listings = await Listing.populate(sampled, {
+        path: "category",
+        select: "name slug",
+      });
+    } else {
+      let sort = { createdAt: -1 };
+
+      if (mode === "popular") {
+        sort = {
+          views: -1,
+          createdAt: -1,
+        };
+      }
+
+      if (mode === "top") {
+        sort = {
+          topUntil: -1,
+          createdAt: -1,
+        };
+      }
+
+      listings = await Listing.find(filter)
+        .populate("category", "name slug")
+        .sort(sort)
+        .skip(skip)
+        .limit(limit)
+        .lean();
+    }
+
+    res.json({
+      listings,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      hasMore: mode === "discover" ? false : page * limit < total,
+    });
+  } catch (error) {
+    console.error("GET RADAR LISTINGS ERROR:", error);
+
+    res.status(500).json({
+      message: "Не удалось загрузить объявления Радара",
+    });
+  }
+};

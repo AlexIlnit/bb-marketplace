@@ -36,6 +36,7 @@ router.get("/me", authMiddleware, async (req, res) => {
           "acceptedTerms",
           "acceptedTermsVersion",
           "acceptedTermsDate",
+          "points",
         ].join(" ")
       )
       .lean();
@@ -155,6 +156,7 @@ router.put("/profile", authMiddleware, async (req, res) => {
         acceptedTerms: user.acceptedTerms,
         acceptedTermsVersion: user.acceptedTermsVersion,
         acceptedTermsDate: user.acceptedTermsDate,
+        points: user.points,
       },
     });
   } catch (error) {

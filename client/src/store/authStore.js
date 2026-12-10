@@ -104,6 +104,37 @@ export const useAuthStore = create((set, get) => ({
     });
   },
 
+  
+  // ===================================================
+// REFRESH USER FROM SERVER
+// ===================================================
+
+refreshUser: async () => {
+  const token = getStoredToken();
+
+  if (!token) return false;
+
+  try {
+    const response = await getMe();
+
+    // Проверяем, что за время запроса сессия не изменилась
+    if (getStoredToken() !== token) return false;
+
+    if (!response?.data) return false;
+
+    get().setUser(response.data, token);
+
+    return true;
+  } catch (error) {
+    console.error(
+      "Ошибка обновления данных пользователя:",
+      error.response?.data || error.message
+    );
+
+    return false;
+  }
+},
+
   // ===================================================
   // RESTORE SESSION
   // ===================================================

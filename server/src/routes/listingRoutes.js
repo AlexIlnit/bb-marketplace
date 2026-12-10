@@ -9,6 +9,7 @@ import {
   updateListing,
   promoteListing,
   getListingsCount,
+  getRadarListings,
 } from "../controllers/listingController.js";
 
 import {
@@ -30,7 +31,9 @@ router.patch(
 
 // Получение объявлений
 router.get("/count", getListingsCount);
+router.get("/radar", getRadarListings);
 router.get("/", getListings);
+
 
 // Получение одного объявления по красивому URL
 router.get("/:slug", getListingBySlug);

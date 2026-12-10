@@ -22,6 +22,7 @@ const UserProfile = lazy(() => import("../pages/UserProfile/UserProfile"));
 const ForgotPassword = lazy(() => import("../pages/Auth/ForgotPassword"));
 const ClubPage = lazy(() => import("../pages/Club/ClubPage"));
 const TrustPage = lazy(() => import("../pages/Trust/TrustPage"));
+const RadarPage = lazy(() => import("../pages/Radar/RadarPage"));
 
 
 const MessagesPage = lazy(() => import("../pages/messages/MessagesPage"));
@@ -188,15 +189,7 @@ export default function AppRouter() {
 
 <Route path="/trust" element={<TrustPage />} />
 
-<Route
-  path="/radar"
-  element={
-    <FeaturePage
-      title="Радар ZEO"
-      description="Следите за интересными объявлениями и находите предложения, которые легко пропустить."
-    />
-  }
-/>
+<Route path="/radar" element={<RadarPage />} />
 
 <Route
   path="/find"

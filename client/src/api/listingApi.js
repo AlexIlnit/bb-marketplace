@@ -65,3 +65,8 @@ export const updateListing = (
 
   export const promoteListing = (id) =>
   api.patch(`/listings/${id}/promote`);
+
+  export const getRadarListings = (params = {}) =>
+  api.get("/listings/radar", {
+    params,
+  });

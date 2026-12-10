@@ -7,12 +7,14 @@ import CookieFloatingButton from "../components/cookies/CookieFloatingButton";
 import SupportWidget from "../components/support/SupportWidget";
 import ConsentUpdateModal from "../components/consent/ConsentUpdateModal";
 import BottomNavigation from "../components/navigation/BottomNavigation";
+import UserPointsSync from "../components/UserPointsSync";
 // import BottomHeader from "../components/layout/BottomHeader";
 
 export default function MainLayout({ children }) {
   return (
     <div className="w-full min-w-0">
       <Header />
+      <UserPointsSync />
 
       <main
         className="
