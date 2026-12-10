@@ -38,6 +38,7 @@ export default function Profile() {
     deleteItem,
     setDeleteItem,
     promotingListingId,
+    changingPriceListingId,
     promotionCost,
 
     activeTab,
@@ -72,6 +73,7 @@ export default function Profile() {
     handleLogout,
     handleContactAdmin,
     handlePromote,
+    handleChangePrice,
     handleDelete,
     handleReplyToRating,
     handleAvatarChange,
@@ -222,15 +224,17 @@ export default function Profile() {
         />
 
         {activeTab === "listings" && (
-          <ListingsTab
-            user={user}
-            listings={listings}
-            promotionCost={promotionCost}
-            promotingListingId={promotingListingId}
-            onPromote={handlePromote}
-            onDeleteClick={setDeleteItem}
-          />
-        )}
+  <ListingsTab
+    user={user}
+    listings={listings}
+    promotionCost={promotionCost}
+    promotingListingId={promotingListingId}
+    changingPriceListingId={changingPriceListingId}
+    onPromote={handlePromote}
+    onChangePrice={handleChangePrice}
+    onDeleteClick={setDeleteItem}
+  />
+)}
 
         {activeTab === "ratings" && (
           <RatingsTab

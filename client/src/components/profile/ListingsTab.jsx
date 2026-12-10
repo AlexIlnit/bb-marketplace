@@ -1,4 +1,14 @@
+
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  TrendingDown,
+  TrendingUp,
+  X,
+  Loader2,
+  Tag,
+} from "lucide-react";
+
 import ListingCard from "../listing/ListingCard";
 
 export default function ListingsTab({
@@ -6,10 +16,101 @@ export default function ListingsTab({
   listings,
   promotionCost,
   promotingListingId,
+  changingPriceListingId,
   onPromote,
+  onChangePrice,
   onDeleteClick,
 }) {
   const navigate = useNavigate();
+
+  const [selectedListing, setSelectedListing] = useState(null);
+  const [newPrice, setNewPrice] = useState("");
+  const [priceError, setPriceError] = useState("");
+  const [priceSaving, setPriceSaving] = useState(false);
+
+  const formatPrice = (price) =>
+    `${Number(price || 0).toLocaleString("ru-RU")} BYN`;
+
+  // Открытие окна изменения цены
+  const openPriceModal = (listing) => {
+    setSelectedListing(listing);
+    setNewPrice(String(listing.price));
+    setPriceError("");
+  };
+
+  // Закрытие окна
+  const closePriceModal = () => {
+    if (priceSaving) return;
+
+    setSelectedListing(null);
+    setNewPrice("");
+    setPriceError("");
+  };
+
+  // Изменение цены
+  const handlePriceSubmit = async (event) => {
+    event.preventDefault();
+
+    if (!selectedListing || priceSaving) return;
+
+    const currentPrice = Number(selectedListing.price);
+    const nextPrice = Number(newPrice);
+
+    if (
+      newPrice.trim() === "" ||
+      !Number.isFinite(nextPrice) ||
+      nextPrice < 0
+    ) {
+      setPriceError("Введите корректную цену");
+      return;
+    }
+
+    if (nextPrice === currentPrice) {
+      setPriceError("Новая цена совпадает с текущей");
+      return;
+    }
+
+    setPriceSaving(true);
+    setPriceError("");
+
+    try {
+      await onChangePrice(selectedListing._id, nextPrice);
+
+      setSelectedListing(null);
+      setNewPrice("");
+      setPriceError("");
+    } catch (error) {
+      setPriceError(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Не удалось изменить цену. Попробуйте ещё раз."
+      );
+    } finally {
+      setPriceSaving(false);
+    }
+  };
+
+  const currentPrice = Number(selectedListing?.price || 0);
+  const previewPrice = Number(newPrice);
+
+  const isPriceValid =
+    newPrice.trim() !== "" &&
+    Number.isFinite(previewPrice) &&
+    previewPrice >= 0 &&
+    previewPrice !== currentPrice;
+
+  const isPriceReduced =
+    isPriceValid && previewPrice < currentPrice;
+
+  const isPriceIncreased =
+    isPriceValid && previewPrice > currentPrice;
+
+  const discountAmount = currentPrice - previewPrice;
+
+  const discountPercent =
+    currentPrice > 0
+      ? Math.round((discountAmount / currentPrice) * 100)
+      : 0;
 
   return (
     <section>
@@ -95,14 +196,55 @@ export default function ListingsTab({
                   )}
                 </div>
 
+                {/* Управление ценой */}
+                {!user?.isBlocked &&
+                  listing.status === "approved" && (
+                    <div className="mb-3 rounded-xl border border-blue-100 bg-white p-3">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-gray-500">
+                          Текущая цена
+                        </span>
+
+                        <span className="text-sm font-bold text-gray-900">
+                          {formatPrice(listing.price)}
+                        </span>
+                      </div>
+
+                      {Number(listing.previousPrice) > Number(listing.price) &&
+                        listing.priceChangedAt && (
+                          <div className="mb-2 flex items-center justify-between gap-2">
+                            <span className="text-xs text-green-600">
+                              Снижение цены
+                            </span>
+
+                            <span className="text-xs font-bold text-green-600">
+                              −{Math.round(
+                                ((listing.previousPrice - listing.price) /
+                                  listing.previousPrice) *
+                                  100
+                              )}%
+                            </span>
+                          </div>
+                        )}
+
+                      <button
+                        type="button"
+                        onClick={() => openPriceModal(listing)}
+                        disabled={changingPriceListingId !== null}
+                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-50 py-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Tag size={15} />
+                        Изменить цену
+                      </button>
+                    </div>
+                  )}
+
                 {/* Продвижение */}
                 {!user?.isBlocked &&
                   listing.status === "approved" &&
-                  (
-                    listing.isTop &&
-                    listing.topUntil &&
-                    new Date(listing.topUntil) > new Date()
-                  ) ? (
+                  listing.isTop &&
+                  listing.topUntil &&
+                  new Date(listing.topUntil) > new Date() ? (
                     <div className="mb-2 w-full rounded-xl border border-yellow-200 bg-yellow-50 py-2 text-center text-xs font-semibold text-yellow-700">
                       ⭐ Объявление в ТОП
                     </div>
@@ -161,6 +303,168 @@ export default function ListingsTab({
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Окно изменения цены */}
+      {selectedListing && (
+        <div
+          className="fixed inset-0 z-130 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              closePriceModal();
+            }
+          }}
+        >
+          <div className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <button
+              type="button"
+              onClick={closePriceModal}
+              disabled={priceSaving}
+              className="absolute right-4 top-4 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
+              aria-label="Закрыть"
+            >
+              <X size={20} />
+            </button>
+
+            <form onSubmit={handlePriceSubmit}>
+              <div className="p-6 sm:p-7">
+                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50">
+                  <Tag className="h-6 w-6 text-blue-600" />
+                </div>
+
+                <h3 className="text-xl font-bold text-slate-900">
+                  Изменение цены
+                </h3>
+
+                <p className="mt-2 line-clamp-2 text-sm text-gray-500">
+                  {selectedListing.title}
+                </p>
+
+                <div className="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-4">
+                  <span className="text-xs text-gray-500">
+                    Текущая цена
+                  </span>
+
+                  <div className="mt-1 text-xl font-bold text-gray-900">
+                    {formatPrice(currentPrice)}
+                  </div>
+                </div>
+
+                <label className="mt-5 block text-sm font-semibold text-gray-700">
+                  Новая цена, BYN
+                </label>
+
+                <div className="relative mt-2">
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={newPrice}
+                    onChange={(event) => {
+                      setNewPrice(event.target.value);
+                      setPriceError("");
+                    }}
+                    disabled={priceSaving}
+                    autoFocus
+                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 pr-16 text-lg font-bold text-gray-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-gray-100"
+                    placeholder="Введите цену"
+                  />
+
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-400">
+                    BYN
+                  </span>
+                </div>
+
+                {/* Предварительный результат */}
+                {isPriceReduced && (
+                  <div className="mt-4 rounded-xl border border-green-200 bg-green-50 p-4">
+                    <div className="flex items-center gap-2 font-semibold text-green-700">
+                      <TrendingDown size={18} />
+                      Цена будет снижена
+                    </div>
+
+                    <div className="mt-2 text-sm text-green-800">
+                      Экономия покупателя:{" "}
+                      <strong>{formatPrice(discountAmount)}</strong>
+                    </div>
+
+                    <div className="mt-1 text-sm text-green-800">
+                      Скидка:{" "}
+                      <strong>{discountPercent}%</strong>
+                    </div>
+
+                    <p className="mt-2 text-xs leading-relaxed text-green-700">
+                      Объявление автоматически появится в разделе
+                      «Ценопад ZEO».
+                    </p>
+                  </div>
+                )}
+
+                {isPriceIncreased && (
+                  <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 p-4">
+                    <div className="flex items-center gap-2 font-semibold text-orange-700">
+                      <TrendingUp size={18} />
+                      Цена будет повышена
+                    </div>
+
+                    <p className="mt-2 text-xs leading-relaxed text-orange-800">
+                      Объявление автоматически исчезнет из раздела
+                      «Ценопад ZEO».
+                    </p>
+                  </div>
+                )}
+
+                {priceError && (
+                  <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
+                    {priceError}
+                  </div>
+                )}
+
+                <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={closePriceModal}
+                    disabled={priceSaving}
+                    className="flex-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    Отмена
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={!isPriceValid || priceSaving}
+                    className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                      isPriceReduced
+                        ? "bg-green-600 hover:bg-green-700"
+                        : isPriceIncreased
+                          ? "bg-orange-600 hover:bg-orange-700"
+                          : "bg-blue-600 hover:bg-blue-700"
+                    }`}
+                  >
+                    {priceSaving ? (
+                      <>
+                        <Loader2 size={17} className="animate-spin" />
+                        Сохранение...
+                      </>
+                    ) : isPriceReduced ? (
+                      <>
+                        <TrendingDown size={17} />
+                        Снизить цену
+                      </>
+                    ) : isPriceIncreased ? (
+                      <>
+                        <TrendingUp size={17} />
+                        Повысить цену
+                      </>
+                    ) : (
+                      "Изменить цену"
+                    )}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </section>

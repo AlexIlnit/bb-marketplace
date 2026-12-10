@@ -25,6 +25,33 @@ const listingSchema = new mongoose.Schema(
       required: true,
     },
 
+        // Предыдущая цена до последнего снижения
+    previousPrice: {
+      type: Number,
+      default: null,
+    },
+
+    // Дата последнего снижения
+    priceChangedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // История изменения стоимости
+    priceHistory: {
+      type: [
+        {
+          from: Number,
+          to: Number,
+          changedAt: {
+            type: Date,
+            default: Date.now,
+          },
+        },
+      ],
+      default: [],
+    },
+
     images: {
       type: [String],
       default: [],
@@ -126,6 +153,17 @@ const listingSchema = new mongoose.Schema(
 listingSchema.index({ status: 1, createdAt: -1 });
 listingSchema.index({ city: 1, status: 1 });
 listingSchema.index({ region: 1, status: 1 });
+
+listingSchema.index({
+  status: 1,
+  priceChangedAt: -1,
+});
+
+listingSchema.index({
+  status: 1,
+  previousPrice: 1,
+  price: 1,
+});
 
 // Уникальный индекс slug
 listingSchema.index(

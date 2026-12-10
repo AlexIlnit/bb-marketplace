@@ -78,3 +78,17 @@ export const getFindListing = () =>
       mode: "discover",
     },
   });
+
+  // Получить объявления со сниженной ценой
+export const getPriceDropListings = (params = {}) =>
+  api.get("/listings/price-drop", {
+    params,
+  });
+
+  // Изменить цену объявления
+export const changeListingPrice = (id, price) =>
+  api.patch(`/listings/${id}/price`, { price });
+
+// Получить своё объявление по ID для редактирования
+export const getListingById = (id) =>
+  api.get(`/listings/id/${id}`);

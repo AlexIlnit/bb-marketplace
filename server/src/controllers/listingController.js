@@ -414,6 +414,51 @@ export const getListingBySlug = async (req, res) => {
   }
 };
 
+// =====================================
+// ПОЛУЧИТЬ СВОЁ ОБЪЯВЛЕНИЕ ПО ID
+// Для редактирования в профиле
+// =====================================
+
+export const getListingById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: "Некорректный ID объявления",
+      });
+    }
+
+    const listing = await Listing.findById(id)
+      .populate("category");
+
+    if (!listing) {
+      return res.status(404).json({
+        message: "Объявление не найдено",
+      });
+    }
+
+    // Получать данные для редактирования может только владелец
+    if (
+      listing.user.toString() !== req.user._id.toString()
+    ) {
+      return res.status(403).json({
+        message: "Нет доступа к этому объявлению",
+      });
+    }
+
+    return res.json({
+      listing,
+    });
+  } catch (error) {
+    console.error("GET LISTING BY ID ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось загрузить объявление",
+    });
+  }
+};
+
 export const deleteListing = async (req, res) => {
   try {
     const listing = await Listing.findById(req.params.id);
@@ -575,10 +620,57 @@ if (characteristics !== undefined) {
       });
     }
 
-    // Обновляем только разрешённые поля
-    listing.title = title;
-    listing.description = description;
-    listing.price = price;
+       // =====================================
+   // ОТСЛЕЖИВАНИЕ СНИЖЕНИЯ ЦЕНЫ
+   // =====================================
+
+   const nextPrice = Number(price);
+
+   if (
+     price === undefined ||
+     price === null ||
+     price === "" ||
+     !Number.isFinite(nextPrice) ||
+     nextPrice < 0
+   ) {
+     return res.status(400).json({
+       message: "Укажите корректную цену",
+     });
+   }
+
+   const currentPrice = Number(listing.price);
+
+   // Цена действительно снизилась
+   if (nextPrice < currentPrice) {
+     const changedAt = new Date();
+
+     listing.previousPrice = currentPrice;
+     listing.priceChangedAt = changedAt;
+
+     listing.priceHistory.push({
+       from: currentPrice,
+       to: nextPrice,
+       changedAt,
+     });
+
+     // Храним последние 20 изменений
+     listing.priceHistory =
+       listing.priceHistory.slice(-20);
+   }
+
+   // Цена выросла — убираем активную скидку
+   else if (nextPrice > currentPrice) {
+     listing.previousPrice = null;
+     listing.priceChangedAt = null;
+   }
+
+   // =====================================
+   // ОБНОВЛЯЕМ ОБЪЯВЛЕНИЕ
+   // =====================================
+
+   listing.title = title;
+   listing.description = description;
+   listing.price = nextPrice;
     listing.region = region;
     listing.city = city;
     listing.category = category;
@@ -830,6 +922,120 @@ export const promoteListing = async (req, res) => {
 };
 
 
+export const changeListingPrice = async (req, res) => {
+  try {
+    const userId = req.user?._id;
+    const { price } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: "Необходима авторизация",
+      });
+    }
+
+    // Проверяем корректность новой цены
+    if (
+      price === undefined ||
+      price === null ||
+      price === "" ||
+      !Number.isFinite(Number(price)) ||
+      Number(price) < 0
+    ) {
+      return res.status(400).json({
+        message: "Укажите корректную цену",
+      });
+    }
+
+    const nextPrice = Number(price);
+
+    const user = await User.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "Пользователь не найден",
+      });
+    }
+
+    if (user.isBlocked) {
+      return res.status(403).json({
+        message: "Ваш аккаунт заблокирован",
+      });
+    }
+
+    const listing = await Listing.findById(req.params.id);
+
+    if (!listing) {
+      return res.status(404).json({
+        message: "Объявление не найдено",
+      });
+    }
+
+    // Менять цену может только владелец
+    if (listing.user.toString() !== userId.toString()) {
+      return res.status(403).json({
+        message: "Вы не можете менять цену этого объявления",
+      });
+    }
+
+    // Изменять цену можно только у опубликованных объявлений
+    if (listing.status !== "approved") {
+      return res.status(400).json({
+        message: "Изменять цену можно только у опубликованных объявлений",
+      });
+    }
+
+    const currentPrice = Number(listing.price);
+
+    if (nextPrice === currentPrice) {
+      return res.status(400).json({
+        message: "Новая цена совпадает с текущей",
+      });
+    }
+
+    const changedAt = new Date();
+
+    if (nextPrice < currentPrice) {
+      // Снижение цены: объявление попадает в Ценопад
+      listing.previousPrice = currentPrice;
+      listing.priceChangedAt = changedAt;
+    } else {
+      // Повышение цены: объявление выходит из Ценопада
+      listing.previousPrice = null;
+      listing.priceChangedAt = null;
+    }
+
+    // Сохраняем историю изменения цены
+    listing.priceHistory.push({
+      from: currentPrice,
+      to: nextPrice,
+      changedAt,
+    });
+
+    // Храним последние 20 изменений
+    listing.priceHistory = listing.priceHistory.slice(-20);
+
+    listing.price = nextPrice;
+
+    // Важно: не меняем status, isTop и topUntil
+    await listing.save();
+
+    return res.json({
+      message:
+        nextPrice < currentPrice
+          ? "Цена снижена. Объявление добавлено в Ценопад"
+          : "Цена повышена. Объявление удалено из Ценопада",
+      listing,
+    });
+  } catch (error) {
+    console.error("CHANGE LISTING PRICE ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось изменить цену",
+    });
+  }
+};
+
+
 export const getRadarListings = async (req, res) => {
   try {
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
@@ -962,6 +1168,200 @@ export const getRadarListings = async (req, res) => {
 
     res.status(500).json({
       message: "Не удалось загрузить объявления Радара",
+    });
+  }
+};
+// =====================================
+// ЦЕНОПАД ZEO
+// =====================================
+
+
+export const getPriceDropListings = async (req, res) => {
+  try {
+    const page = Math.max(
+      1,
+      Number.parseInt(req.query.page, 10) || 1
+    );
+
+    const limit = Math.min(
+      48,
+      Math.max(
+        1,
+        Number.parseInt(req.query.limit, 10) || 24
+      )
+    );
+
+    const skip = (page - 1) * limit;
+
+    // =========================================
+    // ОСНОВНОЙ ФИЛЬТР
+    // =========================================
+
+    const filter = {
+      status: "approved",
+      previousPrice: { $gt: 0 },
+      priceChangedAt: { $ne: null },
+      $expr: {
+        $gt: ["$previousPrice", "$price"],
+      },
+    };
+
+    // =========================================
+    // ГОРОД И ОБЛАСТЬ
+    // =========================================
+
+    const city = req.query.city;
+    const region = req.query.region;
+
+    if (
+      city &&
+      city !== "Вся Беларусь" &&
+      city !== "Все города" &&
+      city !== "Все области"
+    ) {
+      filter.city = city;
+    } else if (
+      region &&
+      region !== "Вся Беларусь" &&
+      region !== "Все области" &&
+      region !== "Все города"
+    ) {
+      filter.region = region;
+    }
+
+    // =========================================
+    // КАТЕГОРИЯ И ВСЕ ЕЁ ПОДКАТЕГОРИИ
+    // =========================================
+
+    if (req.query.category) {
+      const category = await Category.findOne({
+        slug: req.query.category,
+      }).lean();
+
+      if (!category) {
+        return res.json({
+          listings: [],
+          total: 0,
+          page,
+          limit,
+          totalPages: 0,
+          hasMore: false,
+        });
+      }
+
+      const categoryIds = await getCategoryTreeIds(
+        category._id
+      );
+
+      filter.category = {
+        $in: categoryIds.map(
+          (id) => new mongoose.Types.ObjectId(id)
+        ),
+      };
+    }
+
+    // =========================================
+    // ОБЩЕЕ КОЛИЧЕСТВО
+    // =========================================
+
+    const total = await Listing.countDocuments(filter);
+
+    // =========================================
+    // СОРТИРОВКА
+    // =========================================
+
+    const sort =
+      req.query.sort === "discount"
+        ? {
+            discountPercent: -1,
+            priceChangedAt: -1,
+            _id: -1,
+          }
+        : {
+            priceChangedAt: -1,
+            _id: -1,
+          };
+
+    // =========================================
+    // ПОЛУЧЕНИЕ ОБЪЯВЛЕНИЙ
+    // =========================================
+
+    const listings = await Listing.aggregate([
+      {
+        $match: filter,
+      },
+
+      {
+        $addFields: {
+          discountAmount: {
+            $subtract: [
+              "$previousPrice",
+              "$price",
+            ],
+          },
+
+          discountPercent: {
+            $multiply: [
+              {
+                $divide: [
+                  {
+                    $subtract: [
+                      "$previousPrice",
+                      "$price",
+                    ],
+                  },
+                  "$previousPrice",
+                ],
+              },
+              100,
+            ],
+          },
+        },
+      },
+
+      {
+        $sort: sort,
+      },
+
+      {
+        $skip: skip,
+      },
+
+      {
+        $limit: limit,
+      },
+    ]);
+
+    // =========================================
+    // ЗАПОЛНЕНИЕ КАТЕГОРИИ
+    // =========================================
+
+    await Listing.populate(listings, {
+      path: "category",
+      select: "name slug",
+    });
+
+    // =========================================
+    // ОТВЕТ
+    // =========================================
+
+    return res.json({
+      listings,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      hasMore: page * limit < total,
+    });
+
+  } catch (error) {
+    console.error(
+      "GET PRICE DROP LISTINGS ERROR:",
+      error
+    );
+
+    return res.status(500).json({
+      message: "Не удалось загрузить Ценопад",
     });
   }
 };

@@ -24,6 +24,7 @@ const ClubPage = lazy(() => import("../pages/Club/ClubPage"));
 const TrustPage = lazy(() => import("../pages/Trust/TrustPage"));
 const RadarPage = lazy(() => import("../pages/Radar/RadarPage"));
 const FindPage = lazy(() => import("../pages/Find/FindPage"));
+const PriceDrop = lazy(() => import("../pages/PriceDrop"));
 
 
 const MessagesPage = lazy(() => import("../pages/messages/MessagesPage"));
@@ -194,15 +195,7 @@ export default function AppRouter() {
 
 <Route path="/find" element={<FindPage />} />
 
-<Route
-  path="/price-drop"
-  element={
-    <FeaturePage
-      title="Ценопад ZEO"
-      description="Отслеживайте снижение цен и находите выгодные предложения."
-    />
-  }
-/>
+<Route path="/price-drop" element={<PriceDrop />}/>
   
 
         <Route path="*" element={<NotFound />} />

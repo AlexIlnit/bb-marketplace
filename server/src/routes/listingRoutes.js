@@ -1,15 +1,17 @@
-
 import express from "express";
 
 import {
   getListings,
   getListingBySlug,
+  getListingById,
+  getPriceDropListings,
   createListing,
   deleteListing,
   updateListing,
   promoteListing,
   getListingsCount,
   getRadarListings,
+  changeListingPrice,
 } from "../controllers/listingController.js";
 
 import {
@@ -29,12 +31,29 @@ router.patch(
   promoteListing
 );
 
+// Изменение цены своего объявления
+router.patch(
+  "/:id/price",
+  authMiddleware,
+  activeUserOnly,
+  changeListingPrice
+);
+
 // Получение объявлений
 router.get("/count", getListingsCount);
 router.get("/radar", getRadarListings);
+router.get("/price-drop", getPriceDropListings);
 router.get("/", getListings);
 
+// Получение своего объявления по ID для редактирования
+router.get(
+  "/id/:id",
+  authMiddleware,
+  getListingById
+);
 
+// Получение объявления по красивому URL
+router.get("/:slug", getListingBySlug);
 // Получение одного объявления по красивому URL
 router.get("/:slug", getListingBySlug);
 

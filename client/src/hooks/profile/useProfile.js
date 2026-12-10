@@ -11,6 +11,7 @@ import {
 import {
   deleteListing,
   promoteListing,
+  changeListingPrice,
 } from "../../api/listingApi";
 import { uploadImage } from "../../api/uploadApi";
 import {
@@ -39,6 +40,8 @@ export default function useProfile() {
   const [loading, setLoading] = useState(true);
   const [deleteItem, setDeleteItem] = useState(null);
   const [promotingListingId, setPromotingListingId] = useState(null);
+  const [changingPriceListingId, setChangingPriceListingId] =
+  useState(null);
   const [promotionCost, setPromotionCost] = useState(10);
 
   // Вкладки
@@ -336,6 +339,42 @@ export default function useProfile() {
     }
   };
 
+
+  // Изменение цены объявления
+  const handleChangePrice = async (listingId, price) => {
+    if (!listingId || changingPriceListingId || isBlocked) {
+      return;
+    }
+
+    setChangingPriceListingId(listingId);
+
+    try {
+      const { data } = await changeListingPrice(listingId, price);
+
+      if (!data?.listing) {
+        throw new Error("Сервер не вернул обновлённое объявление");
+      }
+
+      setListings((previous) =>
+        previous.map((item) =>
+          item._id === listingId ? data.listing : item
+        )
+      );
+
+      return data;
+    } catch (error) {
+      console.error(
+        "CHANGE LISTING PRICE ERROR:",
+        error.response?.data || error
+      );
+
+      throw error;
+    } finally {
+      setChangingPriceListingId(null);
+    }
+  };
+
+
   // Удаление объявления
   const handleDelete = async (id) => {
     if (!id) return;
@@ -597,6 +636,7 @@ const handleRestoreConsent = async () => {
     deleteItem,
     setDeleteItem,
     promotingListingId,
+    changingPriceListingId,
     promotionCost,
 
     activeTab,
@@ -631,6 +671,7 @@ const handleRestoreConsent = async () => {
     handleLogout,
     handleContactAdmin,
     handlePromote,
+    handleChangePrice,
     handleDelete,
     handleReplyToRating,
     handleAvatarChange,
