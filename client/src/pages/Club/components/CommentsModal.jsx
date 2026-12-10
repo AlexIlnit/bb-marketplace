@@ -61,29 +61,54 @@ export default function CommentsModal({
 
         {/* CONTENT */}
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-          {/* ORIGINAL POST */}
-          <div className="rounded-xl bg-slate-50 p-4">
-            <div className="mb-2 flex items-center gap-3">
-              <Avatar author={post.author} />
+          
+{/* ORIGINAL POST */}
+<div className="overflow-hidden rounded-xl bg-slate-50">
+  <div className="p-4">
+    <div className="mb-3 flex items-center gap-3">
+      <Avatar author={post.author} />
 
-              <div>
-                <div className="text-sm font-bold text-slate-900">
-                  {getAuthorName(post.author)}
-                </div>
-                <div className="text-xs text-slate-400">
-                  {formatDate(post.createdAt)}
-                </div>
-              </div>
-            </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-bold text-slate-900">
+          {getAuthorName(post.author)}
+        </div>
 
-            <h3 className="mb-2 font-bold text-slate-900">
-              {post.title}
-            </h3>
+        <div className="text-xs text-slate-500">
+          {formatDate(post.createdAt)}
+        </div>
+      </div>
+    </div>
 
-            <p className="whitespace-pre-line wrap-break-word text-sm leading-6 text-slate-600">
-              {post.text}
-            </p>
-          </div>
+    <h3 className="mb-2 font-bold text-slate-900">
+      {post.title}
+    </h3>
+
+    <p className="whitespace-pre-line wrap-break-word text-sm leading-6 text-slate-600">
+      {post.text}
+    </p>
+  </div>
+
+  {/* ФОТОГРАФИИ АВТОРА */}
+  {Array.isArray(post.images) && post.images.length > 0 && (
+    <div className="grid grid-cols-2 gap-2 px-4 pb-4 sm:grid-cols-3">
+      {post.images.map((image, index) => (
+        <div
+          key={`${image}-${index}`}
+          className="relative aspect-square overflow-hidden rounded-xl bg-slate-200"
+        >
+          <img
+            src={image}
+            alt={`Фото публикации ${index + 1}`}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+          />
+        </div>
+      ))}
+    </div>
+  )}
+</div>
+
 
           {/* COMMENTS TITLE */}
           <div className="flex items-center gap-2">

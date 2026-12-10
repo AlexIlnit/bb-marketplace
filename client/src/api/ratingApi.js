@@ -1,3 +1,4 @@
+
 import api from "./axios";
 
 export const createRating = (data) =>
@@ -6,11 +7,16 @@ export const createRating = (data) =>
 export const getSellerRatings = (sellerId) =>
   api.get(`/ratings/${sellerId}`);
 
-export const replyToRating = (ratingId, text) =>
-  api.patch(`/ratings/${ratingId}/reply`, {
-    text,
+export const getPublicRatings = (page = 1, limit = 10) =>
+  api.get("/ratings/public", {
+    params: { page, limit },
   });
 
-  // Удалить отзыв (только администратор)
+export const getRatingStats = () =>
+  api.get("/ratings/stats");
+
+export const replyToRating = (ratingId, text) =>
+  api.patch(`/ratings/${ratingId}/reply`, { text });
+
 export const deleteRating = (ratingId) =>
   api.delete(`/ratings/${ratingId}`);

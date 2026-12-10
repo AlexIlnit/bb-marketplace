@@ -9,11 +9,19 @@ import {
 import {
   createRating,
   getSellerRatings,
+  getPublicRatings,
+  getRatingStats,
   replyToRating,
   deleteRating,
 } from "../controllers/ratingController.js";
 
 const router = express.Router();
+
+// Публичная статистика ZEO
+router.get("/stats", getRatingStats);
+
+// Публичная лента отзывов
+router.get("/public", getPublicRatings);
 
 // Создать отзыв
 router.post(
@@ -22,7 +30,7 @@ router.post(
   createRating
 );
 
-// Получить отзывы продавца
+// Получить отзывы конкретного пользователя
 router.get(
   "/:sellerId",
   getSellerRatings

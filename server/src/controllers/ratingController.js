@@ -231,6 +231,133 @@ export const getSellerRatings = async (
 
 
 // =====================================================
+// ПУБЛИЧНАЯ ЛЕНТА ОТЗЫВОВ ZEO
+// GET /ratings/public?page=1&limit=10
+// =====================================================
+
+export const getPublicRatings = async (req, res) => {
+  try {
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(
+      20,
+      Math.max(1, Number.parseInt(req.query.limit, 10) || 10)
+    );
+
+    const skip = (page - 1) * limit;
+
+    const [ratings, total] = await Promise.all([
+      Rating.find({})
+        .populate("buyer", "name avatar")
+        .populate("seller", "name avatar")
+        .populate("listing", "title slug")
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+
+      Rating.countDocuments(),
+    ]);
+
+    res.json({
+      ratings,
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit),
+        hasMore: page * limit < total,
+      },
+    });
+  } catch (err) {
+    console.error("GET PUBLIC RATINGS ERROR:", err);
+
+    res.status(500).json({
+      message: "Не удалось загрузить отзывы",
+    });
+  }
+};
+
+
+// =====================================================
+// ОБЩАЯ СТАТИСТИКА ДОВЕРИЯ ZEO
+// GET /ratings/stats
+// =====================================================
+
+export const getRatingStats = async (req, res) => {
+  try {
+    const [ratingStats, ratedUsers] = await Promise.all([
+      Rating.aggregate([
+        {
+          $group: {
+            _id: null,
+            total: { $sum: 1 },
+            average: { $avg: "$stars" },
+            fiveStars: {
+              $sum: {
+                $cond: [{ $eq: ["$stars", 5] }, 1, 0],
+              },
+            },
+            fourStars: {
+              $sum: {
+                $cond: [{ $eq: ["$stars", 4] }, 1, 0],
+              },
+            },
+            threeStars: {
+              $sum: {
+                $cond: [{ $eq: ["$stars", 3] }, 1, 0],
+              },
+            },
+            twoStars: {
+              $sum: {
+                $cond: [{ $eq: ["$stars", 2] }, 1, 0],
+              },
+            },
+            oneStar: {
+              $sum: {
+                $cond: [{ $eq: ["$stars", 1] }, 1, 0],
+              },
+            },
+          },
+        },
+      ]),
+
+      User.countDocuments({
+        "rating.count": { $gt: 0 },
+      }),
+    ]);
+
+    const stats = ratingStats[0] || {
+      total: 0,
+      average: 0,
+      fiveStars: 0,
+      fourStars: 0,
+      threeStars: 0,
+      twoStars: 0,
+      oneStar: 0,
+    };
+
+    res.json({
+      totalReviews: stats.total,
+      averageRating: Number(stats.average.toFixed(1)),
+      ratedUsers,
+      distribution: {
+        5: stats.fiveStars,
+        4: stats.fourStars,
+        3: stats.threeStars,
+        2: stats.twoStars,
+        1: stats.oneStar,
+      },
+    });
+  } catch (err) {
+    console.error("GET RATING STATS ERROR:", err);
+
+    res.status(500).json({
+      message: "Не удалось загрузить статистику рейтингов",
+    });
+  }
+};
+
+// =====================================================
 // ОТВЕТИТЬ НА ОТЗЫВ
 // =====================================================
 

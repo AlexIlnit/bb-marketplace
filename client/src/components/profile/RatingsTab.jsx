@@ -13,7 +13,7 @@ export default function RatingsTab({
     ratings.length > 0
       ? (
           ratings.reduce(
-            (sum, rating) => sum + Number(rating.rating || 0),
+            (sum, rating) => sum + Number(rating.stars || 0),
             0
           ) / ratings.length
         ).toFixed(1)
@@ -180,7 +180,7 @@ export default function RatingsTab({
                             key={star}
                             viewBox="0 0 24 24"
                             fill={
-                              star <= Number(rating.rating)
+                              star <= Number(rating.stars)
                                 ? "currentColor"
                                 : "none"
                             }

@@ -21,6 +21,7 @@ const Favorites = lazy(() => import("../pages/Favorites/Favorites"));
 const UserProfile = lazy(() => import("../pages/UserProfile/UserProfile"));
 const ForgotPassword = lazy(() => import("../pages/Auth/ForgotPassword"));
 const ClubPage = lazy(() => import("../pages/Club/ClubPage"));
+const TrustPage = lazy(() => import("../pages/Trust/TrustPage"));
 
 
 const MessagesPage = lazy(() => import("../pages/messages/MessagesPage"));
@@ -185,15 +186,7 @@ export default function AppRouter() {
 
 <Route path="/club" element={<ClubPage />} />
 
-<Route
-  path="/trust"
-  element={
-    <FeaturePage
-      title="Доверие ZEO"
-      description="Репутация пользователей, отзывы и инструменты безопасной торговли."
-    />
-  }
-/>
+<Route path="/trust" element={<TrustPage />} />
 
 <Route
   path="/radar"
