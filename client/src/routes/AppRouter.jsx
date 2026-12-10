@@ -23,6 +23,7 @@ const ForgotPassword = lazy(() => import("../pages/Auth/ForgotPassword"));
 const ClubPage = lazy(() => import("../pages/Club/ClubPage"));
 const TrustPage = lazy(() => import("../pages/Trust/TrustPage"));
 const RadarPage = lazy(() => import("../pages/Radar/RadarPage"));
+const FindPage = lazy(() => import("../pages/Find/FindPage"));
 
 
 const MessagesPage = lazy(() => import("../pages/messages/MessagesPage"));
@@ -191,15 +192,7 @@ export default function AppRouter() {
 
 <Route path="/radar" element={<RadarPage />} />
 
-<Route
-  path="/find"
-  element={
-    <FeaturePage
-      title="Находка ZEO"
-      description="Интересные предложения и товары, которые заслуживают вашего внимания."
-    />
-  }
-/>
+<Route path="/find" element={<FindPage />} />
 
 <Route
   path="/price-drop"

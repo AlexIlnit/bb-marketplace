@@ -70,3 +70,11 @@ export const updateListing = (
   api.get("/listings/radar", {
     params,
   });
+
+  // Получить случайную находку
+export const getFindListing = () =>
+  api.get("/listings/radar", {
+    params: {
+      mode: "discover",
+    },
+  });
