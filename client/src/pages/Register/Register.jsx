@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 import { registerUser } from "../../api/authApi";
-import { CURRENT_CONSENT_VERSION } from "../config/consent.js";
+import { CURRENT_CONSENT_VERSION } from "../../config/consent.js";
 
 const passwordRules = [
   {
