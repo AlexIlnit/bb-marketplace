@@ -1,8 +1,18 @@
 export const getId = (value) =>
   String(value?._id || value?.id || value || "");
 
-export const getMessageSenderId = (message) =>
-  getId(message?.senderId?._id || message?.senderId);
+export const getMessageSenderId = (message) => {
+  const sender =
+    message?.senderId ||
+    message?.sender ||
+    message?.authorId ||
+    message?.author ||
+    message?.userId ||
+    message?.user ||
+    message?.createdBy;
+
+  return getId(sender);
+};
 
 export const getCustomerName = (item) => {
   const customer =

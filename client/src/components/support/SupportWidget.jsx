@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   getOrCreateAdminConversation,
@@ -14,6 +14,7 @@ import {
   getGuestSupportMessages,
   sendGuestSupportMessage,
   closeGuestSupportConversation,
+  getSupportUnreadCount,
 } from "../../api/chatApi";
 
 import { useAuthStore } from "../../store/authStore";
@@ -32,6 +33,7 @@ import {
 import {
   getId,
   extractMessages,
+  getMessageSenderId,
 } from "./utils/supportHelpers";
 
 export default function SupportWidget() {
@@ -47,6 +49,11 @@ export default function SupportWidget() {
   const [nameError, setNameError] = useState("");
 
   const [conversation, setConversation] = useState(null);
+  const conversationRef = useRef(conversation);
+
+useEffect(() => {
+  conversationRef.current = conversation;
+}, [conversation]);
   const [selectedSupportConversation, setSelectedSupportConversation] =
     useState(null);
 
@@ -63,6 +70,7 @@ export default function SupportWidget() {
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [selectedClosingTag, setSelectedClosingTag] = useState("");
   const [deletingConversationId, setDeletingConversationId] = useState("");
+  const [needsNewConversation, setNeedsNewConversation] = useState(false);
 
 const currentUserId = getId(user);
 
@@ -125,30 +133,101 @@ const {
   guestToken,
   setConversation,
 });
+
+// =====================================================
+// ВОССТАНОВЛЕНИЕ ГОСТЕВОГО ОБРАЩЕНИЯ ПОСЛЕ ПЕРЕЗАГРУЗКИ
+// =====================================================
+
+useEffect(() => {
+  if (user?._id || isSupportStaff) return;
+
+  const savedToken = localStorage.getItem(
+    "bb-support-guest-token"
+  );
+
+  const savedConversation = localStorage.getItem(
+    "bb-support-guest-conversation"
+  );
+
+  if (!savedToken || !savedConversation) return;
+
+  try {
+    const parsedConversation = JSON.parse(savedConversation);
+
+    if (!parsedConversation?._id) return;
+
+    setGuestToken(savedToken);
+    setConversation(parsedConversation);
+
+    setSelectedRating(
+      parsedConversation.supportRating || null
+    );
+
+    setRatingComment(
+      parsedConversation.supportRatingComment || ""
+    );
+
+    setRatingSent(
+      Boolean(
+        parsedConversation.supportRatedAt ||
+        parsedConversation.supportRating
+      )
+    );
+
+    setRatingSkipped(false);
+  } catch (error) {
+    console.error(
+      "Ошибка восстановления гостевого обращения:",
+      error
+    );
+  }
+}, [user?._id, isSupportStaff, setGuestToken]);
   // Непрочитанные сообщения клиента.
-  const loadSupportUnreadCount = useCallback(async () => {
-    if (!user?._id || isSupportStaff) {
-      setUnreadSupportCount(0);
-      return;
-    }
+ const loadSupportUnreadCount = useCallback(async () => {
+  if (!user?._id || isSupportStaff) {
+    setUnreadSupportCount(0);
+    return;
+  }
 
-    try {
-      const response = await getConversations();
-      const items = Array.isArray(response.data) ? response.data : [];
+  try {
+    const response = await getSupportUnreadCount();
 
-      const count = items
-        .filter((item) => item.isSupportChat === true)
-        .reduce(
-          (total, item) => total + Number(item.unreadCount || 0),
-          0
-        );
+    setUnreadSupportCount(
+      Number(response.data?.unreadCount || 0)
+    );
+  } catch (error) {
+    console.error(
+      "Ошибка загрузки непрочитанных сообщений поддержки:",
+      error
+    );
+  }
+}, [user?._id, isSupportStaff]);
+// =====================================================
+// АВТОМАТИЧЕСКОЕ ОБНОВЛЕНИЕ НЕПРОЧИТАННЫХ СООБЩЕНИЙ
+// Авторизованный клиент.
+// Работает даже при закрытом окне поддержки.
+// =====================================================
 
-      setUnreadSupportCount(count);
-    } catch (error) {
-      console.error("Ошибка загрузки непрочитанных сообщений:", error);
-    }
-  }, [user?._id, isSupportStaff]);
+useEffect(() => {
+  if (!user?._id || isSupportStaff) {
+    setUnreadSupportCount(0);
+    return;
+  }
 
+  // Сразу загружаем количество непрочитанных сообщений.
+  loadSupportUnreadCount();
+
+  // Затем проверяем каждые 4 секунды.
+  const interval = setInterval(() => {
+    loadSupportUnreadCount();
+  }, 4000);
+
+  return () => clearInterval(interval);
+}, [
+  user?._id,
+  isSupportStaff,
+  loadSupportUnreadCount,
+]);
   // Восстановление гостевого обращения, если старое было удалено
   // или токен больше не соответствует существующей записи.
   const recoverGuestConversation = useCallback(async () => {
@@ -211,154 +290,210 @@ setRatingSkipped(false);
   }, [guestId, visitorName, visitorEmail]);
 
    // Загрузка диалога клиента.
-  const loadConversation = useCallback(async () => {
-    if (isSupportStaff) return;
+  
+  // Загрузка диалога клиента.
+ const loadConversation = useCallback(async () => {
+  if (isSupportStaff) return;
 
-    try {
-      setLoading(true);
+  // После завершённого разговора показываем приветствие.
+  // Новое обращение автоматически не создаём.
+  if (needsNewConversation) {
+    setMessages([]);
+    setLoading(false);
+    return;
+  }
 
-      // =========================
-      // ГОСТЬ
-      // =========================
-      if (!user?._id) {
-        let token =
-          localStorage.getItem("bb-support-guest-token") ||
-          guestToken;
+  try {
+    setLoading(true);
 
-        const savedConversation = localStorage.getItem(
-          "bb-support-guest-conversation"
-        );
+    // =========================
+    // ГОСТЬ
+    // =========================
+    if (!user?._id) {
+      let token =
+        localStorage.getItem("bb-support-guest-token") ||
+        guestToken;
 
-        if (!token || !savedConversation) {
-          setMessages([]);
-          return;
-        }
+      const savedConversation = localStorage.getItem(
+        "bb-support-guest-conversation"
+      );
 
-        let guestConversation = JSON.parse(savedConversation);
-
-        setGuestToken(token);
-        setConversation(guestConversation);
-        setSelectedRating(guestConversation.supportRating || null);
-        setRatingComment(guestConversation.supportRatingComment || "");
-        setRatingSent(
-  Boolean(
-    guestConversation.supportRatedAt ||
-    guestConversation.supportRating
-  )
-);
-setRatingSkipped(false);
-
-        if (guestConversation.status === "closed") {
-          setMessages([]);
-          return;
-        }
-
-        let response;
-
-        try {
-          response = await getGuestSupportMessages(token);
-        } catch (error) {
-          // Восстанавливаем сессию только при 404.
-          // Ошибки сети и сервера не должны создавать новые обращения.
-          if (error?.response?.status !== 404) {
-            throw error;
-          }
-
-          const recovered = await recoverGuestConversation();
-
-          if (!recovered) return;
-
-          token = recovered.token;
-          guestConversation = recovered.conversation;
-
-          response = await getGuestSupportMessages(token);
-        }
-
-        const data = response.data || {};
-
-        setMessages(extractMessages(response));
-
-        if (data.conversation) {
-          const updatedConversation = {
-            ...guestConversation,
-            ...data.conversation,
-          };
-
-          setConversation(updatedConversation);
-
-          localStorage.setItem(
-            "bb-support-guest-conversation",
-            JSON.stringify(updatedConversation)
-          );
-
-          setSelectedRating(
-            updatedConversation.supportRating || null
-          );
-
-          setRatingComment(
-            updatedConversation.supportRatingComment || ""
-          );
-
-          setRatingSent(
-  Boolean(
-    updatedConversation.supportRatedAt ||
-    updatedConversation.supportRating
-  )
-);
-setRatingSkipped(false);
-        }
-
+      if (!token || !savedConversation) {
+        setMessages([]);
         return;
       }
 
-// =========================
-// АВТОРИЗОВАННЫЙ КЛИЕНТ
-// =========================
+      let guestConversation = JSON.parse(savedConversation);
 
-// Ищем уже существующее обращение, но не создаём новое.
-const response = await getConversations();
-const items = Array.isArray(response.data) ? response.data : [];
+      // Если гостевое обращение завершено —
+      // показываем приветствие вместо старой переписки.
+      if (guestConversation.status === "closed") {
+        setConversation(null);
+        conversationRef.current = null;
+        setMessages([]);
+        setNeedsNewConversation(true);
+        return;
+      }
 
-const conv = items.find(
-  (item) =>
-    item.isSupportChat === true &&
-    item.status !== "closed"
-);
+      setGuestToken(token);
+      setConversation(guestConversation);
 
-if (!conv?._id) {
-  setConversation(null);
-  setMessages([]);
-  setSelectedRating(null);
-  setRatingComment("");
-  setRatingSent(false);
-  setRatingSkipped(false);
-  return;
-}
+      setSelectedRating(
+        guestConversation.supportRating || null
+      );
 
-setConversation(conv);
-setSelectedRating(conv.supportRating || null);
-setRatingComment(conv.supportRatingComment || "");
-setRatingSent(
-  Boolean(conv.supportRatedAt || conv.supportRating)
-);
-setRatingSkipped(false);
+      setRatingComment(
+        guestConversation.supportRatingComment || ""
+      );
 
-const messagesResponse = await getMessages(conv._id);
-setMessages(extractMessages(messagesResponse));
+      setRatingSent(
+        Boolean(
+          guestConversation.supportRatedAt ||
+          guestConversation.supportRating
+        )
+      );
 
-await markConversationAsRead(conv._id);
-setUnreadSupportCount(0);
-    } catch (error) {
-      console.error("Ошибка загрузки поддержки:", error);
-    } finally {
-      setLoading(false);
+      setRatingSkipped(false);
+
+      let response;
+
+      try {
+        response = await getGuestSupportMessages(token);
+      } catch (error) {
+        if (error?.response?.status !== 404) {
+          throw error;
+        }
+
+        const recovered = await recoverGuestConversation();
+
+        if (!recovered) return;
+
+        token = recovered.token;
+        guestConversation = recovered.conversation;
+
+        response = await getGuestSupportMessages(token);
+      }
+
+      const data = response.data || {};
+      const loadedMessages = extractMessages(response);
+
+      setMessages(loadedMessages);
+
+      if (loadedMessages.length > 0) {
+        localStorage.setItem(
+          "bb-support-guest-last-seen-message",
+          getId(loadedMessages[loadedMessages.length - 1])
+        );
+      }
+
+      setUnreadSupportCount(0);
+
+      if (data.conversation) {
+        const updatedConversation = {
+          ...guestConversation,
+          ...data.conversation,
+        };
+
+        // Обращение могло завершиться во время загрузки.
+        if (updatedConversation.status === "closed") {
+          setConversation(null);
+          conversationRef.current = null;
+          setMessages([]);
+          setNeedsNewConversation(true);
+          return;
+        }
+
+        setConversation(updatedConversation);
+
+        localStorage.setItem(
+          "bb-support-guest-conversation",
+          JSON.stringify(updatedConversation)
+        );
+
+        setSelectedRating(
+          updatedConversation.supportRating || null
+        );
+
+        setRatingComment(
+          updatedConversation.supportRatingComment || ""
+        );
+
+        setRatingSent(
+          Boolean(
+            updatedConversation.supportRatedAt ||
+            updatedConversation.supportRating
+          )
+        );
+
+        setRatingSkipped(false);
+      }
+
+      return;
     }
-  }, [
-    user?._id,
-    isSupportStaff,
-    guestToken,
-    recoverGuestConversation,
-  ]);
+
+    // =========================
+    // АВТОРИЗОВАННЫЙ КЛИЕНТ
+    // =========================
+
+    let conv = conversationRef.current;
+
+    // Если активное обращение уже есть — получаем его.
+    // Если пользователь явно начал новое — создаём новое.
+    if (!conv?._id || conv.status !== "closed") {
+      const response = await getOrCreateAdminConversation();
+      conv = response.data?.conversation || response.data;
+    } else {
+      setNeedsNewConversation(true);
+      setMessages([]);
+      return;
+    }
+
+    if (!conv?._id) {
+      throw new Error(
+        "Сервер не вернул обращение поддержки."
+      );
+    }
+
+    setConversation(conv);
+
+    setSelectedRating(conv.supportRating || null);
+
+    setRatingComment(
+      conv.supportRatingComment || ""
+    );
+
+    setRatingSent(
+      Boolean(
+        conv.supportRatedAt ||
+        conv.supportRating
+      )
+    );
+
+    setRatingSkipped(false);
+
+    const messagesResponse = await getMessages(conv._id);
+    const loadedMessages = extractMessages(messagesResponse);
+
+    setMessages(loadedMessages);
+
+    if (conv.status !== "closed") {
+      await markConversationAsRead(conv._id);
+      setUnreadSupportCount(0);
+    }
+  } catch (error) {
+    console.error("Ошибка загрузки поддержки:", error);
+  } finally {
+    setLoading(false);
+  }
+}, [
+  user?._id,
+  isSupportStaff,
+  guestToken,
+  recoverGuestConversation,
+  setGuestToken,
+  needsNewConversation,
+]);
+
   useEffect(() => {
   if (!open || isSupportStaff) return;
 
@@ -796,73 +931,219 @@ const handleQuickReply = async (reply) => {
     handleSend(null, messageText);
   };
 
-  // Периодическое обновление гостевого чата.
-  useEffect(() => {
-    if (
-      !open ||
-      user?._id ||
-      isSupportStaff ||
-      !guestToken ||
-      !conversation?._id ||
-      conversation.status === "closed"
-    ) {
-      return;
-    }
+// =====================================================
+// ПЕРИОДИЧЕСКОЕ ОБНОВЛЕНИЕ ГОСТЕВОГО ЧАТА
+// Работает даже при закрытом окне.
+// =====================================================
 
-    const refreshGuestMessages = async () => {
-      try {
-        const response = await getGuestSupportMessages(guestToken);
-        const data = response.data || {};
+useEffect(() => {
+  if (
+    user?._id ||
+    isSupportStaff ||
+    !guestToken ||
+    !conversation?._id
+  ) {
+    return;
+  }
 
-        setMessages(extractMessages(response));
+  let cancelled = false;
 
-        if (data.conversation) {
-          setConversation((previous) => ({
-            ...previous,
-            ...data.conversation,
-          }));
+  const refreshGuestMessages = async () => {
+    try {
+      const response = await getGuestSupportMessages(guestToken);
 
-          localStorage.setItem(
-            "bb-support-guest-conversation",
-            JSON.stringify({
-              ...conversation,
-              ...data.conversation,
-            })
+      if (cancelled) return;
+
+      const data = response.data || {};
+      const updatedMessages = extractMessages(response);
+
+      // Обновляем информацию об обращении.
+      if (data.conversation) {
+        const savedConversation =
+          localStorage.getItem(
+            "bb-support-guest-conversation"
           );
-        }
-      } catch (error) {
-        if (error?.response?.status === 404) {
-          try {
-            await recoverGuestConversation();
-          } catch (recoveryError) {
-            console.error(
-              "Не удалось восстановить гостевое обращение:",
-              recoveryError
-            );
+
+        let previousConversation = conversation;
+
+        try {
+          if (savedConversation) {
+            previousConversation = JSON.parse(savedConversation);
           }
-
-          return;
+        } catch {
+          // Используем состояние React, если данные повреждены.
         }
 
-        console.error(
-          "Ошибка обновления гостевого чата:",
-          error
+        const updatedConversation = {
+          ...previousConversation,
+          ...data.conversation,
+        };
+
+        setConversation((previous) => ({
+          ...previous,
+          ...data.conversation,
+        }));
+
+        localStorage.setItem(
+          "bb-support-guest-conversation",
+          JSON.stringify(updatedConversation)
+        );
+
+        // Обновляем рейтинг, если он изменился на сервере.
+        setSelectedRating(
+          updatedConversation.supportRating || null
+        );
+
+        setRatingComment(
+          updatedConversation.supportRatingComment || ""
+        );
+
+        setRatingSent(
+          Boolean(
+            updatedConversation.supportRatedAt ||
+            updatedConversation.supportRating
+          )
         );
       }
-    };
 
-    const interval = setInterval(refreshGuestMessages, 4000);
+      if (updatedMessages.length === 0) {
+        if (open) {
+          setMessages([]);
+          setUnreadSupportCount(0);
+        }
 
-    return () => clearInterval(interval);
-  }, [
-    open,
-    user?._id,
-    isSupportStaff,
-    guestToken,
-    conversation?._id,
-    conversation?.status,
-    recoverGuestConversation,
-  ]);
+        return;
+      }
+
+      const lastMessage = updatedMessages[
+        updatedMessages.length - 1
+      ];
+
+      const lastMessageId = getId(lastMessage);
+
+      const lastSeenId = localStorage.getItem(
+        "bb-support-guest-last-seen-message"
+      );
+
+      // Если маркера ещё нет, инициализируем его последним
+      // сообщением. Старую историю не считаем непрочитанной.
+      if (!lastSeenId) {
+        localStorage.setItem(
+          "bb-support-guest-last-seen-message",
+          lastMessageId
+        );
+
+        if (open) {
+          setMessages(updatedMessages);
+          setUnreadSupportCount(0);
+        }
+
+        return;
+      }
+
+      const lastSeenIndex = updatedMessages.findIndex(
+        (message) => getId(message) === lastSeenId
+      );
+
+      // Если старый маркер больше не найден в истории,
+      // переинициализируем его, чтобы не показывать всю
+      // старую переписку как новые сообщения.
+      if (lastSeenIndex === -1) {
+        localStorage.setItem(
+          "bb-support-guest-last-seen-message",
+          lastMessageId
+        );
+
+        if (open) {
+          setMessages(updatedMessages);
+          setUnreadSupportCount(0);
+        }
+
+        return;
+      }
+
+      const newMessages = updatedMessages.slice(
+        lastSeenIndex + 1
+      );
+
+      // Сообщения, отправленные не гостем, считаем входящими.
+      const incomingMessages = newMessages.filter(
+        (message) => {
+          const senderId = getMessageSenderId(message);
+
+          return (
+            senderId &&
+            String(senderId) !== String(guestId)
+          );
+        }
+      );
+
+      if (open) {
+        // Окно открыто — показываем актуальную переписку.
+        setMessages(updatedMessages);
+        setUnreadSupportCount(0);
+
+        localStorage.setItem(
+          "bb-support-guest-last-seen-message",
+          lastMessageId
+        );
+      } else {
+        // Окно закрыто — сохраняем количество новых ответов.
+        setUnreadSupportCount(incomingMessages.length);
+      }
+    } catch (error) {
+      if (cancelled) return;
+
+      if (error?.response?.status === 404) {
+        console.error(
+          "Гостевое обращение не найдено. Проверяем восстановление сессии."
+        );
+
+        try {
+          const recovered = await recoverGuestConversation();
+
+          if (!recovered || cancelled) return;
+
+          localStorage.removeItem(
+            "bb-support-guest-last-seen-message"
+          );
+        } catch (recoveryError) {
+          console.error(
+            "Не удалось восстановить гостевое обращение:",
+            recoveryError
+          );
+        }
+
+        return;
+      }
+
+      console.error(
+        "Ошибка обновления гостевого чата:",
+        error
+      );
+    }
+  };
+
+  refreshGuestMessages();
+
+  const interval = setInterval(
+    refreshGuestMessages,
+    4000
+  );
+
+  return () => {
+    cancelled = true;
+    clearInterval(interval);
+  };
+}, [
+  open,
+  user?._id,
+  isSupportStaff,
+  guestToken,
+  conversation?._id,
+  guestId,
+  recoverGuestConversation,
+]);
 
   // Socket.IO: синхронизация сообщений и обращений.
 useSupportSocket({
@@ -883,6 +1164,32 @@ useSupportSocket({
   loadSupportUnreadCount,
 });
 
+
+// =====================================================
+// КРЕСТИК: СКРЫТЬ ОКНО ПОДДЕРЖКИ
+// =====================================================
+
+const handleWidgetClose = () => {
+  // Если разговор завершён — при следующем открытии
+  // показываем приветственное окно.
+  if (conversation?.status === "closed") {
+    setConversation(null);
+    conversationRef.current = null;
+
+    setMessages([]);
+    setText("");
+
+    setNeedsNewConversation(true);
+
+    resetRating();
+    setShowCloseConfirm(false);
+    setSelectedClosingTag("");
+  }
+
+  // Если разговор активен — ничего не сбрасываем.
+  // При повторном открытии покажем прежнюю переписку.
+  setOpen(false);
+};
  // Завершение разговора клиентом.
 const handleCloseConversation = async () => {
   if (!conversation?._id || closing) return;
@@ -908,10 +1215,9 @@ const handleCloseConversation = async () => {
     };
 
     setConversation(closedConversation);
-    setMessages([]);
-    setShowCloseConfirm(false);
-    setSelectedClosingTag("");
-    setUnreadSupportCount(0);
+setShowCloseConfirm(false);
+setSelectedClosingTag("");
+setUnreadSupportCount(0);
 
     if (!user?._id) {
       localStorage.setItem(
@@ -935,7 +1241,13 @@ const handleCloseConversation = async () => {
 const handleNewConversation = () => {
   setMessages([]);
   setText("");
+
   setConversation(null);
+  conversationRef.current = null;
+
+  setNeedsNewConversation(false);
+
+  setUnreadSupportCount(0);
 
   resetRating();
 
@@ -946,6 +1258,8 @@ const handleNewConversation = () => {
   if (!user?._id) {
     localStorage.removeItem("bb-support-guest-token");
     localStorage.removeItem("bb-support-guest-conversation");
+    localStorage.removeItem("bb-support-guest-last-seen-message");
+
     setGuestToken("");
   }
 };
@@ -999,6 +1313,7 @@ return (
   <SupportClientPanel
     open={open}
     setOpen={setOpen}
+    onCloseWidget={handleWidgetClose}
     unreadSupportCount={unreadSupportCount}
 
     conversation={conversation}

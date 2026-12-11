@@ -3,24 +3,38 @@ import { useEffect, useRef, useState } from "react";
 
 export default function useHeaderScroll() {
   const [showHeader, setShowHeader] = useState(true);
+
   const lastScrollY = useRef(0);
+  const ticking = useRef(false);
 
   useEffect(() => {
+    lastScrollY.current = window.scrollY;
+
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
+      if (ticking.current) return;
 
-      if (currentScrollY <= 10) {
-        setShowHeader(true);
+      ticking.current = true;
+
+      window.requestAnimationFrame(() => {
+        const currentScrollY = window.scrollY;
+        const difference = currentScrollY - lastScrollY.current;
+
+        // В самом верху шапка всегда видна
+        if (currentScrollY <= 10) {
+          setShowHeader(true);
+        }
+        // Прокрутка вверх — показать шапку
+        else if (difference < -3) {
+          setShowHeader(true);
+        }
+        // Прокрутка вниз — скрыть шапку
+        else if (difference > 5) {
+          setShowHeader(false);
+        }
+
         lastScrollY.current = currentScrollY;
-        return;
-      }
-
-      if (Math.abs(currentScrollY - lastScrollY.current) < 5) {
-        return;
-      }
-
-      setShowHeader(currentScrollY < lastScrollY.current);
-      lastScrollY.current = currentScrollY;
+        ticking.current = false;
+      });
     };
 
     window.addEventListener("scroll", handleScroll, {

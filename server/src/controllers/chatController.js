@@ -716,6 +716,32 @@ export const getOrCreateAdminConversation = async (req, res) => {
   }
 };
 
+// =======================================
+// Получить активное обращение поддержки
+// БЕЗ создания нового обращения
+// =======================================
+
+export const getActiveAdminConversation = async (req, res) => {
+  try {
+    const conversation = await Conversation.findOne({
+      members: req.user._id,
+      listing: null,
+      status: "active",
+    })
+      .sort({ updatedAt: -1 })
+      .populate("members", "name email avatar role isSupport")
+      .populate("supportAgent", "name email avatar role isSupport")
+      .populate("supportClaimedBy", "name email avatar role isSupport");
+
+    return res.status(200).json(conversation || null);
+  } catch (error) {
+    console.error("GET ACTIVE ADMIN CONVERSATION ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось восстановить обращение поддержки",
+    });
+  }
+};
 
 export const deleteConversation = async (req, res) => {
   try {
@@ -1662,6 +1688,58 @@ export const rateGuestSupportConversation = async (req, res) => {
 
     return res.status(500).json({
       message: "Не удалось сохранить оценку",
+    });
+  }
+};
+// =======================================
+// Количество непрочитанных сообщений поддержки
+// для авторизованного клиента
+// =======================================
+
+export const getSupportUnreadCount = async (req, res) => {
+  try {
+    if (isSupportStaff(req.user)) {
+      return res.status(200).json({
+        unreadCount: 0,
+      });
+    }
+
+    // Находим все обращения поддержки текущего пользователя.
+    const conversations = await Conversation.find({
+      members: req.user._id,
+      listing: null,
+    })
+      .select("_id")
+      .lean();
+
+    if (!conversations.length) {
+      return res.status(200).json({
+        unreadCount: 0,
+      });
+    }
+
+    const conversationIds = conversations.map(
+      (conversation) => conversation._id
+    );
+
+    // Считаем только входящие непрочитанные сообщения.
+    const unreadCount = await Message.countDocuments({
+      conversationId: { $in: conversationIds },
+      receiverId: req.user._id,
+      isRead: false,
+    });
+
+    return res.status(200).json({
+      unreadCount,
+    });
+  } catch (error) {
+    console.error(
+      "GET SUPPORT UNREAD COUNT ERROR:",
+      error
+    );
+
+    return res.status(500).json({
+      message: "Не удалось получить количество непрочитанных сообщений",
     });
   }
 };

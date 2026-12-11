@@ -196,7 +196,7 @@ export default function Header() {
     <>
       <header
   className={`
-    sticky top-0 z-50 w-full
+    fixed top-0 left-0 right-0 z-9998 w-full
     border-b border-white/10
     bg-linear-to-br from-[#101d3b] via-[#142e61] to-[#1764d8]
     shadow-[0_4px_20px_rgba(15,35,80,0.25)]
@@ -316,7 +316,7 @@ export default function Header() {
 
 
 
-            <div className="hidden lg:flex w-full max-w-[320px] min-w-0">
+            <div className="hidden min-[750px]:flex w-full max-w-[320px] min-w-0">
   <SearchBox />
 </div>
 <button
@@ -752,14 +752,17 @@ transition
   <Menu size={23} />
 </button>
         </div>
-        </header>
-        <div className="lg:hidden bg-white border-b px-3 py-3">
 
+{/* Мобильный поиск */}
+  <div className="min-[750px]:hidden bg-white border-b px-3 py-3">
     <div className="w-full rounded-2xl border border-slate-200 bg-white transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10">
-  <SearchBox />
-</div>
+      <SearchBox />
+    </div>
+  </div>
 
-</div>
+
+        </header>
+        
 
 <CitySelectorModal
   open={cityModal}

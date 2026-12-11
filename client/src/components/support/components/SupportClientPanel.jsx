@@ -14,6 +14,7 @@ export default function SupportClientPanel({
   open,
   setOpen,
   unreadSupportCount,
+  onCloseWidget,
 
   conversation,
   messages,
@@ -62,26 +63,43 @@ export default function SupportClientPanel({
 }) {
   return (
     <>
-      {!open && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Открыть поддержку"
-          className="fixed bottom-5 right-5 z-9999 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500 text-white shadow-xl transition hover:-translate-y-1 hover:bg-blue-700 active:scale-95"
-        >
-          <MessageCircle size={25} />
+      
 
-          <span className="absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full bg-white">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#1764d8]" />
-          </span>
+{!open && (
+  <button
+    type="button"
+    onClick={() => setOpen(true)}
+    aria-label="Открыть поддержку"
+    className="
+      fixed
+      right-4
+      bottom-[calc(88px+env(safe-area-inset-bottom))]
+      z-9999
+      flex h-13 w-13
+      items-center justify-center
+      rounded-2xl
+      border border-white/20
+      bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
+      text-white
+      shadow-[0_6px_24px_rgba(16,29,59,0.3)]
+      transition-all duration-300
+      hover:-translate-y-1 hover:shadow-xl
+      active:scale-95
+    "
+  >
+    <MessageCircle size={23} />
 
-          {unreadSupportCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold text-white">
-              {unreadSupportCount > 99 ? "99+" : unreadSupportCount}
-            </span>
-          )}
-        </button>
-      )}
+    <span className="absolute right-0 top-0 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-white bg-cyan-400" />
+
+    {unreadSupportCount > 0 && (
+      <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold text-white">
+        {unreadSupportCount > 99 ? "99+" : unreadSupportCount}
+      </span>
+    )}
+  </button>
+)}
+
+
 
       {open && (
         <div className="fixed bottom-3 right-3 z-9999 flex h-[min(680px,calc(100dvh-24px))] w-[calc(100vw-24px)] max-w-97.5 flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl">
@@ -118,7 +136,7 @@ export default function SupportClientPanel({
 
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={onCloseWidget}
                 aria-label="Закрыть поддержку"
                 className="flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-white/15"
               >
@@ -168,7 +186,7 @@ export default function SupportClientPanel({
               <>
                 {/* История сообщений и приветствие */}
                 <div className="flex-1 space-y-3 overflow-y-auto px-4 py-5">
-                  {messages.length === 0 && (
+                  {messages.length === 0 && !conversation?._id && (
                     <div className="py-5">
                       {!visitorName ? (
                         <>

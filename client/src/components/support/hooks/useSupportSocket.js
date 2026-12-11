@@ -27,25 +27,38 @@ export default function useSupportSocket({
   useEffect(() => {
     if (!socket || !user?._id) return;
 
+    let cancelled = false;
+
+    const currentUserId = getId(user);
+
     const handleNewMessage = async (message) => {
       if (!message?.conversationId) return;
 
-      const incomingConversationId = getId(message.conversationId);
+      const incomingConversationId = getId(
+        message.conversationId
+      );
+
       const senderId = getMessageSenderId(message);
-      const currentUserId = getId(user);
+
+      if (!incomingConversationId) return;
 
       const current = isSupportStaff
         ? selectedSupportConversation
         : conversation;
 
-      const currentId = current?._id ? getId(current) : "";
-      const isIncoming = senderId !== currentUserId;
+      const currentId = getId(current);
+
+      const isIncoming =
+        Boolean(senderId) && senderId !== currentUserId;
 
       const isCurrentConversation =
         open && currentId === incomingConversationId;
 
+      // ==========================================
+      // ОПЕРАТОР
+      // ==========================================
+
       if (isSupportStaff) {
-        // Обновляем последнее сообщение и счётчик непрочитанных.
         if (isIncoming && !isCurrentConversation) {
           setSupportConversations((previous) =>
             previous.map((item) =>
@@ -53,7 +66,8 @@ export default function useSupportSocket({
                 ? {
                     ...item,
                     lastMessage: message,
-                    unreadCount: Number(item.unreadCount || 0) + 1,
+                    unreadCount:
+                      Number(item.unreadCount || 0) + 1,
                   }
                 : item
             )
@@ -63,11 +77,18 @@ export default function useSupportSocket({
         loadOperatorConversations();
       }
 
+      // ==========================================
+      // ОТКРЫТЫЙ ДИАЛОГ
+      // ==========================================
+
       if (isCurrentConversation) {
         setMessages((previous) => {
+          const messageId = getId(message);
+
           if (
+            messageId &&
             previous.some(
-              (item) => getId(item) === getId(message)
+              (item) => getId(item) === messageId
             )
           ) {
             return previous;
@@ -78,7 +99,13 @@ export default function useSupportSocket({
 
         if (isIncoming) {
           try {
-            await markConversationAsRead(incomingConversationId);
+            await markConversationAsRead(
+              incomingConversationId
+            );
+
+            if (!cancelled && !isSupportStaff) {
+              setUnreadSupportCount(0);
+            }
           } catch (error) {
             console.error(
               "Ошибка отметки сообщения прочитанным:",
@@ -87,58 +114,68 @@ export default function useSupportSocket({
           }
         }
 
-        if (!isSupportStaff) {
-          setUnreadSupportCount(0);
-        }
-
         return;
       }
 
+      // ==========================================
+      // АВТОРИЗОВАННЫЙ КЛИЕНТ: ОКНО ЗАКРЫТО
+      // ==========================================
+
       if (!isSupportStaff && isIncoming) {
+        // Не отмечаем сообщение прочитанным.
+        // Только обновляем серверный счётчик.
         loadSupportUnreadCount();
       }
     };
 
-   const handleConversationClosed = (payload) => {
-  const closedId = getId(payload?.conversationId);
+    // ==========================================
+    // ОБРАЩЕНИЕ ЗАВЕРШЕНО
+    // ==========================================
 
-  if (!closedId) return;
+    const handleConversationClosed = (payload) => {
+      const closedId = getId(payload?.conversationId);
 
-  setSupportConversations((previous) =>
-    previous.map((item) =>
-      getId(item) === closedId
-        ? { ...item, status: "closed" }
-        : item
-    )
-  );
+      if (!closedId) return;
 
-  setSelectedSupportConversation((previous) =>
-    previous && getId(previous) === closedId
-      ? { ...previous, status: "closed" }
-      : previous
-  );
+      setSupportConversations((previous) =>
+        previous.map((item) =>
+          getId(item) === closedId
+            ? { ...item, status: "closed" }
+            : item
+        )
+      );
 
-  setConversation((previous) =>
-    previous && getId(previous) === closedId
-      ? { ...previous, status: "closed" }
-      : previous
-  );
+      setSelectedSupportConversation((previous) =>
+        previous && getId(previous) === closedId
+          ? { ...previous, status: "closed" }
+          : previous
+      );
 
-  const current = isSupportStaff
-    ? selectedSupportConversation
-    : conversation;
+      setConversation((previous) =>
+        previous && getId(previous) === closedId
+          ? { ...previous, status: "closed" }
+          : previous
+      );
 
-  if (getId(current) === closedId) {
-    setMessages([]);
-    setShowCloseConfirm(false);
-  }
+      const current = isSupportStaff
+        ? selectedSupportConversation
+        : conversation;
 
-  if (isSupportStaff) {
-    loadOperatorConversations();
-  } else {
-    loadSupportUnreadCount();
-  }
-};
+      if (getId(current) === closedId) {
+        // Не очищаем историю при завершении обращения.
+        setShowCloseConfirm(false);
+      }
+
+      if (isSupportStaff) {
+        loadOperatorConversations();
+      } else {
+        loadSupportUnreadCount();
+      }
+    };
+
+    // ==========================================
+    // ОБРАЩЕНИЕ ЗАКРЕПЛЕНО ЗА ОПЕРАТОРОМ
+    // ==========================================
 
     const handleSupportConversationClaimed = (payload) => {
       const claimedId = getId(payload?.conversationId);
@@ -172,13 +209,19 @@ export default function useSupportSocket({
       }
     };
 
+    // ==========================================
+    // ОБРАЩЕНИЕ УДАЛЕНО
+    // ==========================================
+
     const handleConversationDeleted = (payload) => {
       const deletedId = getId(payload?.conversationId);
 
       if (!deletedId) return;
 
       setSupportConversations((previous) =>
-        previous.filter((item) => getId(item) !== deletedId)
+        previous.filter(
+          (item) => getId(item) !== deletedId
+        )
       );
 
       const selectedId = getId(selectedSupportConversation);
@@ -198,21 +241,51 @@ export default function useSupportSocket({
       ) {
         setMessages([]);
       }
+
+      if (!isSupportStaff) {
+        loadSupportUnreadCount();
+      }
     };
 
-    socket.on("supportConversationClaimed", handleSupportConversationClaimed);
+    socket.on(
+      "supportConversationClaimed",
+      handleSupportConversationClaimed
+    );
+
     socket.on("newMessage", handleNewMessage);
-    socket.on("supportConversationClosed", handleConversationClosed);
-    socket.on("conversationDeleted", handleConversationDeleted);
+
+    socket.on(
+      "supportConversationClosed",
+      handleConversationClosed
+    );
+
+    socket.on(
+      "conversationDeleted",
+      handleConversationDeleted
+    );
 
     return () => {
-      socket.off("newMessage", handleNewMessage);
-      socket.off("supportConversationClosed", handleConversationClosed);
+      cancelled = true;
+
+      socket.off(
+        "newMessage",
+        handleNewMessage
+      );
+
+      socket.off(
+        "supportConversationClosed",
+        handleConversationClosed
+      );
+
       socket.off(
         "supportConversationClaimed",
         handleSupportConversationClaimed
       );
-      socket.off("conversationDeleted", handleConversationDeleted);
+
+      socket.off(
+        "conversationDeleted",
+        handleConversationDeleted
+      );
     };
   }, [
     user?._id,

@@ -48,6 +48,12 @@ export const deleteConversation = (id) =>
 
 export const getOrCreateAdminConversation = () =>
   API.post("/chat/admin-conversation");
+
+export const getSupportUnreadCount = () =>
+  API.get("/chat/support/unread-count");
+
+export const getActiveAdminConversation = () =>
+  API.get("/chat/admin-conversation");
 // =========================
 // Сообщения
 // =========================

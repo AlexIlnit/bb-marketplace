@@ -41,24 +41,41 @@ export default function SupportOperatorPanel({
   onQuickReply,
   onSend,
 }) {
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Открыть операторскую поддержку"
-        className="fixed bottom-5 right-2 z-9999 flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500 text-white shadow-xl transition hover:-translate-y-1"
-      >
-        <Headphones size={25} />
+  
+if (!open) {
+  return (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      aria-label="Открыть операторскую поддержку"
+      className="
+        fixed
+        right-4
+        bottom-[calc(88px+env(safe-area-inset-bottom))]
+        z-9999
+        flex h-13 w-13
+        items-center justify-center
+        rounded-2xl
+        border border-white/20
+        bg-linear-to-br from-[#101d3b] via-blue-700 to-blue-500
+        text-white
+        shadow-[0_6px_24px_rgba(16,29,59,0.3)]
+        transition-all duration-300
+        hover:-translate-y-1 hover:shadow-xl
+        active:scale-95
+      "
+    >
+      <Headphones size={23} />
 
-        {conversations.some(
-          (item) => Number(item.unreadCount || 0) > 0
-        ) && (
-          <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-white bg-red-500" />
-        )}
-      </button>
-    );
-  }
+      {conversations.some(
+        (item) => Number(item.unreadCount || 0) > 0
+      ) && (
+        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-red-500" />
+      )}
+    </button>
+  );
+}
+
 
   const selected = selectedConversation;
 

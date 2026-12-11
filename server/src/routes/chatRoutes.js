@@ -18,6 +18,8 @@ import {
   sendGuestSupportMessage,
   closeGuestSupportConversation,
   rateGuestSupportConversation,
+  getSupportUnreadCount,
+  getActiveAdminConversation,
 } from "../controllers/chatController.js";
 import { guestSupportAuth } from "../middleware/guestSupportAuth.js";
 
@@ -34,6 +36,10 @@ router.get("/messages/:id", authMiddleware, getMessages);
 
 // Список диалогов пользователя
 router.get("/conversations", authMiddleware, getConversations);
+
+router.get("/support/unread-count", authMiddleware, getSupportUnreadCount);
+
+router.get("/admin-conversation", authMiddleware, getActiveAdminConversation);
 
 // Создать или получить диалог с поддержкой
 router.post(

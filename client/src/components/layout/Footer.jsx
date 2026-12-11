@@ -152,6 +152,38 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link
+                  className="text-gray-300 transition hover:text-white"
+                  to="/trust"
+                >
+                  Доверие
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="text-gray-300 transition hover:text-white"
+                  to="/radar"
+                >
+                  Радар
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="text-gray-300 transition hover:text-white"
+                  to="/find"
+                >
+                  Находка
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="text-gray-300 transition hover:text-white"
+                  to="/price-drop"
+                >
+                  Ценопад
+                </Link>
+              </li>
+              <li>
               <Link
                 to="/sitemap"
                 className="text-gray-300 transition hover:text-white"
