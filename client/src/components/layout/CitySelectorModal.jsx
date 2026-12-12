@@ -21,7 +21,7 @@ export default function CitySelectorModal({
   return (
     <div
       className="
-        fixed inset-0 z-100
+        fixed inset-0 z-9999
         flex items-center justify-center
         bg-[#07152e]/70 backdrop-blur-md
         p-3 sm:p-5

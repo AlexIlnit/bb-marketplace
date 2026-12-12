@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   getOrCreateAdminConversation,
-  getConversations,
+  getActiveAdminConversation,
+  getConversations, 
   getMessages,
   sendMessage,
   closeSupportConversation,
@@ -39,8 +40,12 @@ import {
 export default function SupportWidget() {
   const { user } = useAuthStore();
 
+  // const isSupportStaff =
+  //   user?.role === "admin" || user?.isSupport === true;
+
   const isSupportStaff =
-    user?.role === "admin" || user?.isSupport === true;
+  ["admin", "moderator"].includes(user?.role) ||
+  user?.isSupport === true;
 
   const [open, setOpen] = useState(false);
 
@@ -431,55 +436,64 @@ setRatingSkipped(false);
       return;
     }
 
-    // =========================
-    // АВТОРИЗОВАННЫЙ КЛИЕНТ
-    // =========================
+// =========================
+// АВТОРИЗОВАННЫЙ КЛИЕНТ
+// =========================
 
-    let conv = conversationRef.current;
+let conv = conversationRef.current;
 
-    // Если активное обращение уже есть — получаем его.
-    // Если пользователь явно начал новое — создаём новое.
-    if (!conv?._id || conv.status !== "closed") {
-      const response = await getOrCreateAdminConversation();
-      conv = response.data?.conversation || response.data;
-    } else {
-      setNeedsNewConversation(true);
-      setMessages([]);
-      return;
-    }
+// Если обращение уже завершено —
+// не создаём новое автоматически.
+if (conv?._id && conv.status === "closed") {
+  setNeedsNewConversation(true);
+  setMessages([]);
+  return;
+}
 
-    if (!conv?._id) {
-      throw new Error(
-        "Сервер не вернул обращение поддержки."
-      );
-    }
+// Только получаем существующее активное обращение.
+// GET не должен создавать новое обращение.
+const response = await getActiveAdminConversation();
 
-    setConversation(conv);
+const data = response.data || {};
+conv = data?.conversation ?? data;
 
-    setSelectedRating(conv.supportRating || null);
+// Активного обращения нет.
+// Показываем приветствие, но ничего не создаём.
+if (!conv?._id) {
+  setConversation(null);
+  conversationRef.current = null;
+  setMessages([]);
+  setNeedsNewConversation(false);
+  return;
+}
 
-    setRatingComment(
-      conv.supportRatingComment || ""
-    );
+setConversation(conv);
 
-    setRatingSent(
-      Boolean(
-        conv.supportRatedAt ||
-        conv.supportRating
-      )
-    );
+setSelectedRating(conv.supportRating || null);
 
-    setRatingSkipped(false);
+setRatingComment(
+  conv.supportRatingComment || ""
+);
 
-    const messagesResponse = await getMessages(conv._id);
-    const loadedMessages = extractMessages(messagesResponse);
+setRatingSent(
+  Boolean(
+    conv.supportRatedAt ||
+    conv.supportRating
+  )
+);
 
-    setMessages(loadedMessages);
+setRatingSkipped(false);
 
-    if (conv.status !== "closed") {
-      await markConversationAsRead(conv._id);
-      setUnreadSupportCount(0);
-    }
+// Загружаем историю существующего обращения.
+const messagesResponse = await getMessages(conv._id);
+const loadedMessages = extractMessages(messagesResponse);
+
+setMessages(loadedMessages);
+
+if (conv.status !== "closed") {
+  await markConversationAsRead(conv._id);
+  setUnreadSupportCount(0);
+}
   } catch (error) {
     console.error("Ошибка загрузки поддержки:", error);
   } finally {

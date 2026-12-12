@@ -186,7 +186,7 @@ export default function SupportClientPanel({
               <>
                 {/* История сообщений и приветствие */}
                 <div className="flex-1 space-y-3 overflow-y-auto px-4 py-5">
-                  {messages.length === 0 && !conversation?._id && (
+                  {messages.length === 0 && (
                     <div className="py-5">
                       {!visitorName ? (
                         <>
