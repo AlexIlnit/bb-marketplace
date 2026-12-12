@@ -250,7 +250,7 @@ export const approveListing = async (req, res) => {
       listing.user,
       "Ваше объявление опубликовано ✅",
       "success",
-      `/listing/${listing._id}`
+      `/listing/${listing.slug}`
     );
 
     return res.json({

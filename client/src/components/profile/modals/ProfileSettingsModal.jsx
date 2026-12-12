@@ -82,7 +82,7 @@ export default function ProfileSettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-9999 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5"
       onMouseDown={(event) => {
         if (
           event.target === event.currentTarget &&

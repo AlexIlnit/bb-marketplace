@@ -235,64 +235,23 @@ useEffect(() => {
 ]);
   // Восстановление гостевого обращения, если старое было удалено
   // или токен больше не соответствует существующей записи.
-  const recoverGuestConversation = useCallback(async () => {
-    const visitorId =
-      localStorage.getItem("bb-support-guest-id") || guestId;
+ const recoverGuestConversation = useCallback(async () => {
+  // Если старое обращение не найдено или токен недействителен,
+  // очищаем устаревшую сессию. Новое обращение не создаём.
 
-    const name =
-      localStorage.getItem("bb-support-guest-name") || visitorName;
+  localStorage.removeItem("bb-support-guest-token");
+  localStorage.removeItem("bb-support-guest-conversation");
+  localStorage.removeItem("bb-support-guest-last-seen-message");
 
-    const email =
-      localStorage.getItem("bb-support-guest-email") || visitorEmail;
+  setGuestToken("");
+  setConversation(null);
+  conversationRef.current = null;
+  setMessages([]);
+  setUnreadSupportCount(0);
+  setNeedsNewConversation(false);
 
-    if (!visitorId || !name || !email) {
-      localStorage.removeItem("bb-support-guest-token");
-      localStorage.removeItem("bb-support-guest-conversation");
-
-      setGuestToken("");
-      setConversation(null);
-      setMessages([]);
-      return null;
-    }
-
-    const response = await createGuestSupportConversation({
-      visitorId,
-      visitorName: name,
-      visitorEmail: email,
-    });
-
-    const data = response.data;
-    const newConversation = data?.conversation;
-    const newToken = data?.token;
-
-    if (!newConversation?._id || !newToken) {
-      throw new Error("Сервер не вернул новое гостевое обращение.");
-    }
-
-    localStorage.setItem("bb-support-guest-token", newToken);
-    localStorage.setItem(
-      "bb-support-guest-conversation",
-      JSON.stringify(newConversation)
-    );
-
-    setGuestToken(newToken);
-    setConversation(newConversation);
-    setMessages([]);
-    setSelectedRating(newConversation.supportRating || null);
-setRatingComment(newConversation.supportRatingComment || "");
-setRatingSent(
-  Boolean(
-    newConversation.supportRatedAt ||
-    newConversation.supportRating
-  )
-);
-setRatingSkipped(false);
-
-    return {
-      conversation: newConversation,
-      token: newToken,
-    };
-  }, [guestId, visitorName, visitorEmail]);
+  return null;
+}, [setGuestToken]);
 
    // Загрузка диалога клиента.
   

@@ -282,9 +282,33 @@ const changePage = (page) => {
     }
   };
 
+  const formatChangeValue = (value, field) => {
+  if (value === null || value === undefined || value === "") {
+    return "Не указано";
+  }
+
+  if (typeof value === "boolean") {
+    return value ? "Да" : "Нет";
+  }
+
+  if (field === "images" && Array.isArray(value)) {
+    return `${value.length} фотографий`;
+  }
+
+  if (typeof value === "object") {
+    return JSON.stringify(value, null, 2);
+  }
+
+  return String(value);
+};
+
   const renderActionButtons = (listing, compact = false) => {
     const isPending = listing.status === "pending";
     const isBusy = busyId === listing._id;
+
+
+ 
+
 
     return (
       <div className={`grid gap-2 ${compact ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-3"}`}>
@@ -693,6 +717,68 @@ const changePage = (page) => {
                     </div>
                   </div>
                 </section>
+
+               
+                {/* Изменения перед повторной модерацией */}
+                {selectedListing.moderationChanges?.changes?.length > 0 && (
+                  <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="flex items-center gap-2 text-sm font-bold text-amber-900">
+                        <Clock3 size={18} />
+                        Что изменил продавец
+                      </h3>
+
+                      <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700">
+                        {selectedListing.moderationChanges.changes.length} изменений
+                      </span>
+                    </div>
+
+                    {selectedListing.moderationChanges.changedAt && (
+                      <p className="mb-3 text-xs text-amber-700">
+                        Изменено: {formatDate(selectedListing.moderationChanges.changedAt)}
+                      </p>
+                    )}
+
+                    <div className="space-y-3">
+                      {selectedListing.moderationChanges.changes.map((change, index) => (
+                        <div
+                          key={`${change.field}-${index}`}
+                          className="rounded-xl border border-amber-100 bg-white p-3"
+                        >
+                          <p className="mb-2 text-xs font-bold text-slate-800">
+                            {change.label || change.field}
+                          </p>
+
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+                            <div className="min-w-0 rounded-lg bg-rose-50 p-3">
+                              <p className="mb-1 text-[10px] font-bold uppercase text-rose-500">
+                                Было
+                              </p>
+                              <p className="whitespace-pre-wrap wrap-break-word text-sm text-slate-700">
+                                {formatChangeValue(change.from, change.field)}
+                              </p>
+                            </div>
+
+                            <ChevronRight
+                              size={18}
+                              className="hidden text-slate-400 sm:block"
+                            />
+
+                            <div className="min-w-0 rounded-lg bg-emerald-50 p-3">
+                              <p className="mb-1 text-[10px] font-bold uppercase text-emerald-600">
+                                Стало
+                              </p>
+                              <p className="whitespace-pre-wrap wrap-break-word text-sm font-semibold text-slate-800">
+                                {formatChangeValue(change.to, change.field)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+ 
 
                 {/* Основная информация */}
                 <section>

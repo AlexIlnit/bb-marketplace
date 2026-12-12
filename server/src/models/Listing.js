@@ -52,6 +52,12 @@ const listingSchema = new mongoose.Schema(
       default: [],
     },
 
+    // Изменения, ожидающие повторной модерации
+    moderationChanges: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+
     images: {
       type: [String],
       default: [],

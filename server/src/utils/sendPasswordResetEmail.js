@@ -215,7 +215,7 @@ ${url}
         font-size:12px;
         line-height:1.8;
       ">
-        <strong style="color:#334155;">BB Marketplace</strong><br>
+        <strong style="color:#334155;">Zeo Marketplace</strong><br>
         Покупай и продавай с удобством
       </p>
     </div>

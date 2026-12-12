@@ -48,6 +48,72 @@ const generateUniqueSlug = async (title) => {
 };
 
 
+const buildModerationChanges = (oldData, newData) => {
+  const labels = {
+    title: "Название",
+    description: "Описание",
+    price: "Цена",
+    region: "Область",
+    city: "Город",
+    category: "Категория",
+    condition: "Состояние",
+    sellerType: "Тип продавца",
+    showPhone: "Показ телефона",
+    allowChat: "Общение в чате",
+    images: "Фотографии",
+    characteristics: "Характеристики",
+  };
+
+  const changes = [];
+
+  for (const [field, newValue] of Object.entries(newData)) {
+    const oldValue = oldData[field];
+
+    const normalize = (value) => {
+      if (value === undefined || value === null) return null;
+
+      if (
+  value?._bsontype === "ObjectId" ||
+  value?.constructor?.name === "ObjectId"
+) {
+  return String(value);
+}
+
+      if (value?._id) return String(value._id);
+
+      if (Array.isArray(value)) {
+        return value.map(normalize);
+      }
+
+      if (typeof value === "object") {
+        return Object.fromEntries(
+          Object.entries(value)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([key, item]) => [key, normalize(item)])
+        );
+      }
+
+      return value;
+    };
+
+    if (
+      JSON.stringify(normalize(oldValue)) ===
+      JSON.stringify(normalize(newValue))
+    ) {
+      continue;
+    }
+
+    changes.push({
+      field,
+      label: labels[field] || field,
+      from: oldValue ?? null,
+      to: newValue ?? null,
+    });
+  }
+
+  return changes;
+};
+
 // =====================================
 // Получить категорию и все её подкатегории
 // =====================================
@@ -620,6 +686,43 @@ if (characteristics !== undefined) {
       });
     }
 
+
+const oldData = {
+  title: listing.title,
+  description: listing.description,
+  price: listing.price,
+  region: listing.region,
+  city: listing.city,
+  category: listing.category,
+  condition: listing.condition,
+  sellerType: listing.sellerType,
+  showPhone: listing.showPhone,
+  allowChat: listing.allowChat,
+  images: listing.images,
+  characteristics: listing.characteristics,
+};
+
+const newData = {
+  title,
+  description,
+  price: Number(price),
+  region,
+  city,
+  category,
+  condition: condition || "used",
+  sellerType: sellerType || "private",
+  showPhone: parsedShowPhone,
+  allowChat: parsedAllowChat,
+  images: finalImages,
+  characteristics: parsedCharacteristics,
+};
+
+const moderationChanges = buildModerationChanges(
+  oldData,
+  newData
+);
+
+
        // =====================================
    // ОТСЛЕЖИВАНИЕ СНИЖЕНИЯ ЦЕНЫ
    // =====================================
@@ -687,6 +790,11 @@ if (characteristics !== undefined) {
     listing.isTop = false;
     listing.topUntil = null;
     listing.characteristics = parsedCharacteristics;
+
+    listing.moderationChanges = {
+  changedAt: new Date(),
+  changes: moderationChanges,
+};
     await listing.save();
 
     await createNotification(
@@ -922,6 +1030,7 @@ export const promoteListing = async (req, res) => {
 };
 
 
+
 export const changeListingPrice = async (req, res) => {
   try {
     const userId = req.user?._id;
@@ -933,7 +1042,6 @@ export const changeListingPrice = async (req, res) => {
       });
     }
 
-    // Проверяем корректность новой цены
     if (
       price === undefined ||
       price === null ||
@@ -970,14 +1078,12 @@ export const changeListingPrice = async (req, res) => {
       });
     }
 
-    // Менять цену может только владелец
     if (listing.user.toString() !== userId.toString()) {
       return res.status(403).json({
         message: "Вы не можете менять цену этого объявления",
       });
     }
 
-    // Изменять цену можно только у опубликованных объявлений
     if (listing.status !== "approved") {
       return res.status(400).json({
         message: "Изменять цену можно только у опубликованных объявлений",
@@ -995,11 +1101,9 @@ export const changeListingPrice = async (req, res) => {
     const changedAt = new Date();
 
     if (nextPrice < currentPrice) {
-      // Снижение цены: объявление попадает в Ценопад
       listing.previousPrice = currentPrice;
       listing.priceChangedAt = changedAt;
     } else {
-      // Повышение цены: объявление выходит из Ценопада
       listing.previousPrice = null;
       listing.priceChangedAt = null;
     }
@@ -1011,21 +1115,55 @@ export const changeListingPrice = async (req, res) => {
       changedAt,
     });
 
-    // Храним последние 20 изменений
     listing.priceHistory = listing.priceHistory.slice(-20);
 
     listing.price = nextPrice;
 
-    // Важно: не меняем status, isTop и topUntil
+    listing.moderationChanges = {
+  changedAt,
+  changes: buildModerationChanges(
+    { price: currentPrice },
+    { price: nextPrice }
+  ),
+};
+
+    // Повторная модерация после изменения цены
+    listing.status = "pending";
+
+    // Сбрасываем активное продвижение
+    listing.isTop = false;
+    listing.topUntil = null;
+
     await listing.save();
 
+    // Уведомление продавцу
+    await createNotification(
+      listing.user,
+      "Цена изменена. Ваше объявление отправлено на повторную модерацию ⏳",
+      "info"
+    );
+
+    // Уведомление администраторам
+    const admins = await User.find({
+      role: "admin",
+      isBlocked: { $ne: true },
+    }).select("_id");
+
+    await Promise.all(
+      admins.map((admin) =>
+        createNotification(
+          admin._id,
+          `Объявление "${listing.title}" ожидает повторной модерации 📝`,
+          "info"
+        )
+      )
+    );
+
     return res.json({
-      message:
-        nextPrice < currentPrice
-          ? "Цена снижена. Объявление добавлено в Ценопад"
-          : "Цена повышена. Объявление удалено из Ценопада",
+      message: "Цена изменена. Объявление отправлено на повторную модерацию",
       listing,
     });
+
   } catch (error) {
     console.error("CHANGE LISTING PRICE ERROR:", error);
 
@@ -1034,6 +1172,7 @@ export const changeListingPrice = async (req, res) => {
     });
   }
 };
+
 
 
 export const getRadarListings = async (req, res) => {
