@@ -37,6 +37,7 @@ router.get("/me", authMiddleware, async (req, res) => {
           "acceptedTermsVersion",
           "acceptedTermsDate",
           "points",
+          "rating",
         ].join(" ")
       )
       .lean();

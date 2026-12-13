@@ -139,10 +139,15 @@ useEffect(() => {
     }
   };
 
-  const handleRatingSubmit = () => {
-    markRated();
-    setShowRating(false);
-  };
+  const handleRatingSubmit = async () => {
+  markRated();
+
+  // Обновляем данные пользователя с сервера,
+  // включая среднюю оценку и количество отзывов.
+  await useAuthStore.getState().refreshUser();
+
+  setShowRating(false);
+};
 
   if (!chatId) {
     return (

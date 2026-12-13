@@ -5,6 +5,9 @@ import User from "../models/User.js";
 import cloudinary from "../config/cloudinary.js";
 import Category from "../models/Category.js";
 import SiteSettings from "../models/SiteSettings.js";
+import Conversation from "../models/Conversation.js";
+import Message from "../models/Message.js";
+import Deal from "../models/Deal.js";
 
 
 
@@ -551,7 +554,34 @@ if (user?.isBlocked) {
       });
     }
 
-    await listing.deleteOne();
+    // Находим все переписки по объявлению.
+const conversations = await Conversation.find({
+  listing: listing._id,
+}).select("_id");
+
+const conversationIds = conversations.map(
+  (conversation) => conversation._id
+);
+
+// Удаляем сообщения этих переписок.
+if (conversationIds.length) {
+  await Message.deleteMany({
+    conversationId: { $in: conversationIds },
+  });
+}
+
+// Удаляем связанные сделки.
+await Deal.deleteMany({
+  listing: listing._id,
+});
+
+// Удаляем переписки.
+await Conversation.deleteMany({
+  listing: listing._id,
+});
+
+// Удаляем объявление.
+await listing.deleteOne();
 
     res.json({
       message: "Объявление удалено"

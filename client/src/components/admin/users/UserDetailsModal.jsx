@@ -478,7 +478,7 @@ export default function UserDetailsModal({
 
   return (
     <div
-      className="fixed inset-0 z-9999 bg-gray-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-100 bg-gray-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
       onClick={() => {
         if (!isBusy) onClose();
       }}
