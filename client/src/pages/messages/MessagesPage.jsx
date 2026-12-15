@@ -120,7 +120,7 @@ export default function MessagesPage() {
                 <div className="mb-1 flex items-center gap-2">
                   <Sparkles size={14} className="text-cyan-300" />
                   <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-200">
-                    BB · Общение
+                    Zeo · Общение
                   </span>
                 </div>
 

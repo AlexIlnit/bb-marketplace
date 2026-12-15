@@ -179,27 +179,75 @@ if (isSupportChat) {
   }
 };
 
+
 export const sendMessage = async (req, res) => {
   try {
-    const { conversationId, text } = req.body;
-    const currentUserId = String(req.user._id);
-    const messageText = text?.trim();
+    const { conversationId, text, images = [] } = req.body;
 
+    const currentUserId = String(req.user._id);
+    const messageText =
+      typeof text === "string" ? text.trim() : "";
+
+    // Проверяем идентификатор диалога.
     if (!conversationId) {
       return res.status(400).json({
         message: "conversationId обязателен",
       });
     }
 
-    if (!messageText) {
-      return res.status(400).json({
-        message: "Сообщение не может быть пустым",
-      });
-    }
-
+    // Проверяем текст.
     if (messageText.length > 5000) {
       return res.status(400).json({
         message: "Сообщение слишком длинное",
+      });
+    }
+
+    // Проверяем фотографии.
+    if (!Array.isArray(images)) {
+      return res.status(400).json({
+        message: "Некорректный формат фотографий",
+      });
+    }
+
+    if (images.length > 5) {
+      return res.status(400).json({
+        message: "Можно прикрепить не более 5 фотографий",
+      });
+    }
+
+    const normalizedImages = [];
+
+    for (const image of images) {
+      if (typeof image !== "string") {
+        return res.status(400).json({
+          message: "Некорректная ссылка на фотографию",
+        });
+      }
+
+      const imageUrl = image.trim();
+
+      try {
+        const parsedUrl = new URL(imageUrl);
+
+        if (
+          !["http:", "https:"].includes(parsedUrl.protocol) ||
+          imageUrl.length > 2048
+        ) {
+          throw new Error("Invalid URL");
+        }
+      } catch {
+        return res.status(400).json({
+          message: "Некорректная ссылка на фотографию",
+        });
+      }
+
+      normalizedImages.push(imageUrl);
+    }
+
+    // Нельзя отправлять полностью пустое сообщение.
+    if (!messageText && normalizedImages.length === 0) {
+      return res.status(400).json({
+        message: "Добавьте текст или фотографию",
       });
     }
 
@@ -235,28 +283,29 @@ export const sendMessage = async (req, res) => {
 
     const isSupportOperator = isSupportStaff(req.user);
 
-// Для обращений поддержки ответить может только
-// оператор, который первым закрепил обращение.
-if (isSupportConversation && isSupportOperator) {
-  const claimedById = conversation.supportClaimedBy
-    ? String(conversation.supportClaimedBy)
-    : null;
+    // Проверяем закрепление обращения за оператором.
+    if (isSupportConversation && isSupportOperator) {
+      const claimedById = conversation.supportClaimedBy
+        ? String(conversation.supportClaimedBy)
+        : null;
 
-  if (!claimedById) {
-    return res.status(409).json({
-      message: "Сначала нажмите «Ответить», чтобы взять обращение в работу",
-      code: "SUPPORT_NOT_CLAIMED",
-    });
-  }
+      if (!claimedById) {
+        return res.status(409).json({
+          message:
+            "Сначала нажмите «Ответить», чтобы взять обращение в работу",
+          code: "SUPPORT_NOT_CLAIMED",
+        });
+      }
 
-  if (claimedById !== currentUserId) {
-    return res.status(403).json({
-      message: "На это обращение уже отвечает другой оператор",
-      code: "SUPPORT_CLAIMED_BY_OTHER",
-      claimedBy: claimedById,
-    });
-  }
-}
+      if (claimedById !== currentUserId) {
+        return res.status(403).json({
+          message:
+            "На это обращение уже отвечает другой оператор",
+          code: "SUPPORT_CLAIMED_BY_OTHER",
+          claimedBy: claimedById,
+        });
+      }
+    }
 
     // Не разрешаем продолжать закрытые обращения поддержки.
     if (
@@ -269,7 +318,7 @@ if (isSupportConversation && isSupportOperator) {
       });
     }
 
-    // Для обычных чатов сохраняем блокировку завершённых сделок.
+    // Для обычных чатов проверяем статус сделки.
     if (!isSupportConversation) {
       const deal = await Deal.findOne({
         conversation: conversation._id,
@@ -290,126 +339,134 @@ if (isSupportConversation && isSupportOperator) {
       }
     }
 
-// Определяем получателя сообщения.
-const otherMemberId = members.find(
-  (memberId) => memberId !== currentUserId
-);
-
-let receiverId = null;
-
-if (isSupportConversation) {
-  if (isSupportOperator) {
-    // Оператор отправляет сообщение клиенту.
-    const customerId = await getSupportCustomerId(conversation);
-
-    receiverId = customerId
-      ? String(customerId)
-      : otherMemberId;
-  } else {
-    // Клиент пишет в поддержку.
-    // Если оператор уже назначен, сообщение адресуется ему.
-    const assignedAgent =
-      conversation.supportClaimedBy ||
-      conversation.supportAgent;
-
-    const assignedAgentId = String(
-      assignedAgent?._id || assignedAgent || ""
+    // Определяем получателя.
+    const otherMemberId = members.find(
+      (memberId) => memberId !== currentUserId
     );
 
-    if (
-      assignedAgentId &&
-      assignedAgentId !== currentUserId
-    ) {
-      receiverId = assignedAgentId;
+    let receiverId = null;
+
+    if (isSupportConversation) {
+      if (isSupportOperator) {
+        const customerId =
+          await getSupportCustomerId(conversation);
+
+        receiverId = customerId
+          ? String(customerId)
+          : otherMemberId;
+      } else {
+        const assignedAgent =
+          conversation.supportClaimedBy ||
+          conversation.supportAgent;
+
+        const assignedAgentId = String(
+          assignedAgent?._id || assignedAgent || ""
+        );
+
+        if (
+          assignedAgentId &&
+          assignedAgentId !== currentUserId
+        ) {
+          receiverId = assignedAgentId;
+        } else {
+          const supportUser = await User.findOne({
+            _id: { $ne: req.user._id },
+            isBlocked: { $ne: true },
+            $or: [
+              { isSupport: true },
+              { role: "admin" },
+            ],
+          })
+            .select("_id")
+            .lean();
+
+          receiverId = supportUser
+            ? String(supportUser._id)
+            : null;
+        }
+      }
     } else {
-      // До назначения оператора выбираем технического
-      // получателя, не закрепляя обращение за ним.
-      const supportUser = await User.findOne({
-        _id: { $ne: req.user._id },
-        isBlocked: { $ne: true },
-        $or: [
-          { isSupport: true },
-          { role: "admin" },
-        ],
-      })
-        .select("_id")
-        .lean();
-
-      receiverId = supportUser
-        ? String(supportUser._id)
-        : null;
+      receiverId = otherMemberId;
     }
-  }
-} else {
-  // Обычный чат покупателя и продавца.
-  receiverId = otherMemberId;
-}
 
-const isGuestSupportConversation =
-  isSupportConversation &&
-  isSupportOperator &&
-  Boolean(conversation.visitorId);
+    const isGuestSupportConversation =
+      isSupportConversation &&
+      isSupportOperator &&
+      Boolean(conversation.visitorId);
 
-if (
-  (!receiverId || receiverId === currentUserId) &&
-  !isGuestSupportConversation
-) {
-  if (isSupportConversation) {
-    return res.status(503).json({
-      message:
-        "Сейчас нет доступного сотрудника поддержки. Попробуйте позже.",
-      code: "SUPPORT_UNAVAILABLE",
-    });
-  }
+    if (
+      (!receiverId || receiverId === currentUserId) &&
+      !isGuestSupportConversation
+    ) {
+      if (isSupportConversation) {
+        return res.status(503).json({
+          message:
+            "Сейчас нет доступного сотрудника поддержки. Попробуйте позже.",
+          code: "SUPPORT_UNAVAILABLE",
+        });
+      }
 
-  return res.status(400).json({
-    message: "Не удалось определить получателя сообщения",
-  });
-}
+      return res.status(400).json({
+        message: "Не удалось определить получателя сообщения",
+      });
+    }
 
-    // Сохраняем сообщение.
+    // Сохраняем сообщение вместе с фотографиями.
     const message = await Message.create({
-  conversationId: conversation._id,
-  text: messageText,
-  senderId: req.user._id,
-  receiverId: receiverId || null,
-  senderType: "user",
-  senderName: req.user.name || "",
-});
+      conversationId: conversation._id,
+      text: messageText,
+      images: normalizedImages,
+      senderId: req.user._id,
+      receiverId: receiverId || null,
+      senderType: "user",
+      senderName: req.user.name || "",
+    });
 
     const fullMessage = await Message.findById(message._id)
       .populate("senderId", "name avatar _id");
 
     // Обновляем последнее сообщение и время активности.
-    await Conversation.findByIdAndUpdate(conversation._id, {
-      $set: {
-        lastMessage: messageText,
-        lastSender: req.user._id,
-        updatedAt: new Date(),
-      },
-    });
+    const lastMessageText =
+      messageText ||
+      (normalizedImages.length > 0
+        ? "📷 Фото"
+        : "");
 
-    
+    await Conversation.findByIdAndUpdate(
+      conversation._id,
+      {
+        $set: {
+          lastMessage: lastMessageText,
+          lastSender: req.user._id,
+          updatedAt: new Date(),
+        },
+      }
+    );
+
     // Уведомляем получателя через Socket.IO.
     const io = req.app.get("io");
     const onlineUsers = req.app.get("onlineUsers");
 
     if (io && onlineUsers) {
-      const receiverSocketId = onlineUsers.get(
-        String(receiverId)
-      );
-
-      if (receiverSocketId) {
-        io.to(receiverSocketId).emit(
-          "newMessage",
-          fullMessage
+      if (receiverId) {
+        const receiverSocketId = onlineUsers.get(
+          String(receiverId)
         );
+
+        if (receiverSocketId) {
+          io.to(receiverSocketId).emit(
+            "newMessage",
+            fullMessage
+          );
+        }
       }
 
-      // Клиентское обращение должно уведомлять
-      // всех подключённых сотрудников поддержки,
-      // а не только первоначально назначенного оператора.
-      if (isSupportConversation && !isSupportOperator) {
+      // Уведомляем всех сотрудников поддержки,
+      // если клиент отправил сообщение в поддержку.
+      if (
+        isSupportConversation &&
+        !isSupportOperator
+      ) {
         const supportUsers = await User.find({
           _id: { $ne: req.user._id },
           isBlocked: { $ne: true },
@@ -422,7 +479,6 @@ if (
         for (const supportUser of supportUsers) {
           const supportUserId = String(supportUser._id);
 
-          // Получатель уже уведомлён выше.
           if (supportUserId === String(receiverId)) {
             continue;
           }
@@ -440,7 +496,6 @@ if (
       }
     }
 
-
     return res.status(201).json(fullMessage);
   } catch (err) {
     console.error("SEND MESSAGE ERROR:", err);
@@ -450,6 +505,7 @@ if (
     });
   }
 };
+
 
 
 export const getMessages = async (req, res) => {

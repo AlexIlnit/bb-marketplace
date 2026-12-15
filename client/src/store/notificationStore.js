@@ -2,10 +2,14 @@
 import { create } from "zustand";
 import api from "../api/axios";
 
-export const useNotificationStore = create((set) => ({
+export const useNotificationStore = create((set, get) => ({
   notifications: [],
   loading: false,
   error: null,
+
+  // =====================================================
+  // ЗАГРУЗКА УВЕДОМЛЕНИЙ
+  // =====================================================
 
   fetchNotifications: async () => {
     set({ loading: true, error: null });
@@ -22,20 +26,12 @@ export const useNotificationStore = create((set) => ({
         return;
       }
 
-      // const res = await api.get("/notifications", {
-      //   headers: {
-      //     Authorization: `Bearer ${token}`,
-      //   },
-      // });
-
       const res = await api.get("/notifications", {
-  headers: {
-    Authorization: `Bearer ${localStorage.getItem("token")}`,
-  },
-});
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-      // Сервер может возвращать массив напрямую
-      // или объект с массивом notifications.
       const data = Array.isArray(res.data)
         ? res.data
         : Array.isArray(res.data?.notifications)
@@ -43,17 +39,7 @@ export const useNotificationStore = create((set) => ({
           : null;
 
       if (!data) {
-        console.error(
-          "Неожиданный ответ /notifications:",
-          res.data
-        );
-
-        set({
-          notifications: [],
-          loading: false,
-          error: "Сервер вернул данные в неизвестном формате",
-        });
-        return;
+        throw new Error("Сервер вернул неизвестный формат уведомлений");
       }
 
       set({
@@ -64,7 +50,6 @@ export const useNotificationStore = create((set) => ({
     } catch (err) {
       console.error(
         "Ошибка загрузки уведомлений:",
-        err.response?.status,
         err.response?.data || err.message
       );
 
@@ -72,14 +57,21 @@ export const useNotificationStore = create((set) => ({
         loading: false,
         error:
           err.response?.data?.message ||
+          err.message ||
           "Не удалось загрузить уведомления",
       });
     }
   },
 
+  // =====================================================
+  // ОТМЕТИТЬ ОДНО УВЕДОМЛЕНИЕ ПРОЧИТАННЫМ
+  // =====================================================
+
   markAsRead: async (id) => {
     try {
       const token = localStorage.getItem("token");
+
+      if (!token) return;
 
       await api.patch(
         `/notifications/${id}/read`,
@@ -91,11 +83,8 @@ export const useNotificationStore = create((set) => ({
         }
       );
 
-      set((state) => ({
-        notifications: state.notifications.map((n) =>
-          n._id === id ? { ...n, isRead: true } : n
-        ),
-      }));
+      // Обновляем список после возможной очистки старых записей.
+      await get().fetchNotifications();
     } catch (err) {
       console.error(
         "Ошибка отметки уведомления:",
@@ -104,9 +93,15 @@ export const useNotificationStore = create((set) => ({
     }
   },
 
+  // =====================================================
+  // ОТМЕТИТЬ ВСЕ УВЕДОМЛЕНИЯ ПРОЧИТАННЫМИ
+  // =====================================================
+
   markAllAsRead: async () => {
     try {
       const token = localStorage.getItem("token");
+
+      if (!token) return;
 
       await api.patch(
         "/notifications/read-all",
@@ -118,17 +113,77 @@ export const useNotificationStore = create((set) => ({
         }
       );
 
-      set((state) => ({
-        notifications: state.notifications.map((n) => ({
-          ...n,
-          isRead: true,
-        })),
-      }));
+      await get().fetchNotifications();
     } catch (err) {
       console.error(
         "Ошибка отметки всех уведомлений:",
         err.response?.data || err.message
       );
+    }
+  },
+
+  // =====================================================
+  // УДАЛИТЬ ОДНО УВЕДОМЛЕНИЕ
+  // =====================================================
+
+  deleteNotification: async (id) => {
+    try {
+      const token = localStorage.getItem("token");
+
+      if (!token) return false;
+
+      await api.delete(`/notifications/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      set((state) => ({
+        notifications: state.notifications.filter(
+          (notification) => notification._id !== id
+        ),
+      }));
+
+      return true;
+    } catch (err) {
+      console.error(
+        "Ошибка удаления уведомления:",
+        err.response?.data || err.message
+      );
+
+      return false;
+    }
+  },
+
+  // =====================================================
+  // УДАЛИТЬ ВСЕ УВЕДОМЛЕНИЯ
+  // =====================================================
+
+  deleteAllNotifications: async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      if (!token) return false;
+
+      await api.delete("/notifications", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      set({
+        notifications: [],
+        error: null,
+      });
+
+      return true;
+    } catch (err) {
+      console.error(
+        "Ошибка удаления всех уведомлений:",
+        err.response?.data || err.message
+      );
+
+      return false;
     }
   },
 }));

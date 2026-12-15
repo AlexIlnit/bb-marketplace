@@ -1,241 +1,149 @@
-
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import {
-  ShieldCheck,
-  Star,
-  MessageCircle,
-  Users,
-  Award,
-  ChevronLeft,
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  ChevronDown,
   ChevronRight,
-  RefreshCw,
-  AlertCircle,
-  ShoppingBag,
-  LockKeyhole,
+  ClipboardCheck,
+  Eye,
   Handshake,
+  LockKeyhole,
+  MessageCircle,
+  PackageCheck,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  ShoppingBag,
+  UserCheck,
+  WalletCards,
 } from "lucide-react";
 
 import MainLayout from "../../layouts/MainLayout";
-import {
-  getPublicRatings,
-  getRatingStats,
-} from "../../api/ratingApi";
 
-// =====================================================
-// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
-// =====================================================
-
-const formatDate = (date) => {
-  if (!date) return "";
-
-  const parsedDate = new Date(date);
-
-  if (Number.isNaN(parsedDate.getTime())) return "";
-
-  return parsedDate.toLocaleDateString("ru-RU", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
+const CHECKLISTS = {
+  buyer: [
+    {
+      title: "Проверьте продавца",
+      items: [
+        "Откройте профиль и изучите историю отзывов.",
+        "Посмотрите, давно ли размещены объявления и насколько они подробные.",
+        "Обратите внимание на противоречия в профиле и переписке.",
+      ],
+    },
+    {
+      title: "Уточните состояние товара",
+      items: [
+        "Попросите дополнительные фотографии или видео товара.",
+        "Уточните дефекты, комплектность и причину продажи.",
+        "Согласуйте цену, место и способ передачи заранее.",
+      ],
+    },
+    {
+      title: "Безопасно оплатите покупку",
+      items: [
+        "По возможности осмотрите товар лично до оплаты.",
+        "Не переводите предоплату незнакомому человеку под давлением.",
+        "Не сообщайте коды из SMS, пароли и данные карты.",
+        "Не переходите по ссылкам для получения оплаты или оформления доставки от незнакомых лиц.",
+      ],
+    },
+  ],
+  seller: [
+    {
+      title: "Проверьте покупателя",
+      items: [
+        "Посмотрите профиль покупателя и историю его активности.",
+        "Обсуждайте условия сделки в переписке, чтобы сохранить договорённости.",
+        "Осторожно относитесь к спешке и необычным требованиям.",
+      ],
+    },
+    {
+      title: "Подготовьте товар",
+      items: [
+        "Честно расскажите о состоянии и недостатках товара.",
+        "Сделайте фотографии товара перед передачей.",
+        "Заранее согласуйте стоимость, способ передачи и оплаты.",
+      ],
+    },
+    {
+      title: "Получите оплату безопасно",
+      items: [
+        "Проверяйте поступление денег в своём банковском приложении.",
+        "Не доверяйте скриншотам и сообщениям об оплате.",
+        "Не сообщайте коды подтверждения, пароли и данные карты.",
+        "Не оплачивайте комиссии или услуги по ссылкам, присланным покупателем.",
+      ],
+    },
+  ],
 };
 
-const getReplyText = (reply) => {
-  if (typeof reply === "object" && reply !== null) {
-    return reply.text || "";
-  }
+const SCAMS = [
+  {
+    title: "Ссылка для получения денег",
+    text: "Вам присылают ссылку якобы для получения оплаты, подтверждения перевода или оформления доставки.",
+    warning: "Не вводите данные карты, пароли и SMS-коды на страницах из таких сообщений.",
+  },
+  {
+    title: "Поддельное подтверждение оплаты",
+    text: "Покупатель показывает скриншот, чек или сообщение о переводе и торопит с передачей товара.",
+    warning: "Проверяйте поступление денег самостоятельно в официальном банковском приложении.",
+  },
+  {
+    title: "Требование предоплаты",
+    text: "Продавец настаивает на срочном переводе, придумывает причины не показывать товар или отказывается от разумной проверки.",
+    warning: "Не отправляйте деньги, если не можете проверить продавца и условия сделки.",
+  },
+  {
+    title: "Запрос кода подтверждения",
+    text: "Собеседник просит назвать код из SMS, мессенджера или уведомления якобы для подтверждения сделки.",
+    warning: "Никому не сообщайте коды. Они могут дать доступ к вашим аккаунтам или операциям.",
+  },
+  {
+    title: "Слишком выгодное предложение",
+    text: "Цена заметно ниже обычной, а собеседник требует быстро принять решение и не задавать вопросов.",
+    warning: "Не торопитесь. Проверьте товар, профиль и реальные условия передачи.",
+  },
+];
 
-  return typeof reply === "string" ? reply : "";
-};
+const SAFE_STEPS = [
+  {
+    icon: UserCheck,
+    title: "Проверьте профиль",
+    text: "Изучите отзывы, объявления и историю общения. Один положительный отзыв не гарантирует безопасность.",
+  },
+  {
+    icon: MessageCircle,
+    title: "Обсудите условия",
+    text: "Зафиксируйте в переписке цену, состояние товара, комплектность, место и способ передачи.",
+  },
+  {
+    icon: Eye,
+    title: "Осмотрите товар",
+    text: "Если встречаетесь лично, проверьте товар и его работоспособность до оплаты.",
+  },
+  {
+    icon: WalletCards,
+    title: "Проверьте оплату",
+    text: "Убедитесь, что деньги действительно поступили. Не ориентируйтесь на скриншоты и чужие сообщения.",
+  },
+];
 
-// =====================================================
-// ЗВЁЗДЫ
-// =====================================================
-
-function Stars({ value = 0, size = "h-5 w-5" }) {
-  const rating = Number(value) || 0;
-
+function SectionTitle({ eyebrow, title, description }) {
   return (
-    <div
-      className="flex items-center gap-0.5 text-amber-400"
-      aria-label={`Оценка ${rating} из 5`}
-    >
-      {[1, 2, 3, 4, 5].map((star) => (
-        <Star
-          key={star}
-          className={`${size} ${
-            star <= rating ? "fill-current" : "fill-none"
-          }`}
-          strokeWidth={1.8}
-        />
-      ))}
-    </div>
-  );
-}
-
-// =====================================================
-// АВАТАР
-// =====================================================
-
-function UserAvatar({ user, size = "h-12 w-12" }) {
-  const [imageError, setImageError] = useState(false);
-
-  const name = user?.name || "Пользователь";
-  const avatar =
-    typeof user?.avatar === "string" ? user.avatar.trim() : "";
-
-  return (
-    <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-blue-100 bg-linear-to-br from-blue-100 to-indigo-100 font-bold text-blue-700 ${size}`}
-    >
-      <span className="text-lg">
-        {name.charAt(0).toUpperCase()}
-      </span>
-
-      {avatar && !imageError && (
-        <img
-          src={avatar}
-          alt={name}
-          loading="lazy"
-          onError={() => setImageError(true)}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      )}
-    </div>
-  );
-}
-
-// =====================================================
-// КАРТОЧКА ОТЗЫВА
-// =====================================================
-
-function ReviewCard({ rating }) {
-  const author = rating.buyer || {};
-  const recipient = rating.seller || {};
-  const listing = rating.listing || {};
-
-  const replyText = getReplyText(rating.sellerReply);
-
-  return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md sm:p-6">
-      {/* Автор и оценка */}
-
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <UserAvatar user={author} />
-
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-slate-900">
-              {author.name || "Пользователь"}
-            </p>
-
-            <p className="mt-0.5 text-xs text-slate-500">
-              {formatDate(rating.createdAt)}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col items-end gap-1">
-          <Stars value={rating.stars} size="h-4 w-4" />
-
-          <span className="text-sm font-bold text-slate-700">
-            {Number(rating.stars) || 0}.0 / 5
-          </span>
-        </div>
-      </div>
-
-      {/* Получатель отзыва */}
-
-      <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-slate-500">
-          Отзыв о пользователе:
-        </span>
-
-        <span className="font-semibold text-blue-700">
-          {recipient.name || "Пользователь"}
-        </span>
-      </div>
-
-      {/* Объявление */}
-
-      {listing.title && (
-        <div className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
-          <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-
-          <span className="text-sm text-slate-600">
-            {listing.title}
-          </span>
-        </div>
-      )}
-
-      {/* Текст отзыва */}
-
-      {rating.comment?.trim() ? (
-        <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-slate-700">
-          {rating.comment}
-        </p>
-      ) : (
-        <p className="mt-4 text-sm italic text-slate-400">
-          Пользователь оставил оценку без комментария.
+    <div className="max-w-2xl">
+      {eyebrow && (
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600">
+          {eyebrow}
         </p>
       )}
-
-      {/* Ответ продавца */}
-
-      {replyText && (
-        <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
-          <div className="flex items-center gap-2">
-            <MessageCircle className="h-4 w-4 text-blue-600" />
-
-            <span className="text-sm font-semibold text-blue-800">
-              Ответ пользователя
-            </span>
-          </div>
-
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
-            {replyText}
-          </p>
-
-          {rating.sellerReply?.createdAt && (
-            <p className="mt-2 text-xs text-slate-500">
-              {formatDate(
-                rating.sellerReply.updatedAt ||
-                  rating.sellerReply.createdAt
-              )}
-
-              {rating.sellerReply.updatedAt && " · Изменён"}
-            </p>
-          )}
-        </div>
-      )}
-    </article>
-  );
-}
-
-// =====================================================
-// СТАТИСТИКА
-// =====================================================
-
-function StatCard({ icon: Icon, label, value, description }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50">
-          <Icon className="h-5 w-5 text-blue-600" />
-        </div>
-
-        <div className="min-w-0">
-          <p className="text-sm text-slate-500">{label}</p>
-
-          <p className="mt-1 text-2xl font-bold text-slate-900">
-            {value}
-          </p>
-        </div>
-      </div>
-
+      <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+        {title}
+      </h2>
       {description && (
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-sm leading-7 text-slate-600 sm:text-base">
           {description}
         </p>
       )}
@@ -243,518 +151,421 @@ function StatCard({ icon: Icon, label, value, description }) {
   );
 }
 
-// =====================================================
-// ОСНОВНАЯ СТРАНИЦА
-// =====================================================
+function Checklist({ mode }) {
+  const [checked, setChecked] = useState([]);
 
-export default function TrustPage() {
-  const [ratings, setRatings] = useState([]);
+  const groups = CHECKLISTS[mode];
+  const allItems = useMemo(
+    () => groups.flatMap((group) => group.items),
+    [groups]
+  );
+  const completed = checked.length;
+  const progress = allItems.length
+    ? Math.round((completed / allItems.length) * 100)
+    : 0;
 
-  const [stats, setStats] = useState({
-    totalReviews: 0,
-    averageRating: 0,
-    ratedUsers: 0,
-    distribution: {
-      5: 0,
-      4: 0,
-      3: 0,
-      2: 0,
-      1: 0,
-    },
-  });
-
-  const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
-
-  const [loading, setLoading] = useState(true);
-  const [statsLoading, setStatsLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [reloadKey, setReloadKey] = useState(0);
-
-  // Загрузка статистики
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadStats = async () => {
-      setStatsLoading(true);
-
-      try {
-        const { data } = await getRatingStats();
-
-        if (!cancelled) {
-          setStats({
-            totalReviews: Number(data?.totalReviews) || 0,
-            averageRating: Number(data?.averageRating) || 0,
-            ratedUsers: Number(data?.ratedUsers) || 0,
-            distribution: {
-              5: Number(data?.distribution?.[5]) || 0,
-              4: Number(data?.distribution?.[4]) || 0,
-              3: Number(data?.distribution?.[3]) || 0,
-              2: Number(data?.distribution?.[2]) || 0,
-              1: Number(data?.distribution?.[1]) || 0,
-            },
-          });
-        }
-      } catch (err) {
-        console.error("TRUST STATS ERROR:", err);
-      } finally {
-        if (!cancelled) {
-          setStatsLoading(false);
-        }
-      }
-    };
-
-    loadStats();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
-
-  // Загрузка отзывов
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadRatings = async () => {
-      setLoading(true);
-      setError("");
-
-      try {
-        const { data } = await getPublicRatings(page, 10);
-
-        if (cancelled) return;
-
-        setRatings(
-          Array.isArray(data?.ratings) ? data.ratings : []
-        );
-
-        setPages(Number(data?.pagination?.pages) || 0);
-        setHasMore(Boolean(data?.pagination?.hasMore));
-      } catch (err) {
-        console.error("TRUST RATINGS ERROR:", err);
-
-        if (!cancelled) {
-          setError(
-            err.response?.data?.message ||
-              "Не удалось загрузить отзывы. Попробуйте ещё раз."
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadRatings();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [page, reloadKey]);
-
-  const reload = () => {
-    setReloadKey((previous) => previous + 1);
+  const toggleItem = (item) => {
+    setChecked((current) =>
+      current.includes(item)
+        ? current.filter((value) => value !== item)
+        : [...current, item]
+    );
   };
 
-  const totalReviews = stats.totalReviews;
+  const reset = () => setChecked([]);
+
+  return (
+    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            <ClipboardCheck className="h-5 w-5 text-blue-600" />
+            <h3 className="text-lg font-bold text-slate-900">
+              Чек-лист перед сделкой
+            </h3>
+          </div>
+          <p className="mt-1 text-sm text-slate-500">
+            Отмечайте пункты по мере проверки.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={reset}
+          disabled={completed === 0}
+          className="inline-flex items-center gap-2 self-start rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40 sm:self-auto"
+        >
+          <RotateCcw className="h-4 w-4" />
+          Сбросить
+        </button>
+      </div>
+
+      <div className="mt-6">
+        <div className="mb-2 flex items-center justify-between text-sm">
+          <span className="font-semibold text-slate-700">
+            Выполнено: {completed} из {allItems.length}
+          </span>
+          <span className="font-bold text-blue-700">{progress}%</span>
+        </div>
+        <div
+          className="h-2.5 overflow-hidden rounded-full bg-slate-100"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          aria-label="Прогресс проверки"
+        >
+          <div
+            className="h-full rounded-full bg-blue-600 transition-all duration-300"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="mt-6 space-y-6">
+        {groups.map((group, groupIndex) => (
+          <div key={group.title}>
+            <h4 className="mb-3 font-bold text-slate-900">
+              {groupIndex + 1}. {group.title}
+            </h4>
+            <div className="space-y-2">
+              {group.items.map((item) => {
+                const isChecked = checked.includes(item);
+
+                return (
+                  <label
+                    key={item}
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
+                      isChecked
+                        ? "border-blue-200 bg-blue-50/70"
+                        : "border-slate-100 bg-slate-50 hover:border-slate-200"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggleItem(item)}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
+                        isChecked
+                          ? "border-blue-600 bg-blue-600 text-white"
+                          : "border-slate-300 bg-white"
+                      }`}
+                    >
+                      {isChecked && <Check className="h-3.5 w-3.5" />}
+                    </span>
+                    <span
+                      className={`text-sm leading-6 ${
+                        isChecked
+                          ? "text-slate-500 line-through"
+                          : "text-slate-700"
+                      }`}
+                    >
+                      {item}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {completed === allItems.length && (
+        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+          <p className="text-sm leading-6 text-emerald-800">
+            Вы прошли весь чек-лист. Сохраните внимательность и проверяйте
+            информацию самостоятельно на каждом этапе сделки.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ScamCard({ item, index }) {
+  return (
+    <details className="group rounded-2xl border border-slate-200 bg-white transition open:border-amber-200">
+      <summary className="flex cursor-pointer list-none items-center gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+          <AlertTriangle className="h-5 w-5" />
+        </span>
+        <span className="flex-1 font-bold text-slate-900">
+          {index + 1}. {item.title}
+        </span>
+        <ChevronDown className="h-5 w-5 shrink-0 text-slate-400 transition group-open:rotate-180" />
+      </summary>
+      <div className="px-4 pb-5 sm:px-5">
+        <p className="text-sm leading-7 text-slate-600">{item.text}</p>
+        <div className="mt-3 rounded-xl bg-amber-50 p-3.5">
+          <p className="text-sm font-semibold leading-6 text-amber-900">
+            {item.warning}
+          </p>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+export default function TrustPage() {
+  const [mode, setMode] = useState("buyer");
 
   return (
     <MainLayout>
       <Helmet>
-        <title>Доверие ZEO — отзывы и репутация пользователей</title>
-
+        <title>Доверие и безопасность — ZEO</title>
         <meta
           name="description"
-          content="Репутация пользователей ZEO, реальные отзывы после завершённых сделок и рекомендации для безопасной торговли в Беларуси."
+          content="Практические советы по безопасным покупкам и продажам на ZEO: проверка продавцов, защита от мошенников и чек-листы перед сделкой."
         />
-
-        <link
-          rel="canonical"
-          href="https://zeo.by/trust"
-        />
+        <link rel="canonical" href="https://zeo.by/trust" />
       </Helmet>
 
-      <div className="min-h-screen bg-slate-50/70">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-10">
+      <main className="min-h-screen bg-slate-50">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
+          {/* Первый экран */}
+          <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#101d3b] via-[#142e61] to-[#1764d8] px-6 py-9 text-white shadow-xl sm:px-10 sm:py-12">
+            <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-blue-300/20 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-28 left-1/3 h-72 w-72 rounded-full bg-cyan-300/10 blur-3xl" />
 
-          {/* HERO */}
-
-          <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#101d3b] via-[#142e61] to-[#1764d8] px-6 py-10 text-white shadow-xl sm:px-10 sm:py-14">
-            <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-blue-400/20 blur-3xl" />
-
-            <div className="pointer-events-none absolute -bottom-28 left-1/3 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl" />
-
-            <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1fr_auto]">
-              <div className="max-w-2xl">
-                <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-blue-100">
+            <div className="relative grid items-center gap-8 lg:grid-cols-[1fr_auto]">
+              <div className="max-w-3xl">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-blue-100 sm:text-sm">
                   <ShieldCheck className="h-4 w-4" />
-                  Репутация сообщества ZEO
+                  Безопасность сообщества ZEO
                 </div>
 
-                <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
-                  Доверие начинается
+                <h1 className="mt-5 text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
+                  Покупайте и продавайте
                   <span className="block text-blue-200">
-                    с честности
+                    с большей уверенностью
                   </span>
                 </h1>
 
-                <p className="mt-5 max-w-xl text-sm leading-7 text-blue-100 sm:text-base">
-                  Репутация формируется реальным опытом пользователей.
-                  Здесь собраны отзывы, оставленные после завершённых
-                  сделок на ZEO.
+                <p className="mt-5 max-w-2xl text-sm leading-7 text-blue-100 sm:text-base">
+                  Проверяйте информацию, распознавайте подозрительные ситуации
+                  и используйте простые правила, которые помогут защитить
+                  ваши деньги и личные данные.
                 </p>
 
-                <Link
-                  to="/profile"
-                  className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-blue-800 shadow-lg transition hover:bg-blue-50"
+                <a
+                  href="#checklist"
+                  className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-blue-800 shadow-lg transition hover:bg-blue-50"
                 >
-                  Моя репутация
+                  Проверить готовность к сделке
                   <ChevronRight className="h-4 w-4" />
-                </Link>
+                </a>
               </div>
 
               <div className="hidden lg:flex">
                 <div className="flex h-48 w-48 items-center justify-center rounded-full border border-white/20 bg-white/10 shadow-2xl backdrop-blur-sm">
-                  <ShieldCheck className="h-24 w-24 text-blue-100" strokeWidth={1.2} />
+                  <ShieldCheck
+                    className="h-24 w-24 text-blue-100"
+                    strokeWidth={1.2}
+                  />
                 </div>
               </div>
             </div>
           </section>
 
-          {/* СТАТИСТИКА */}
+          {/* Ключевые правила */}
+          <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                icon: UserCheck,
+                title: "Проверяйте профиль",
+                text: "Изучайте отзывы, объявления и поведение собеседника.",
+              },
+              {
+                icon: Eye,
+                title: "Осматривайте товар",
+                text: "Не оплачивайте покупку, пока не убедились в её состоянии.",
+              },
+              {
+                icon: LockKeyhole,
+                title: "Берегите данные",
+                text: "Никому не сообщайте пароли и коды подтверждения.",
+              },
+              {
+                icon: WalletCards,
+                title: "Проверяйте оплату",
+                text: "Убедитесь в поступлении денег самостоятельно.",
+              },
+            ].map(({ icon: Icon, title, text }) => (
+              <article
+                key={title}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+              >
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
+                  <Icon className="h-5 w-5 text-blue-700" />
+                </div>
+                <h2 className="mt-4 font-bold text-slate-900">{title}</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
+              </article>
+            ))}
+          </section>
 
-          <section className="mt-8">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">
-                  Репутация сообщества
-                </h2>
+          {/* Чек-лист */}
+          <section id="checklist" className="mt-14 scroll-mt-24">
+            <SectionTitle
+              eyebrow="Перед каждой сделкой"
+              title="Пройдите короткую проверку"
+              description="Выберите свою роль. Чек-лист подскажет, на что обратить внимание до передачи товара или денег."
+            />
 
-                <p className="mt-1 text-sm text-slate-500">
-                  Показатели на основе опубликованных отзывов
-                </p>
-              </div>
-
+            <div className="mt-6 inline-flex rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
               <button
                 type="button"
-                onClick={reload}
-                disabled={loading || statsLoading}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:text-blue-700 disabled:opacity-50"
+                onClick={() => setMode("buyer")}
+                aria-pressed={mode === "buyer"}
+                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
+                  mode === "buyer"
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-600 hover:bg-slate-50"
+                }`}
               >
-                <RefreshCw className="h-4 w-4" />
-                Обновить
+                <ShoppingBag className="h-4 w-4" />
+                Я покупатель
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("seller")}
+                aria-pressed={mode === "seller"}
+                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
+                  mode === "seller"
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <PackageCheck className="h-4 w-4" />
+                Я продавец
               </button>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <StatCard
-                icon={Star}
-                label="Средняя оценка"
-                value={
-                  statsLoading
-                    ? "—"
-                    : `${stats.averageRating.toFixed(1)} / 5`
-                }
-                description="Среднее значение всех опубликованных оценок"
-              />
-
-              <StatCard
-                icon={MessageCircle}
-                label="Всего отзывов"
-                value={
-                  statsLoading
-                    ? "—"
-                    : totalReviews.toLocaleString("ru-RU")
-                }
-                description="Отзывы после завершённых сделок"
-              />
-
-              <StatCard
-                icon={Users}
-                label="Пользователей с рейтингом"
-                value={
-                  statsLoading
-                    ? "—"
-                    : stats.ratedUsers.toLocaleString("ru-RU")
-                }
-                description="Пользователи, получившие хотя бы один отзыв"
-              />
+            <div className="mt-4">
+              <Checklist key={mode} mode={mode} />
             </div>
           </section>
 
-          {/* РАСПРЕДЕЛЕНИЕ ОЦЕНОК */}
+          {/* Схемы мошенничества */}
+          <section className="mt-14">
+            <SectionTitle
+              eyebrow="Будьте внимательны"
+              title="Как распознать мошенничество"
+              description="Раскройте ситуацию, чтобы узнать, как действовать и чего не следует делать."
+            />
 
-          <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-blue-600" />
-
-              <h2 className="text-lg font-bold text-slate-900">
-                Распределение оценок
-              </h2>
+            <div className="mt-6 grid gap-3 lg:grid-cols-2">
+              {SCAMS.map((item, index) => (
+                <ScamCard key={item.title} item={item} index={index} />
+              ))}
             </div>
+          </section>
 
-            <p className="mt-1 text-sm text-slate-500">
-              Как пользователи оценивают друг друга
-            </p>
+          {/* Безопасная сделка */}
+          <section className="mt-14">
+            <SectionTitle
+              eyebrow="От договорённости до передачи"
+              title="Четыре шага безопасной сделки"
+              description="Простой порядок действий, который полезно соблюдать и покупателю, и продавцу."
+            />
 
-            <div className="mt-6 max-w-2xl space-y-3">
-              {[5, 4, 3, 2, 1].map((star) => {
-                const count =
-                  stats.distribution[star] || 0;
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              {SAFE_STEPS.map(({ icon: Icon, title, text }, index) => (
+                <article
+                  key={title}
+                  className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50">
+                    <Icon className="h-5 w-5 text-blue-700" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                      Шаг {index + 1}
+                    </p>
+                    <h3 className="mt-1 font-bold text-slate-900">{title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">
+                      {text}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
 
-                const percentage = totalReviews
-                  ? (count / totalReviews) * 100
-                  : 0;
+          {/* Что делать при подозрении */}
+          <section className="mt-14">
+            <div className="rounded-3xl border border-red-200 bg-white p-6 shadow-sm sm:p-8">
+              <div className="flex items-start gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50">
+                  <ShieldAlert className="h-6 w-6 text-red-600" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl">
+                    Если сделка кажется подозрительной
+                  </h2>
+                  <p className="mt-2 text-sm leading-7 text-slate-600">
+                    Не торопитесь продолжать общение или переводить деньги.
+                    Сохраните переписку и имеющиеся подтверждения.
+                  </p>
+                </div>
+              </div>
 
-                return (
-                  <div
-                    key={star}
-                    className="flex items-center gap-3"
-                  >
-                    <div className="flex w-12 shrink-0 items-center gap-1 text-sm font-semibold text-slate-700">
-                      {star}
-                      <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                    </div>
-
-                    <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-linear-to-r from-blue-500 to-cyan-400 transition-all duration-500"
-                        style={{
-                          width: `${percentage}%`,
-                        }}
-                      />
-                    </div>
-
-                    <span className="w-12 shrink-0 text-right text-xs tabular-nums text-slate-500">
-                      {statsLoading ? "—" : count}
+              <ol className="mt-6 space-y-3">
+                {[
+                  "Прекратите перевод денег и не сообщайте новые личные данные.",
+                  "Сохраните сообщения, ссылки, чеки и другие материалы.",
+                  "Если вы сообщили банковские данные или коды, немедленно обратитесь в банк через официальный канал.",
+                  "Если деньги уже потеряны, обратитесь в банк и правоохранительные органы.",
+                  "Сообщите о подозрительном пользователе в поддержку ZEO.",
+                ].map((text, index) => (
+                  <li key={text} className="flex items-start gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-50 text-xs font-bold text-red-700">
+                      {index + 1}
                     </span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+                    <span className="text-sm leading-6 text-slate-700">
+                      {text}
+                    </span>
+                  </li>
+                ))}
+              </ol>
 
-          {/* ЛЕНТА ОТЗЫВОВ */}
-
-          <section className="mt-10">
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">
-                  Отзывы пользователей
-                </h2>
-
-                <p className="mt-1 text-sm text-slate-500">
-                  Последние опубликованные отзывы сообщества
-                </p>
-              </div>
-
-              <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
-                {totalReviews.toLocaleString("ru-RU")} отзывов
-              </span>
-            </div>
-
-            {/* Ошибка */}
-
-            {error && (
-              <div className="rounded-2xl border border-red-200 bg-red-50 p-5">
+              <div className="mt-6 rounded-2xl bg-slate-50 p-4">
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
-
-                  <div className="flex-1">
-                    <p className="font-semibold text-red-800">
-                      Не удалось загрузить отзывы
-                    </p>
-
-                    <p className="mt-1 text-sm text-red-700">
-                      {error}
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={reload}
-                      className="mt-3 text-sm font-semibold text-red-800 underline"
-                    >
-                      Повторить загрузку
-                    </button>
-                  </div>
+                  <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" />
+                  <p className="text-sm leading-6 text-slate-600">
+                    Сотрудники поддержки не должны просить у вас пароль,
+                    полный номер карты или код подтверждения из SMS.
+                  </p>
                 </div>
               </div>
-            )}
 
-            {/* Загрузка */}
-
-            {loading && !error && (
-              <div className="space-y-4">
-                {[1, 2, 3].map((item) => (
-                  <div
-                    key={item}
-                    className="animate-pulse rounded-2xl border border-slate-200 bg-white p-6"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-full bg-slate-200" />
-
-                      <div className="flex-1 space-y-2">
-                        <div className="h-4 w-40 rounded bg-slate-200" />
-                        <div className="h-3 w-24 rounded bg-slate-100" />
-                      </div>
-                    </div>
-
-                    <div className="mt-6 h-3 w-full rounded bg-slate-100" />
-                    <div className="mt-2 h-3 w-2/3 rounded bg-slate-100" />
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Пустая лента */}
-
-            {!loading && !error && ratings.length === 0 && (
-              <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center shadow-sm">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50">
-                  <MessageCircle className="h-8 w-8 text-blue-500" />
-                </div>
-
-                <h3 className="mt-5 text-lg font-bold text-slate-900">
-                  Пока нет отзывов
-                </h3>
-
-                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-                  Здесь появятся отзывы пользователей после завершения
-                  сделок. Репутация сообщества начинается с каждого
-                  честного отзыва.
-                </p>
-              </div>
-            )}
-
-            {/* Карточки */}
-
-            {!loading && !error && ratings.length > 0 && (
-              <div className="space-y-4">
-                {ratings.map((rating) => (
-                  <ReviewCard
-                    key={rating._id}
-                    rating={rating}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* ПАГИНАЦИЯ */}
-
-            {!loading && !error && pages > 1 && (
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() =>
-                    setPage((previous) =>
-                      Math.max(1, previous - 1)
-                    )
-                  }
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Назад
-                </button>
-
-                <span className="rounded-xl bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800">
-                  Страница {page} из {pages}
-                </span>
-
-                <button
-                  type="button"
-                  disabled={!hasMore}
-                  onClick={() =>
-                    setPage((previous) =>
-                      Math.min(pages, previous + 1)
-                    )
-                  }
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Далее
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-          </section>
-
-          {/* БЕЗОПАСНОСТЬ */}
-
-          <section className="mt-12">
-            <div className="mb-5">
-              <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">
-                Советы для безопасной торговли
-              </h2>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Несколько правил, которые помогут избежать неприятностей
+              <p className="mt-5 text-sm text-slate-500">
+                Для обращения воспользуйтесь виджетом поддержки на сайте ZEO.
               </p>
             </div>
-
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
-                  <Users className="h-5 w-5 text-blue-600" />
-                </div>
-
-                <h3 className="mt-4 font-bold text-slate-900">
-                  Проверяйте репутацию
-                </h3>
-
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Изучайте отзывы, оценки и ответы пользователя
-                  перед тем, как договориться о сделке.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
-                  <Handshake className="h-5 w-5 text-blue-600" />
-                </div>
-
-                <h3 className="mt-4 font-bold text-slate-900">
-                  Обсуждайте условия
-                </h3>
-
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Заранее согласуйте стоимость, состояние товара,
-                  способ передачи и оплаты.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
-                  <LockKeyhole className="h-5 w-5 text-blue-600" />
-                </div>
-
-                <h3 className="mt-4 font-bold text-slate-900">
-                  Берегите свои данные
-                </h3>
-
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Не сообщайте пароли, коды подтверждения и данные
-                  банковских карт посторонним.
-                </p>
-              </div>
-            </div>
           </section>
 
-          {/* ФИНАЛЬНЫЙ БЛОК */}
-
-          <section className="mt-10 rounded-3xl bg-linear-to-r from-[#101d3b] to-[#1764d8] p-7 text-white sm:p-9">
+          {/* Репутация */}
+          <section className="mt-14 rounded-3xl bg-linear-to-r from-[#101d3b] to-[#1764d8] p-6 text-white sm:p-9">
             <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="text-xl font-bold sm:text-2xl">
-                  Создавайте хорошую репутацию вместе с ZEO
+              <div className="max-w-2xl">
+                <div className="flex items-center gap-2 text-blue-200">
+                  <Handshake className="h-5 w-5" />
+                  <span className="text-sm font-semibold">
+                    Репутация сообщества
+                  </span>
+                </div>
+                <h2 className="mt-3 text-2xl font-extrabold sm:text-3xl">
+                  Доверие складывается из поступков
                 </h2>
-
-                <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100">
-                  Завершайте сделки, делитесь честными впечатлениями
-                  и помогайте другим пользователям делать правильный выбор.
+                <p className="mt-3 text-sm leading-7 text-blue-100">
+                  Изучайте отзывы перед сделкой, выполняйте договорённости
+                  и оставляйте честную обратную связь после завершения покупки
+                  или продажи.
                 </p>
               </div>
 
@@ -762,14 +573,19 @@ export default function TrustPage() {
                 to="/profile"
                 className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-blue-800 transition hover:bg-blue-50"
               >
-                Мой профиль
+                Перейти в профиль
                 <ChevronRight className="h-4 w-4" />
               </Link>
             </div>
           </section>
 
+          <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-6 text-slate-400">
+            Рекомендации ZEO помогают снизить риски, но не гарантируют
+            безопасность каждой сделки. Всегда самостоятельно проверяйте
+            информацию, собеседника, товар и условия оплаты.
+          </p>
         </div>
-      </div>
+      </main>
     </MainLayout>
   );
 }

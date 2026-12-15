@@ -30,6 +30,7 @@ export default function ChatRoom({
   const [showRating, setShowRating] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [chatClosed, setChatClosed] = useState(false);
+  const [selectedImages, setSelectedImages] = useState([]);
 
   const isSupportConversation = isSupportChat(conversation);
 
@@ -118,11 +119,13 @@ useEffect(() => {
     handleSendMessage,
   } = useChatMessages({
     chatId,
-    userId,
-    otherUserId: resolvedOtherUserId,
-    isDealClosed,
-    chatClosed,
-    onChatClosed: handleChatClosed,
+  userId,
+  otherUserId: resolvedOtherUserId,
+  isDealClosed,
+  chatClosed,
+  onChatClosed: handleChatClosed,
+  selectedImages,
+  onImagesChange: setSelectedImages,
   });
 
   const handleCancel = async (reason, comment) => {
@@ -210,15 +213,17 @@ useEffect(() => {
       />
 
       <ChatInput
-        text={text}
-        setText={setText}
-        sending={sending}
-        isDealClosed={isDealClosed}
-        chatClosed={chatClosed}
-        deal={deal}
-        onTyping={handleTyping}
-        onSend={handleSendMessage}
-      />
+  text={text}
+  setText={setText}
+  sending={sending}
+  isDealClosed={isDealClosed}
+  chatClosed={chatClosed}
+  deal={deal}
+  onTyping={handleTyping}
+  onSend={handleSendMessage}
+  selectedImages={selectedImages}
+  onImagesChange={setSelectedImages}
+/>
 
       {showRating && (
         <RatingModal

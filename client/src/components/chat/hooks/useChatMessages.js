@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import {
   getMessages,
   sendMessage,
   markConversationAsRead,
 } from "../../../api/chatApi";
+
+import { uploadImage } from "../../../api/uploadApi";
 import { socket } from "../../../socket";
 
 export default function useChatMessages({
@@ -13,6 +16,8 @@ export default function useChatMessages({
   isDealClosed,
   chatClosed,
   onChatClosed,
+  selectedImages = [],
+  onImagesChange,
 }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
@@ -22,7 +27,6 @@ export default function useChatMessages({
 
   const typingTimeout = useRef(null);
 
-  // Проверка, принадлежит ли сообщение текущему пользователю.
   const isMyMessage = useCallback(
     (message) => {
       const senderId =
@@ -35,7 +39,6 @@ export default function useChatMessages({
     [userId]
   );
 
-  // Уведомляем Header об обновлении прочитанных сообщений.
   const notifyConversationRead = useCallback(() => {
     window.dispatchEvent(
       new CustomEvent("conversationRead", {
@@ -46,14 +49,12 @@ export default function useChatMessages({
     );
   }, [chatId]);
 
-  // Отметка входящих сообщений прочитанными на сервере.
   const markAsRead = useCallback(async () => {
     if (!chatId || !userId) return;
 
     try {
       await markConversationAsRead(chatId);
 
-      // Обновляем состояние сообщений в открытом чате.
       setMessages((prev) =>
         prev.map((message) => {
           if (isMyMessage(message)) return message;
@@ -74,7 +75,6 @@ export default function useChatMessages({
     }
   }, [chatId, userId, isMyMessage, notifyConversationRead]);
 
-  // Загрузка сообщений.
   useEffect(() => {
     if (!chatId) {
       setMessages([]);
@@ -94,9 +94,6 @@ export default function useChatMessages({
         if (cancelled) return;
 
         setMessages(Array.isArray(data) ? data : []);
-
-        // getMessages на сервере уже отмечает входящие
-        // сообщения прочитанными.
         notifyConversationRead();
       } catch (error) {
         if (!cancelled) {
@@ -117,7 +114,6 @@ export default function useChatMessages({
     };
   }, [chatId, notifyConversationRead]);
 
-  // Сброс поля при переключении диалога.
   useEffect(() => {
     setText("");
     setTyping(false);
@@ -128,7 +124,15 @@ export default function useChatMessages({
     };
   }, [chatId]);
 
-  // Новые сообщения через Socket.IO.
+  // Очистка выбранных фотографий при переключении диалога.
+  useEffect(() => {
+    onImagesChange?.([]);
+
+    return () => {
+      clearTimeout(typingTimeout.current);
+    };
+  }, [chatId]);
+
   useEffect(() => {
     if (!chatId) return;
 
@@ -141,7 +145,6 @@ export default function useChatMessages({
         return;
       }
 
-      // Добавляем сообщение, не допуская дубликатов.
       setMessages((prev) => {
         const exists = prev.some(
           (item) => String(item._id) === String(message._id)
@@ -150,7 +153,6 @@ export default function useChatMessages({
         return exists ? prev : [...prev, message];
       });
 
-      // Свои сообщения повторно прочитывать не нужно.
       const senderId =
         typeof message.senderId === "object"
           ? message.senderId?._id
@@ -162,8 +164,6 @@ export default function useChatMessages({
 
       if (!isIncoming) return;
 
-      // Если входящее сообщение появилось в открытом чате,
-      // сразу отмечаем его прочитанным на сервере.
       try {
         await markConversationAsRead(chatId);
 
@@ -202,7 +202,6 @@ export default function useChatMessages({
     notifyConversationRead,
   ]);
 
-  // Прочитанные сообщения от другого участника.
   useEffect(() => {
     if (!chatId || !userId) return;
 
@@ -228,7 +227,6 @@ export default function useChatMessages({
     };
   }, [chatId, userId, isMyMessage]);
 
-  // Индикатор печати.
   useEffect(() => {
     if (!otherUserId) {
       setTyping(false);
@@ -277,15 +275,32 @@ export default function useChatMessages({
     }
   }, [otherUserId]);
 
-  // Отправка сообщения.
+  // Получение URL загруженной фотографии.
+  const getUploadedImageUrl = (response) => {
+    const data = response?.data;
+
+    return (
+      data?.url ||
+      data?.imageUrl ||
+      data?.secure_url ||
+      data?.data?.url ||
+      data?.data?.imageUrl ||
+      data?.result?.url ||
+      null
+    );
+  };
+
+  // Отправка текста и фотографий.
   const handleSendMessage = useCallback(
     async (preparedText) => {
       const messageText = (
         typeof preparedText === "string" ? preparedText : text
       ).trim();
 
+      const images = selectedImages || [];
+
       if (
-        !messageText ||
+        (!messageText && images.length === 0) ||
         sending ||
         !chatId ||
         !userId ||
@@ -298,10 +313,30 @@ export default function useChatMessages({
       setSending(true);
 
       try {
+        // Сначала загружаем фотографии.
+        const imageUrls = [];
+
+        for (const image of images) {
+          const file = image.file || image;
+
+          const response = await uploadImage(file);
+          const url = getUploadedImageUrl(response);
+
+          if (!url) {
+            throw new Error(
+              "Сервер не вернул ссылку на загруженную фотографию."
+            );
+          }
+
+          imageUrls.push(url);
+        }
+
+        // Отправляем сообщение вместе с URL фотографий.
         const { data } = await sendMessage({
           conversationId: chatId,
           text: messageText,
           receiverId: otherUserId,
+          images: imageUrls,
         });
 
         if (data?._id) {
@@ -315,6 +350,16 @@ export default function useChatMessages({
         }
 
         setText("");
+
+        // Удаляем превью после успешной отправки.
+        images.forEach((image) => {
+          if (image.preview) {
+            URL.revokeObjectURL(image.preview);
+          }
+        });
+
+        onImagesChange?.([]);
+
         stopTyping();
       } catch (error) {
         const errorData = error?.response?.data;
@@ -335,6 +380,7 @@ export default function useChatMessages({
 
         alert(
           errorData?.message ||
+            error.message ||
             "Не удалось отправить сообщение. Попробуйте ещё раз."
         );
       } finally {
@@ -349,6 +395,8 @@ export default function useChatMessages({
       otherUserId,
       chatClosed,
       isDealClosed,
+      selectedImages,
+      onImagesChange,
       stopTyping,
       onChatClosed,
     ]

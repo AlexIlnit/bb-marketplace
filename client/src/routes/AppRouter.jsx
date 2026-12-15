@@ -28,6 +28,7 @@ const PriceDrop = lazy(() => import("../pages/PriceDrop"));
 
 
 const MessagesPage = lazy(() => import("../pages/messages/MessagesPage"));
+const ChatPage = lazy(() => import("../pages/Chat/ChatPage"));
 
 const PersonalData = lazy(() => import("../pages/PersonalData"));
 const Privacy = lazy(() => import("../pages/Privacy"));
@@ -179,7 +180,14 @@ export default function AppRouter() {
         />
 
         <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
-
+<Route
+  path="/messages/:id"
+  element={
+    <ProtectedRoute>
+      <ChatPage />
+    </ProtectedRoute>
+  }
+/>
         <Route path="/category/:slug" element={<CategoryPage />}/>
         <Route path="/category/:slug/:subcategorySlug" element={<SubCategoryPage />}/>
         <Route path="/admin/users" element={ <AdminRoute> <AdminUsers /> </AdminRoute> } />

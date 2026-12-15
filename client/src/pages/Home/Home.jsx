@@ -335,7 +335,7 @@ return (
   />
 </Helmet>
 <div className="w-full max-w-full min-w-0 overflow-x-hidden">
-    {/* Фирменный первый экран BB */}
+    {/* Фирменный первый экран Zeo */}
     
 
 
@@ -457,7 +457,7 @@ return (
     </div>
 
     
-{/* ПРАВАЯ ЧАСТЬ — КОМПАКТНАЯ СЦЕНА BB */}
+{/* ПРАВАЯ ЧАСТЬ — КОМПАКТНАЯ СЦЕНА Zeo */}
 <div className="relative mx-auto mt-5 hidden w-full min-w-0 max-w-102.5 lg:mt-0 lg:block lg:max-w-97.5 lg:-translate-y-2 xl:max-w-105">
 
   {/* Мягкое свечение за карточкой */}
@@ -833,7 +833,7 @@ return (
   </div>
 
 </section>
-{/* Продавайте на BB */}
+{/* Продавайте на Zeo */}
 
 <section className="
   mt-6

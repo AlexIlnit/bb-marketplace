@@ -1,81 +1,91 @@
 @import "tailwindcss";
 
-/* =========================================================
-   DESIGN TOKENS
-========================================================= */
-
+/* Design tokens */
 :root {
   --text: #6b6375;
   --text-h: #08060d;
-
   --bg: #ffffff;
   --border: #e5e4e7;
   --code-bg: #f4f3ec;
-
   --accent: #aa3bff;
   --accent-bg: rgba(170, 59, 255, 0.1);
   --accent-border: rgba(170, 59, 255, 0.5);
-
   --social-bg: rgba(244, 243, 236, 0.5);
-
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px,
     rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, sans-serif;
-
-  --heading: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, sans-serif;
-
+  --sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --heading: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
-/* =========================================================
-   BASE
-========================================================= */
+/* Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
 html {
+  width: 100%;
+  max-width: 100%;
   font-size: 16px;
   line-height: 1.45;
+  overflow-x: hidden;
   scroll-behavior: smooth;
 }
 
 body {
-  margin: 0;
+  width: 100%;
+  max-width: 100%;
   min-width: 320px;
-
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
   font-family: var(--sans);
   font-weight: 400;
   letter-spacing: -0.01em;
-
   background: #f9fafb;
   color: #111827;
-
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
-/* =========================================================
-   ROOT
-========================================================= */
-
 #root {
-  width: 100%;
-  min-height: 100vh;
-
   display: flex;
   flex-direction: column;
-
-  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
   text-align: left;
 }
 
-/* =========================================================
-   TYPOGRAPHY
-========================================================= */
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
 
+button,
+input,
+textarea,
+select {
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Typography */
 h1,
 h2 {
   font-family: var(--heading);
@@ -87,38 +97,28 @@ h1 {
 }
 
 h2 {
+  margin: 0 0 8px;
   font-size: 24px;
   line-height: 1.18;
   letter-spacing: -0.24px;
-  margin: 0 0 8px;
 }
 
-/* =========================================================
-   FOOTER
-========================================================= */
-
+/* Footer */
 footer p {
   color: white;
 }
 
-/* =========================================================
-   CODE
-========================================================= */
-
+/* Code */
 code {
-  font-family: var(--mono);
-  font-size: 15px;
   padding: 4px 8px;
   border-radius: 4px;
-
   background: var(--code-bg);
   color: var(--text-h);
+  font-family: var(--mono);
+  font-size: 15px;
 }
 
-/* =========================================================
-   HIDDEN SCROLLBAR
-========================================================= */
-
+/* Scrollbar */
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -128,16 +128,33 @@ code {
   display: none;
 }
 
-/* =========================================================
-   ANIMATIONS
-========================================================= */
+.deals-tabs-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  -webkit-overflow-scrolling: touch;
+}
 
+.deals-tabs-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.deals-tabs-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.deals-tabs-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #cbd5e1;
+}
+
+/* General animations */
 @keyframes fadeUp {
   from {
     opacity: 0;
     transform: translateY(30px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
@@ -148,13 +165,11 @@ code {
   animation: fadeUp 0.8s ease-out forwards;
 }
 
-
 @keyframes slideLeft {
   from {
     opacity: 0;
     transform: translateX(-40px);
   }
-
   to {
     opacity: 1;
     transform: translateX(0);
@@ -165,13 +180,10 @@ code {
   animation: slideLeft 0.9s ease-out 0.15s both;
 }
 
-
 @keyframes float {
-  0%,
-  100% {
+  0%, 100% {
     transform: translate(0, 0);
   }
-
   50% {
     transform: translate(-20px, 20px);
   }
@@ -181,13 +193,10 @@ code {
   animation: float 8s ease-in-out infinite;
 }
 
-
 @keyframes floatReverse {
-  0%,
-  100% {
+  0%, 100% {
     transform: translate(0, 0);
   }
-
   50% {
     transform: translate(30px, -20px);
   }
@@ -197,13 +206,10 @@ code {
   animation: floatReverse 10s ease-in-out infinite;
 }
 
-
 @keyframes bounceSoft {
-  0%,
-  100% {
+  0%, 100% {
     transform: translateY(0);
   }
-
   50% {
     transform: translateY(-10px);
   }
@@ -213,13 +219,11 @@ code {
   animation: bounceSoft 4s ease-in-out infinite;
 }
 
-
 @keyframes chip {
   from {
     opacity: 0;
     transform: translateY(15px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
@@ -238,93 +242,14 @@ code {
   animation: chip 0.6s ease-out 0.8s both;
 }
 
-/* =========================================================
-   ACCESSIBILITY / PERFORMANCE
-========================================================= */
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-/* ================================
-   MOBILE WIDTH FIX
-================================ */
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
-}
-
-body {
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-  padding: 0;
-  overflow-x: hidden;
-}
-
-#root {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  overflow-x: hidden;
-}
-
-/* Все основные контейнеры не должны
-   расширять viewport */
-img,
-video,
-canvas,
-svg {
-  max-width: 100%;
-}
-
-button,
-input,
-textarea,
-select {
-  max-width: 100%;
-}
-@media screen and (max-width: 768px) {
-  input,
-  textarea,
-  select {
-    font-size: 16px;
-  }
-}
-
-/* BB — hero marketplace */
-
+/* ZEO hero */
 .bb-hero {
   isolation: isolate;
   border: 1px solid rgba(72, 139, 255, 0.2);
 }
 
-/* Золотая кнопка с мягким свечением */
 .bb-hero-primary {
-  background: linear-gradient(
-    135deg,
-    #ffdf63 0%,
-    #ffc12f 48%,
-    #ffb52b 100%
-  );
+  background: linear-gradient(135deg, #ffdf63 0%, #ffc12f 48%, #ffb52b 100%);
   box-shadow:
     0 0 0 1px rgba(255, 228, 112, 0.55),
     0 8px 28px rgba(255, 177, 25, 0.23),
@@ -338,14 +263,19 @@ select {
     inset 0 2px 0 rgba(255, 255, 255, 0.5);
 }
 
-/* Плавное парение всей карточки */
+.bb-hero-scene {
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+}
+
 .bb-hero-card {
-  transform-origin: center;
-  animation: bb-card-float 6s ease-in-out infinite;
+  transform-origin: center center;
+  transform-style: preserve-3d;
+  animation: bb-card-float-3d 6s ease-in-out infinite;
+  filter: drop-shadow(0 35px 35px rgba(0, 5, 35, 0.45));
   will-change: transform;
 }
 
-/* Предметы двигаются независимо */
 .bb-hero-float {
   animation: bb-object-float 5s ease-in-out infinite;
   will-change: transform;
@@ -356,7 +286,6 @@ select {
   animation-delay: -2s;
 }
 
-/* Неоновые кольца */
 .bb-hero-orbit-one {
   animation: bb-orbit-glow 5s ease-in-out infinite;
 }
@@ -377,15 +306,11 @@ select {
   animation-delay: -2s;
 }
 
-/* Карточки категорий */
 .bb-hero-tile {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 8px 18px rgba(0, 0, 0, 0.12);
-  transition:
-    transform 250ms ease,
-    filter 250ms ease,
-    box-shadow 250ms ease;
+  transition: transform 250ms ease, filter 250ms ease, box-shadow 250ms ease;
 }
 
 .bb-hero-tile:hover {
@@ -396,35 +321,39 @@ select {
     0 12px 25px rgba(0, 0, 0, 0.22);
 }
 
-@keyframes bb-card-float {
-  0%,
-  100% {
-    transform: translate(-50%, -50%) rotate(-5deg);
+@keyframes bb-card-float-3d {
+  0%, 100% {
+    transform:
+      translate(-50%, -50%)
+      rotateX(-10deg)
+      rotateY(-9deg)
+      rotateZ(-5deg)
+      translateZ(0);
   }
-
   50% {
-    transform: translate(-50%, calc(-50% - 6px)) rotate(-4deg);
+    transform:
+      translate(-50%, calc(-50% - 8px))
+      rotateX(-13deg)
+      rotateY(-7deg)
+      rotateZ(-4deg)
+      translateZ(12px);
   }
 }
 
 @keyframes bb-object-float {
-  0%,
-  100% {
+  0%, 100% {
     translate: 0 0;
   }
-
   50% {
     translate: 0 -12px;
   }
 }
 
 @keyframes bb-orbit-glow {
-  0%,
-  100% {
+  0%, 100% {
     opacity: 0.48;
     filter: brightness(0.85);
   }
-
   50% {
     opacity: 1;
     filter: brightness(1.4);
@@ -432,12 +361,10 @@ select {
 }
 
 @keyframes bb-halo-pulse {
-  0%,
-  100% {
+  0%, 100% {
     opacity: 0.65;
     scale: 0.94;
   }
-
   50% {
     opacity: 1;
     scale: 1.08;
@@ -445,18 +372,22 @@ select {
 }
 
 @keyframes bb-light-flash {
-  0%,
-  100% {
+  0%, 100% {
     opacity: 0.35;
   }
-
   50% {
     opacity: 1;
   }
 }
 
-/* На небольших экранах оставляем анимацию,
-   но уменьшаем нагрузку на графику */
+@media (min-width: 1024px) {
+  .bb-hero-orbit-one,
+  .bb-hero-orbit-two,
+  .bb-hero-halo {
+    top: 52%;
+  }
+}
+
 @media (max-width: 640px) {
   .bb-hero-card {
     animation-duration: 7s;
@@ -467,92 +398,7 @@ select {
   }
 }
 
-/* Учитываем системную настройку уменьшения анимации */
-@media (prefers-reduced-motion: reduce) {
-  .bb-hero-card,
-  .bb-hero-float,
-  .bb-hero-orbit-one,
-  .bb-hero-orbit-two,
-  .bb-hero-halo,
-  .bb-hero-light {
-    animation: none !important;
-  }
-
-  .bb-hero-tile,
-  .bb-hero-primary {
-    transition: none !important;
-  }
-}
-/* Выравнивание композиции первого экрана */
-@media (min-width: 1024px) {
-  .bb-hero-orbit-one,
-  .bb-hero-orbit-two,
-  .bb-hero-halo {
-    top: 52%;
-  }
-}
-
-/* Пространство для объёмной карточки */
-.bb-hero-scene {
-  perspective: 1200px;
-  perspective-origin: 50% 50%;
-}
-
-/* Парящая 3D-панель */
-.bb-hero-card {
-  transform-origin: center center;
-  transform-style: preserve-3d;
-  animation: bb-card-float-3d 6s ease-in-out infinite;
-  filter: drop-shadow(0 35px 35px rgba(0, 5, 35, 0.45));
-  will-change: transform;
-}
-
-/* Нижняя часть ближе, верхняя дальше */
-@keyframes bb-card-float-3d {
-  0%,
-  100% {
-    transform:
-      translate(-50%, -50%)
-      rotateX(-10deg)
-      rotateY(-9deg)
-      rotateZ(-5deg)
-      translateZ(0);
-  }
-
-  50% {
-    transform:
-      translate(-50%, calc(-50% - 8px))
-      rotateX(-13deg)
-      rotateY(-7deg)
-      rotateZ(-4deg)
-      translateZ(12px);
-  }
-}
-/* Горизонтальная прокрутка вкладок на всех устройствах */
-.deals-tabs-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
-  -webkit-overflow-scrolling: touch;
-}
-
-.deals-tabs-scroll::-webkit-scrollbar {
-  height: 5px;
-}
-
-.deals-tabs-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.deals-tabs-scroll::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 999px;
-}
-/* =========================================
-   ZEO — SEO CONTENT
-========================================= */
-
+/* SEO content */
 .seo-content {
   color: #475569;
   font-size: 15px;
@@ -560,188 +406,10 @@ select {
   overflow-wrap: anywhere;
 }
 
-.seo-content h2 {
-  margin-top: 34px;
-  margin-bottom: 16px;
-  color: #101d3b;
-  font-size: 25px;
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: -0.025em;
-}
-
+.seo-content > div > *:first-child,
 .seo-content h2:first-child {
   margin-top: 0;
 }
-
-.seo-content h3 {
-  margin-top: 27px;
-  margin-bottom: 12px;
-  color: #172554;
-  font-size: 19px;
-  font-weight: 750;
-  line-height: 1.4;
-}
-
-.seo-content p {
-  margin-bottom: 17px;
-}
-
-.seo-content strong,
-.seo-content b {
-  color: #1e293b;
-  font-weight: 700;
-}
-
-.seo-content ul,
-.seo-content ol {
-  margin: 16px 0 22px;
-  padding-left: 25px;
-}
-
-.seo-content ul {
-  list-style: disc;
-}
-
-.seo-content ol {
-  list-style: decimal;
-}
-
-.seo-content li {
-  margin-bottom: 8px;
-  padding-left: 4px;
-}
-
-.seo-content li::marker {
-  color: #2563eb;
-}
-
-.seo-content a {
-  color: #2563eb;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.seo-content a:hover {
-  color: #1d4ed8;
-}
-
-/* Изображения из редактора */
-
-.seo-content img {
-  display: block;
-  width: 100%;
-  max-height: 460px;
-  margin: 26px 0;
-  border-radius: 20px;
-  object-fit: cover;
-  box-shadow: 0 8px 25px rgba(15, 23, 42, 0.09);
-}
-
-.seo-content figure {
-  margin: 28px 0;
-}
-
-.seo-content figure img {
-  margin: 0;
-}
-
-.seo-content figcaption {
-  margin-top: 10px;
-  color: #94a3b8;
-  font-size: 13px;
-  text-align: center;
-}
-
-/* Цитаты и выделенные блоки */
-
-.seo-content blockquote {
-  margin: 24px 0;
-  padding: 20px 24px;
-  border-left: 4px solid #3b82f6;
-  border-radius: 0 16px 16px 0;
-  background: #eff6ff;
-  color: #1e3a8a;
-}
-
-/* Таблицы */
-
-.seo-content table {
-  width: 100%;
-  margin: 24px 0;
-  border-collapse: separate;
-  border-spacing: 0;
-  overflow: hidden;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-}
-
-.seo-content th,
-.seo-content td {
-  padding: 13px 16px;
-  border-bottom: 1px solid #e2e8f0;
-  text-align: left;
-}
-
-.seo-content th {
-  background: #eff6ff;
-  color: #1e3a8a;
-  font-weight: 700;
-}
-
-.seo-content tr:last-child td {
-  border-bottom: 0;
-}
-
-.seo-content hr {
-  margin: 30px 0;
-  border: 0;
-  border-top: 1px solid #e2e8f0;
-}
-
-@media (max-width: 640px) {
-  .seo-content {
-    font-size: 14px;
-    line-height: 1.8;
-  }
-
-  .seo-content h2 {
-    font-size: 21px;
-  }
-
-  .seo-content h3 {
-    font-size: 17px;
-  }
-
-  .seo-content img {
-    max-height: 280px;
-    margin: 20px 0;
-    border-radius: 14px;
-  }
-
-  .seo-content th,
-  .seo-content td {
-    padding: 10px;
-    font-size: 13px;
-  }
-}
-/* ==========================================
-   ZEO — SEO CONTENT
-========================================== */
-
-.seo-content {
-  color: #475569;
-  font-size: 15px;
-  line-height: 1.85;
-  overflow-wrap: anywhere;
-}
-
-.seo-content > div > *:first-child {
-  margin-top: 0;
-}
-
-/* Заголовки */
 
 .seo-content h1 {
   margin: 0 0 22px;
@@ -776,8 +444,6 @@ select {
   font-weight: 700;
 }
 
-/* Абзацы */
-
 .seo-content p {
   margin: 0 0 17px;
 }
@@ -791,8 +457,6 @@ select {
   color: #1e293b;
   font-weight: 700;
 }
-
-/* Списки */
 
 .seo-content ul,
 .seo-content ol {
@@ -818,8 +482,6 @@ select {
   font-weight: 700;
 }
 
-/* Ссылки */
-
 .seo-content a {
   color: #2563eb;
   font-weight: 600;
@@ -832,8 +494,6 @@ select {
 .seo-content a:hover {
   color: #1d4ed8;
 }
-
-/* Фотографии */
 
 .seo-content img {
   display: block;
@@ -862,8 +522,6 @@ select {
   text-align: center;
 }
 
-/* Цитаты */
-
 .seo-content blockquote {
   margin: 25px 0;
   padding: 20px 24px;
@@ -872,8 +530,6 @@ select {
   background: #eff6ff;
   color: #1e3a8a;
 }
-
-/* Таблицы */
 
 .seo-content table {
   display: block;
@@ -904,15 +560,41 @@ select {
   border-bottom: 0;
 }
 
-/* Разделители */
-
 .seo-content hr {
   margin: 30px 0;
   border: 0;
   border-top: 1px solid #e2e8f0;
 }
 
-/* Адаптивность */
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .bb-hero-card,
+  .bb-hero-float,
+  .bb-hero-orbit-one,
+  .bb-hero-orbit-two,
+  .bb-hero-halo,
+  .bb-hero-light {
+    animation: none !important;
+  }
+
+  .bb-hero-tile,
+  .bb-hero-primary {
+    transition: none !important;
+  }
+}
 
 @media (max-width: 640px) {
   .seo-content {

@@ -292,7 +292,7 @@ async function main() {
     seedBatch: BATCH,
   });
 
-  console.log("Демоданные BB очищены.");
+  console.log("Демоданные Zeo очищены.");
   return;
 }
 

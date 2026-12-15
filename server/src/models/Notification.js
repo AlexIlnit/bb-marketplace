@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const notificationSchema = new mongoose.Schema(
@@ -5,18 +6,19 @@ const notificationSchema = new mongoose.Schema(
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true
+      required: true,
+      index: true,
     },
 
     message: {
       type: String,
-      required: true
+      required: true,
     },
 
     type: {
       type: String,
       enum: ["info", "success", "error"],
-      default: "info"
+      default: "info",
     },
 
     link: {
@@ -26,10 +28,13 @@ const notificationSchema = new mongoose.Schema(
 
     isRead: {
       type: Boolean,
-      default: false
-    }
+      default: false,
+    },
   },
   { timestamps: true }
 );
+
+// Быстрая загрузка уведомлений пользователя по дате.
+notificationSchema.index({ user: 1, createdAt: -1 });
 
 export default mongoose.model("Notification", notificationSchema);

@@ -62,14 +62,18 @@ export const getActiveAdminConversation = () =>
 export const getMessages = (id) =>
   API.get(`/chat/messages/${id}`);
 
-// Отправить сообщение
+// Отправить сообщение с текстом и/или фотографиями
 export const sendMessage = ({
   conversationId,
-  text,
+  text = "",
+  receiverId,
+  images = [],
 }) =>
   API.post("/chat/message", {
     conversationId,
     text,
+    receiverId,
+    images,
   });
 
 export const closeSupportConversation = (id) =>
