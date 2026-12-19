@@ -1,4 +1,4 @@
-
+import { corsOptions } from "./config/cors.js";
 import "./config/env.js";
 
 import http from "http";
@@ -44,16 +44,7 @@ const server = http.createServer(app);
 // ================= SOCKET.IO =================
 
 const io = new Server(server, {
-  cors: {
-    origin: [
-      "http://localhost:5173",
-      "http://localhost:4173",
-      "https://zeo.by",
-      "https://www.zeo.by",
-    ],
-    methods: ["GET", "POST", "PATCH", "DELETE"],
-    credentials: true,
-  },
+  cors: corsOptions,
 });
 
 app.set("io", io);
