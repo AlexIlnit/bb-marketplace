@@ -72,16 +72,24 @@ export const authMiddleware = async (req, res, next) => {
     const currentVersion = user.tokenVersion ?? 0;
 
     if (tokenVersion !== currentVersion) {
-      return unauthorized(
-        res,
-        "Сессия завершена. Войдите заново.",
-        "TOKEN_REVOKED"
-      );
-    }
+  return unauthorized(
+    res,
+    "Сессия завершена. Войдите заново.",
+    "TOKEN_REVOKED"
+  );
+}
 
-    req.user = user;
+// Проверяем блокировку пользователя.
+if (user.isBlocked === true) {
+  return res.status(403).json({
+    message: "Аккаунт заблокирован",
+    code: "USER_BLOCKED",
+  });
+}
 
-    return next();
+req.user = user;
+
+return next();
   } catch (err) {
     if (err.name === "TokenExpiredError") {
       return unauthorized(

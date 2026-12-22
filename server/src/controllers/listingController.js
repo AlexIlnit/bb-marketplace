@@ -20,6 +20,248 @@ const transliterationMap = {
   ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "",
   э: "e", ю: "yu", я: "ya", ў: "u",
 };
+const parseBoolean = (value, defaultValue = true) => {
+  if (value === undefined || value === null || value === "") {
+    return defaultValue;
+  }
+
+  if (
+    value === true ||
+    value === "true" ||
+    value === 1 ||
+    value === "1"
+  ) {
+    return true;
+  }
+
+  if (
+    value === false ||
+    value === "false" ||
+    value === 0 ||
+    value === "0"
+  ) {
+    return false;
+  }
+
+  throw new Error("Некорректное логическое значение");
+};
+const parseCharacteristics = (value, fallback = {}) => {
+  if (value === undefined) return fallback;
+
+  const parsed =
+    typeof value === "string" ? JSON.parse(value) : value;
+
+  if (
+    !parsed ||
+    typeof parsed !== "object" ||
+    Array.isArray(parsed)
+  ) {
+    throw new Error("Некорректные характеристики");
+  }
+
+  return parsed;
+};
+
+const ALLOWED_CONDITIONS = new Set([
+  "new",
+  "used",
+]);
+
+const ALLOWED_SELLER_TYPES = new Set([
+  "private",
+  "business",
+]);
+
+const validateCharacteristics = (characteristics) => {
+  for (const [key, value] of Object.entries(characteristics)) {
+    if (!ALLOWED_CHARACTERISTICS.has(key)) {
+      return `Недопустимая характеристика: ${key}`;
+    }
+
+    if (
+      value === null ||
+      value === undefined ||
+      typeof value === "boolean" ||
+      typeof value === "object"
+    ) {
+      return `Некорректное значение характеристики: ${key}`;
+    }
+
+    if (typeof value === "string" && value.length > 100) {
+      return `Слишком длинное значение характеристики: ${key}`;
+    }
+
+    if (NUMERIC_CHARACTERISTICS.has(key)) {
+      if (
+        value === "" ||
+        !Number.isFinite(Number(value)) ||
+        Number(value) < 0
+      ) {
+        return `Некорректное числовое значение характеристики: ${key}`;
+      }
+    }
+  }
+
+  return null;
+};
+
+const isValidPrice = (value) => {
+  if (
+    typeof value !== "string" &&
+    typeof value !== "number"
+  ) {
+    return false;
+  }
+
+  if (typeof value === "string" && !value.trim()) {
+    return false;
+  }
+
+  const price = Number(value);
+
+  return Number.isFinite(price) && price >= 0;
+};
+const validateListingFields = ({
+  title,
+  description,
+  region,
+  city,
+  category,
+}) => {
+  if (
+    typeof title !== "string" ||
+    title.trim().length < 3 ||
+    title.trim().length > 150
+  ) {
+    return "Название должно содержать от 3 до 150 символов";
+  }
+
+  if (
+    typeof description !== "string" ||
+    description.trim().length < 10 ||
+    description.trim().length > 10000
+  ) {
+    return "Описание должно содержать от 10 до 10000 символов";
+  }
+
+  if (
+    typeof region !== "string" ||
+    !region.trim() ||
+    region.trim().length > 100
+  ) {
+    return "Укажите корректную область";
+  }
+
+  if (
+    typeof city !== "string" ||
+    !city.trim() ||
+    city.trim().length > 100
+  ) {
+    return "Укажите корректный город";
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(category)) {
+    return "Некорректная категория";
+  }
+
+  return null;
+};
+
+const uploadListingImage = (file) =>
+  new Promise((resolve, reject) => {
+    if (!file?.buffer) {
+      return reject(new Error("Некорректный файл изображения"));
+    }
+
+    cloudinary.uploader
+      .upload_stream(
+        {
+          folder: "listings",
+          resource_type: "image",
+          allowed_formats: ["jpg", "jpeg", "png", "webp"],
+        },
+        (error, result) => {
+          if (error) return reject(error);
+
+          if (!result?.secure_url) {
+            return reject(new Error("Не удалось загрузить изображение"));
+          }
+
+          resolve(result.secure_url);
+        }
+      )
+      .end(file.buffer);
+  });
+
+const notifyAdminsAboutListing = async (listing) => {
+  const admins = await User.find({
+    role: "admin",
+    isBlocked: { $ne: true },
+  }).select("_id");
+
+  await Promise.all(
+    admins.map((admin) =>
+      createNotification(
+        admin._id,
+        `Объявление "${listing.title}" ожидает модерации 📝`,
+        "info"
+      )
+    )
+  );
+};
+
+const notifyListingOwner = async (listing, message) => {
+  await createNotification(listing.user, message, "info");
+};
+
+const getSafePage = (value, max = 10000) => {
+  const parsed = Number.parseInt(value, 10);
+
+  if (!Number.isFinite(parsed) || parsed < 1) return 1;
+
+  return Math.min(parsed, max);
+};
+
+const ALLOWED_CHARACTERISTICS = new Set([
+  "brand",
+  "model",
+  "engine",
+  "year",
+  "mileage",
+  "engineVolume",
+  "loadCapacity",
+  "ram",
+  "storage",
+  "rooms",
+  "area",
+  "livingArea",
+  "kitchenArea",
+  "floor",
+  "floors",
+  "yearBuilt",
+  "age",
+  "weight",
+  "screenSize",
+]);
+
+const NUMERIC_CHARACTERISTICS = new Set([
+  "year",
+  "mileage",
+  "engineVolume",
+  "loadCapacity",
+  "ram",
+  "storage",
+  "rooms",
+  "area",
+  "livingArea",
+  "kitchenArea",
+  "floor",
+  "floors",
+  "yearBuilt",
+  "age",
+  "weight",
+  "screenSize",
+]);
 
 const createSlugBase = (title) => {
   return String(title || "")
@@ -126,25 +368,37 @@ const getCategoryTreeIds = async (categoryId) => {
     .select("_id parent")
     .lean();
 
-  const ids = [categoryId.toString()];
-  const queue = [categoryId.toString()];
+  const childrenMap = new Map();
 
-  while (queue.length) {
-    const parentId = queue.shift();
+  for (const category of categories) {
+    if (!category.parent) continue;
 
-    for (const category of categories) {
-      if (
-        category.parent &&
-        category.parent.toString() === parentId
-      ) {
-        const childId = category._id.toString();
+    const parentId = category.parent.toString();
 
-        if (!ids.includes(childId)) {
-          ids.push(childId);
-          queue.push(childId);
-        }
-      }
+    if (!childrenMap.has(parentId)) {
+      childrenMap.set(parentId, []);
     }
+
+    childrenMap.get(parentId).push(
+      category._id.toString()
+    );
+  }
+
+  const rootId = categoryId.toString();
+  const ids = [];
+  const visited = new Set();
+  const queue = [rootId];
+
+  for (let i = 0; i < queue.length; i++) {
+    const currentId = queue[i];
+
+    if (visited.has(currentId)) continue;
+
+    visited.add(currentId);
+    ids.push(currentId);
+
+    const children = childrenMap.get(currentId) || [];
+    queue.push(...children);
   }
 
   return ids;
@@ -153,97 +407,183 @@ const getCategoryTreeIds = async (categoryId) => {
 export const createListing = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
+    
 
-if (user?.isBlocked) {
-  return res.status(403).json({
-    message: "Ваш аккаунт заблокирован. Размещение объявлений недоступно."
+    if (!user) {
+      return res.status(404).json({
+        message: "Пользователь не найден",
+      });
+    }
+
+    if (user.isBlocked) {
+      return res.status(403).json({
+        message: "Ваш аккаунт заблокирован. Размещение объявлений недоступно.",
+      });
+    }
+
+    const {
+      title,
+      description,
+      price,
+      region,
+      city,
+      category,
+      condition,
+      sellerType,
+      showPhone,
+      allowChat,
+      characteristics,
+    } = req.body;
+
+    const validationError = validateListingFields({
+      title,
+      description,
+      region,
+      city,
+      category,
+    });
+
+    if (validationError) {
+      return res.status(400).json({
+        message: validationError,
+      });
+    }
+
+    if (!isValidPrice(price)) {
+      return res.status(400).json({
+        message: "Укажите корректную цену",
+      });
+    }
+
+    const listingCondition = condition || "used";
+const listingSellerType = sellerType || "private";
+
+if (!ALLOWED_CONDITIONS.has(listingCondition)) {
+  return res.status(400).json({
+    message: "Некорректное состояние товара",
   });
 }
-    const { title, description, price, region, city, category, condition, sellerType, showPhone, allowChat, characteristics  } = req.body;
+
+if (!ALLOWED_SELLER_TYPES.has(listingSellerType)) {
+  return res.status(400).json({
+    message: "Некорректный тип продавца",
+  });
+}
+
+    const categoryExists = await Category.exists({
+      _id: category,
+    });
+
+    if (!categoryExists) {
+      return res.status(400).json({
+        message: "Категория не найдена",
+      });
+    }
+
+    if (!req.files?.length) {
+      return res.status(400).json({
+        message: "Добавьте хотя бы одну фотографию",
+      });
+    }
+
+    if (req.files.length > 5) {
+      return res.status(400).json({
+        message: "Можно добавить не более 5 фотографий",
+      });
+    }
+
+    let parsedShowPhone;
+let parsedAllowChat;
+
+try {
+  parsedShowPhone = parseBoolean(showPhone);
+  parsedAllowChat = parseBoolean(allowChat);
+} catch {
+  return res.status(400).json({
+    message: "Некорректные настройки способов связи",
+  });
+}
+
+    if (!parsedShowPhone && !parsedAllowChat) {
+      return res.status(400).json({
+        message: "Выберите хотя бы один способ связи с покупателями.",
+      });
+    }
+
+    let parsedCharacteristics;
+
+try {
+  parsedCharacteristics = parseCharacteristics(characteristics, {});
+} catch {
+  return res.status(400).json({
+    message: "Некорректные характеристики",
+  });
+}
+
+const characteristicsError =
+  validateCharacteristics(parsedCharacteristics);
+
+if (characteristicsError) {
+  return res.status(400).json({
+    message: characteristicsError,
+  });
+}
 
     const imageUrls = [];
 
-if (req.files?.length) {
-  for (const file of req.files) {
-    const uploaded = await new Promise((resolve, reject) => {
-      cloudinary.uploader.upload_stream(
-        { folder: "listings" },
-        (err, result) => {
-          if (err) reject(err);
-          else resolve(result);
-        }
-      ).end(file.buffer);
+    for (const file of req.files) {
+      const imageUrl = await uploadListingImage(file);
+      imageUrls.push(imageUrl);
+    }
+
+    const slug = await generateUniqueSlug(title);
+
+    const listing = await Listing.create({
+      title: title.trim(),
+      slug,
+      description: description.trim(),
+      price: Number(price),
+      region: region.trim(),
+      city: city.trim(),
+      category,
+      images: imageUrls,
+      condition: listingCondition,
+      sellerType: listingSellerType,
+      user: req.user._id,
+      status: "pending",
+      showPhone: parsedShowPhone,
+      allowChat: parsedAllowChat,
+      characteristics: parsedCharacteristics,
     });
 
-    imageUrls.push(uploaded.secure_url);
-  }
+    // Ошибка уведомления не должна превращать успешное создание
+    // объявления в ошибку для клиента.
+   try {
+  await notifyListingOwner(
+    listing,
+    "Ваше объявление отправлено на модерацию ⏳"
+  );
+
+  await notifyAdminsAboutListing(listing);
+} catch (notificationError) {
+  console.error(
+    "CREATE LISTING NOTIFICATION ERROR:",
+    notificationError
+  );
 }
-let parsedCharacteristics = {};
 
-if (characteristics) {
-  try {
-    parsedCharacteristics =
-      typeof characteristics === "string"
-        ? JSON.parse(characteristics)
-        : characteristics;
-  } catch (error) {
-    return res.status(400).json({
-      message: "Некорректные характеристики",
-    });
-  }
-}
-const slug = await generateUniqueSlug(title);
-const listing = await Listing.create({
-  title,
-  slug,
-  description,
-  price,
-  region,
-  city,
-  category,
-  images: imageUrls,
-  condition: condition || "used",
-  sellerType: sellerType || "private",
-  user: req.user._id,
-  status: "pending",
-  showPhone: showPhone !== "false",
-  allowChat: allowChat !== "false",
-  characteristics: parsedCharacteristics,
-});
-
-// =====================================
-// Уведомление продавцу
-// =====================================
-
-await createNotification(
-  req.user._id,
-  "Ваше объявление отправлено на модерацию ⏳",
-  "info"
-);
-
-// =====================================
-// Уведомление администраторам
-// =====================================
-
-const admins = await User.find({
-  role: "admin",
-  isBlocked: { $ne: true },
-}).select("_id");
-
-await Promise.all(
-  admins.map((admin) =>
-    createNotification(
-      admin._id,
-      `Новое объявление "${listing.title}" ожидает модерации 📝`,
-      "info"
-    )
-  )
-);
-    res.status(201).json(listing);
+    return res.status(201).json(listing);
   } catch (error) {
     console.error("CREATE LISTING ERROR:", error);
-    res.status(500).json({
-      message: error.message
+
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Не удалось создать уникальный адрес объявления. Попробуйте ещё раз.",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Не удалось создать объявление",
     });
   }
 };
@@ -252,26 +592,40 @@ const escapeRegex = (value = "") =>
 
 export const getListings = async (req, res) => {
   try {
-    const page = Number(req.query.page) || 1;
-    const limit = 24;
-    const skip = (page - 1) * limit;
+    const page = getSafePage(req.query.page, 10000);
+
+const limit = 24;
+const skip = (page - 1) * limit;
 
     const filter = {
       status: "approved"
     };
 // console.log("========== GET LISTINGS ==========");
     // console.log("QUERY:", req.query);
-    const city = req.query.city;
-    const region = req.query.region; // Получаем область из фронтенда
+    const city =
+  typeof req.query.city === "string"
+    ? req.query.city.trim()
+    : "";
 
-    if (req.query.category) {
+const region =
+  typeof req.query.region === "string"
+    ? req.query.region.trim()
+    : "";
+
+    const categorySlug =
+  typeof req.query.category === "string"
+    ? req.query.category.trim()
+    : "";
+
+if (categorySlug) {
   const category = await Category.findOne({
-    slug: req.query.category,
+    slug: categorySlug,
   }).lean();
 
   if (!category) {
     return res.json({
       listings: [],
+      total: 0,
       totalPages: 0,
     });
   }
@@ -281,7 +635,9 @@ export const getListings = async (req, res) => {
   );
 
   filter.category = {
-    $in: categoryIds,
+    $in: categoryIds.map(
+      (id) => new mongoose.Types.ObjectId(id)
+    ),
   };
 }
     
@@ -294,29 +650,107 @@ export const getListings = async (req, res) => {
       filter.region = region;
     }
 
-    if (req.query.condition) {
-      filter.condition = req.query.condition;
-    }
+// =====================================
+// СОСТОЯНИЕ ТОВАРА
+// =====================================
 
-    if (req.query.sellerType) {
-      filter.sellerType = req.query.sellerType;
-    }
+const condition =
+  typeof req.query.condition === "string"
+    ? req.query.condition.trim()
+    : "";
 
-    if (req.query.priceFrom || req.query.priceTo) {
-      filter.price = {};
+if (condition) {
+  if (!ALLOWED_CONDITIONS.has(condition)) {
+    return res.status(400).json({
+      message: "Некорректное состояние товара",
+    });
+  }
 
-      if (req.query.priceFrom) {
-        filter.price.$gte = Number(req.query.priceFrom);
-      }
+  filter.condition = condition;
+}
 
-      if (req.query.priceTo) {
-        filter.price.$lte = Number(req.query.priceTo);
-      }
-    }
+// =====================================
+// ТИП ПРОДАВЦА
+// =====================================
 
-   if (req.query.search) {
+const sellerType =
+  typeof req.query.sellerType === "string"
+    ? req.query.sellerType.trim()
+    : "";
+
+if (sellerType) {
+  if (!ALLOWED_SELLER_TYPES.has(sellerType)) {
+    return res.status(400).json({
+      message: "Некорректный тип продавца",
+    });
+  }
+
+  filter.sellerType = sellerType;
+}
+
+
+
+if (
+  (req.query.priceFrom !== undefined &&
+    typeof req.query.priceFrom !== "string") ||
+  (req.query.priceTo !== undefined &&
+    typeof req.query.priceTo !== "string")
+) {
+  return res.status(400).json({
+    message: "Некорректный диапазон цен",
+  });
+}
+
+  const hasPriceFrom = req.query.priceFrom !== undefined &&
+  req.query.priceFrom !== "";
+
+const hasPriceTo = req.query.priceTo !== undefined &&
+  req.query.priceTo !== "";
+
+if (hasPriceFrom || hasPriceTo) {
+  const priceFrom = hasPriceFrom
+    ? Number(req.query.priceFrom)
+    : null;
+
+  const priceTo = hasPriceTo
+    ? Number(req.query.priceTo)
+    : null;
+
+  if (
+    (hasPriceFrom &&
+      (!Number.isFinite(priceFrom) || priceFrom < 0)) ||
+    (hasPriceTo &&
+      (!Number.isFinite(priceTo) || priceTo < 0))
+  ) {
+    return res.status(400).json({
+      message: "Некорректный диапазон цен",
+    });
+  }
+
+  if (
+    hasPriceFrom &&
+    hasPriceTo &&
+    priceFrom > priceTo
+  ) {
+    return res.status(400).json({
+      message: "Минимальная цена не может быть больше максимальной",
+    });
+  }
+
+  filter.price = {};
+
+  if (hasPriceFrom) {
+    filter.price.$gte = priceFrom;
+  }
+
+  if (hasPriceTo) {
+    filter.price.$lte = priceTo;
+  }
+}
+
+   if (typeof req.query.search === "string" && req.query.search.trim()) {
   filter.title = {
-    $regex: escapeRegex(req.query.search),
+    $regex: escapeRegex(req.query.search.trim()),
     $options: "i",
   };
 }
@@ -340,60 +774,38 @@ for (const [key, value] of Object.entries(req.query)) {
     continue;
   }
 
-  if (
-    value === undefined ||
-    value === null ||
-    value === ""
-  ) {
+  const characteristicName = key.slice("characteristics_".length);
+
+  // Разрешаем только известные характеристики
+  if (!ALLOWED_CHARACTERISTICS.has(characteristicName)) {
+    continue;
+  }
+  if (typeof value !== "string") {
+  return res.status(400).json({
+    message: "Некорректное значение характеристики",
+  });
+}
+
+  const fieldPath = `characteristics.${characteristicName}`;
+
+  if (value === undefined || value === "") {
     continue;
   }
 
-  const characteristicName =
-    key.replace("characteristics_", "");
-
-  const fieldPath =
-    `characteristics.${characteristicName}`;
-
-  // Числовые значения
-  //
-  // В CreateListing значения из FormData
-  // могут сохраняться как строки.
-  //
-  // Поэтому допускаем и число, и строку.
-  if (
-    [
-      "year",
-      "mileage",
-      "engineVolume",
-      "loadCapacity",
-      "ram",
-      "storage",
-      "rooms",
-      "area",
-      "livingArea",
-      "kitchenArea",
-      "floor",
-      "floors",
-      "yearBuilt",
-      "age",
-      "weight",
-      "screenSize",
-    ].includes(characteristicName)
-  ) {
+  if (NUMERIC_CHARACTERISTICS.has(characteristicName)) {
     const numericValue = Number(value);
 
-    if (!Number.isNaN(numericValue)) {
-      filter[fieldPath] = {
-        $in: [numericValue, String(value)],
-      };
-    } else {
-      filter[fieldPath] = String(value);
+    if (!Number.isFinite(numericValue)) {
+      continue;
     }
+
+    filter[fieldPath] = {
+      $in: [numericValue, String(value)],
+    };
 
     continue;
   }
 
-  // Обычные select/text характеристики
   filter[fieldPath] = String(value);
 }
     // console.log("FINAL FILTER 👉", filter);
@@ -440,17 +852,17 @@ export const getListingBySlug = async (req, res) => {
   try {
     const { slug } = req.params;
 
-    if (!slug) {
+    if (!slug || typeof slug !== "string") {
       return res.status(400).json({
         message: "Не указан адрес объявления",
       });
     }
 
-    const listing = await Listing.findOne({ slug })
-      .populate(
-        "user",
-        "name email avatar phone rating"
-      )
+    const listing = await Listing.findOne({
+      slug,
+      status: "approved",
+    })
+      .populate("user", "name avatar phone rating")
       .populate("category");
 
     if (!listing) {
@@ -459,10 +871,12 @@ export const getListingBySlug = async (req, res) => {
       });
     }
 
-    const sellerListingsCount = await Listing.countDocuments({
-      user: listing.user?._id,
-      status: "approved",
-    });
+    const sellerListingsCount = listing.user
+      ? await Listing.countDocuments({
+          user: listing.user._id,
+          status: "approved",
+        })
+      : 0;
 
     const listingData = listing.toObject();
 
@@ -470,19 +884,18 @@ export const getListingBySlug = async (req, res) => {
       delete listingData.user.phone;
     }
 
-    res.json({
+    return res.json({
       ...listingData,
       sellerListingsCount,
     });
   } catch (error) {
     console.error("GET LISTING BY SLUG ERROR:", error);
 
-    res.status(500).json({
-      message: error.message,
+    return res.status(500).json({
+      message: "Не удалось загрузить объявление",
     });
   }
 };
-
 // =====================================
 // ПОЛУЧИТЬ СВОЁ ОБЪЯВЛЕНИЕ ПО ID
 // Для редактирования в профиле
@@ -509,8 +922,9 @@ export const getListingById = async (req, res) => {
 
     // Получать данные для редактирования может только владелец
     if (
-      listing.user.toString() !== req.user._id.toString()
-    ) {
+  !listing.user ||
+  listing.user.toString() !== req.user._id.toString()
+) {
       return res.status(403).json({
         message: "Нет доступа к этому объявлению",
       });
@@ -530,76 +944,97 @@ export const getListingById = async (req, res) => {
 
 export const deleteListing = async (req, res) => {
   try {
-    const listing = await Listing.findById(req.params.id);
-    const user = await User.findById(req.user._id);
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Некорректный ID объявления",
+      });
+    }
 
-if (user?.isBlocked) {
-  return res.status(403).json({
-    message: "Ваш аккаунт заблокирован."
-  });
-}
+    const listing = await Listing.findById(req.params.id);
 
     if (!listing) {
       return res.status(404).json({
-        message: "Объявление не найдено"
+        message: "Объявление не найдено",
       });
     }
 
     if (
-      listing.user.toString() !==
-      req.user._id.toString()
+      !listing.user ||
+      listing.user.toString() !== req.user._id.toString()
     ) {
       return res.status(403).json({
-        message: "Нет доступа"
+        message: "Нет доступа",
       });
     }
 
-    // Находим все переписки по объявлению.
-const conversations = await Conversation.find({
-  listing: listing._id,
-}).select("_id");
+    const user = await User.findById(req.user._id);
 
-const conversationIds = conversations.map(
-  (conversation) => conversation._id
-);
+    if (!user) {
+      return res.status(404).json({
+        message: "Пользователь не найден",
+      });
+    }
 
-// Удаляем сообщения этих переписок.
-if (conversationIds.length) {
-  await Message.deleteMany({
-    conversationId: { $in: conversationIds },
-  });
-}
+    if (user.isBlocked) {
+      return res.status(403).json({
+        message: "Ваш аккаунт заблокирован.",
+      });
+    }
 
-// Удаляем связанные сделки.
-await Deal.deleteMany({
-  listing: listing._id,
-});
+    const conversations = await Conversation.find({
+      listing: listing._id,
+    }).select("_id");
 
-// Удаляем переписки.
-await Conversation.deleteMany({
-  listing: listing._id,
-});
+    const conversationIds = conversations.map(
+      (conversation) => conversation._id
+    );
 
-// Удаляем объявление.
-await listing.deleteOne();
+    if (conversationIds.length) {
+      await Message.deleteMany({
+        conversationId: { $in: conversationIds },
+      });
+    }
 
-    res.json({
-      message: "Объявление удалено"
+    await Deal.deleteMany({
+      listing: listing._id,
     });
 
+    await Conversation.deleteMany({
+      listing: listing._id,
+    });
+
+    await listing.deleteOne();
+
+    return res.json({
+      message: "Объявление удалено",
+    });
   } catch (error) {
-    res.status(500).json({
-      message: error.message
+    console.error("DELETE LISTING ERROR:", error);
+
+    return res.status(500).json({
+      message: "Не удалось удалить объявление",
     });
   }
 };
 export const updateListing = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Некорректный ID объявления",
+      });
+    }
+
     const user = await User.findById(req.user._id);
 
-    if (user?.isBlocked) {
+    if (!user) {
+      return res.status(404).json({
+        message: "Пользователь не найден",
+      });
+    }
+
+    if (user.isBlocked) {
       return res.status(403).json({
-        message: "Ваш аккаунт заблокирован."
+        message: "Ваш аккаунт заблокирован.",
       });
     }
 
@@ -607,15 +1042,18 @@ export const updateListing = async (req, res) => {
 
     if (!listing) {
       return res.status(404).json({
-        message: "Объявление не найдено"
+        message: "Объявление не найдено",
       });
     }
 
-    if (listing.user.toString() !== req.user._id.toString()) {
-      return res.status(403).json({
-        message: "Нет доступа"
-      });
-    }
+    if (
+  !listing.user ||
+  listing.user.toString() !== req.user._id.toString()
+) {
+  return res.status(403).json({
+    message: "Нет доступа",
+  });
+}
 
     const {
       title,
@@ -629,217 +1067,263 @@ export const updateListing = async (req, res) => {
       showPhone,
       allowChat,
       existingImages,
-      characteristics
+      characteristics,
     } = req.body;
 
-    let parsedCharacteristics = listing.characteristics || {};
-
-if (characteristics !== undefined) {
-  try {
-    parsedCharacteristics =
-      typeof characteristics === "string"
-        ? JSON.parse(characteristics)
-        : characteristics;
-  } catch (error) {
-    return res.status(400).json({
-      message: "Некорректные характеристики",
+    const validationError = validateListingFields({
+      title,
+      description,
+      region,
+      city,
+      category,
     });
-  }
-}
 
-    // Проверяем способы связи
-    const parsedShowPhone =
-      showPhone === undefined
-        ? listing.showPhone
-        : showPhone !== "false";
-
-    const parsedAllowChat =
-      allowChat === undefined
-        ? listing.allowChat
-        : allowChat !== "false";
-
-    if (!parsedShowPhone && !parsedAllowChat) {
+    if (validationError) {
       return res.status(400).json({
-        message: "Выберите хотя бы один способ связи с покупателями."
+        message: validationError,
       });
     }
 
-    // Существующие фотографии
-    let currentImages = [];
+    if (!isValidPrice(price)) {
+      return res.status(400).json({
+        message: "Укажите корректную цену",
+      });
+    }
+
+    const listingCondition = condition || listing.condition || "used";
+const listingSellerType = sellerType || listing.sellerType || "private";
+
+if (!ALLOWED_CONDITIONS.has(listingCondition)) {
+  return res.status(400).json({
+    message: "Некорректное состояние товара",
+  });
+}
+
+if (!ALLOWED_SELLER_TYPES.has(listingSellerType)) {
+  return res.status(400).json({
+    message: "Некорректный тип продавца",
+  });
+}
+
+    const categoryExists = await Category.exists({
+      _id: category,
+    });
+
+    if (!categoryExists) {
+      return res.status(400).json({
+        message: "Категория не найдена",
+      });
+    }
+
+    let parsedShowPhone;
+let parsedAllowChat;
+
+try {
+  parsedShowPhone = parseBoolean(showPhone, listing.showPhone);
+  parsedAllowChat = parseBoolean(allowChat, listing.allowChat);
+} catch {
+  return res.status(400).json({
+    message: "Некорректные настройки способов связи",
+  });
+}
+
+    if (!parsedShowPhone && !parsedAllowChat) {
+      return res.status(400).json({
+        message: "Выберите хотя бы один способ связи с покупателями.",
+      });
+    }
+
+    let parsedCharacteristics;
+
+try {
+  parsedCharacteristics = parseCharacteristics(
+    characteristics,
+    listing.characteristics || {}
+  );
+} catch {
+  return res.status(400).json({
+    message: "Некорректные характеристики",
+  });
+}
+
+const characteristicsError =
+  validateCharacteristics(parsedCharacteristics);
+
+if (characteristicsError) {
+  return res.status(400).json({
+    message: characteristicsError,
+  });
+}
+
+    // Существующие изображения.
+    // Если поле не передано, сохраняем прежние изображения.
+    let currentImages = listing.images || [];
 
     if (existingImages !== undefined) {
       try {
-        currentImages = JSON.parse(existingImages);
-
-        if (!Array.isArray(currentImages)) {
-          currentImages = [];
-        }
+        currentImages =
+          typeof existingImages === "string"
+            ? JSON.parse(existingImages)
+            : existingImages;
       } catch {
         return res.status(400).json({
-          message: "Некорректный список фотографий"
+          message: "Некорректный список фотографий",
+        });
+      }
+
+      if (!Array.isArray(currentImages)) {
+        return res.status(400).json({
+          message: "Некорректный список фотографий",
         });
       }
     }
 
-    // Загружаем новые фотографии
+    const allowedImages = new Set(listing.images || []);
+
+    if (
+      !currentImages.every(
+        (url) =>
+          typeof url === "string" &&
+          allowedImages.has(url)
+      )
+    ) {
+      return res.status(400).json({
+        message: "Недопустимый список фотографий",
+      });
+    }
+
+    const newFilesCount = req.files?.length || 0;
+
+    // Проверяем количество до загрузки в Cloudinary.
+    if (currentImages.length + newFilesCount === 0) {
+      return res.status(400).json({
+        message: "Добавьте хотя бы одну фотографию",
+      });
+    }
+
+    if (currentImages.length + newFilesCount > 5) {
+      return res.status(400).json({
+        message: "Можно добавить не более 5 фотографий",
+      });
+    }
+
     const newImageUrls = [];
 
-    if (req.files?.length) {
-      for (const file of req.files) {
-        const uploaded = await new Promise((resolve, reject) => {
-          cloudinary.uploader.upload_stream(
-            {
-              folder: "listings"
-            },
-            (err, result) => {
-              if (err) {
-                reject(err);
-              } else {
-                resolve(result);
-              }
-            }
-          ).end(file.buffer);
-        });
-
-        newImageUrls.push(uploaded.secure_url);
-      }
+    for (const file of req.files || []) {
+      const imageUrl = await uploadListingImage(file);
+      newImageUrls.push(imageUrl);
     }
 
     const finalImages = [
       ...currentImages,
-      ...newImageUrls
+      ...newImageUrls,
     ];
 
-    if (finalImages.length === 0) {
-      return res.status(400).json({
-        message: "Добавьте хотя бы одну фотографию"
-      });
-    }
+    const nextPrice = Number(price);
+    const currentPrice = Number(listing.price);
+    const changedAt = new Date();
 
+    const oldData = {
+      title: listing.title,
+      description: listing.description,
+      price: listing.price,
+      region: listing.region,
+      city: listing.city,
+      category: listing.category,
+      condition: listing.condition,
+      sellerType: listing.sellerType,
+      showPhone: listing.showPhone,
+      allowChat: listing.allowChat,
+      images: listing.images,
+      characteristics: listing.characteristics,
+    };
 
-const oldData = {
-  title: listing.title,
-  description: listing.description,
-  price: listing.price,
-  region: listing.region,
-  city: listing.city,
-  category: listing.category,
-  condition: listing.condition,
-  sellerType: listing.sellerType,
-  showPhone: listing.showPhone,
-  allowChat: listing.allowChat,
-  images: listing.images,
-  characteristics: listing.characteristics,
-};
+    const newData = {
+      title: title.trim(),
+      description: description.trim(),
+      price: nextPrice,
+      region: region.trim(),
+      city: city.trim(),
+      category,
+      condition: listingCondition,
+      sellerType: listingSellerType,
+      showPhone: parsedShowPhone,
+      allowChat: parsedAllowChat,
+      images: finalImages,
+      characteristics: parsedCharacteristics,
+    };
 
-const newData = {
-  title,
-  description,
-  price: Number(price),
-  region,
-  city,
-  category,
-  condition: condition || "used",
-  sellerType: sellerType || "private",
-  showPhone: parsedShowPhone,
-  allowChat: parsedAllowChat,
-  images: finalImages,
-  characteristics: parsedCharacteristics,
-};
+    const moderationChanges = buildModerationChanges(
+      oldData,
+      newData
+    );
 
-const moderationChanges = buildModerationChanges(
-  oldData,
-  newData
-);
+    // История всех изменений цены.
+if (nextPrice !== currentPrice) {
+  listing.priceHistory = [
+    ...(listing.priceHistory || []),
+    {
+      from: currentPrice,
+      to: nextPrice,
+      changedAt,
+    },
+  ].slice(-20);
+}
 
+// Данные для раздела «Ценопад».
+if (nextPrice < currentPrice) {
+  listing.previousPrice = currentPrice;
+  listing.priceChangedAt = changedAt;
+} else if (nextPrice > currentPrice) {
+  listing.previousPrice = null;
+  listing.priceChangedAt = null;
+}
 
-       // =====================================
-   // ОТСЛЕЖИВАНИЕ СНИЖЕНИЯ ЦЕНЫ
-   // =====================================
-
-   const nextPrice = Number(price);
-
-   if (
-     price === undefined ||
-     price === null ||
-     price === "" ||
-     !Number.isFinite(nextPrice) ||
-     nextPrice < 0
-   ) {
-     return res.status(400).json({
-       message: "Укажите корректную цену",
-     });
-   }
-
-   const currentPrice = Number(listing.price);
-
-   // Цена действительно снизилась
-   if (nextPrice < currentPrice) {
-     const changedAt = new Date();
-
-     listing.previousPrice = currentPrice;
-     listing.priceChangedAt = changedAt;
-
-     listing.priceHistory.push({
-       from: currentPrice,
-       to: nextPrice,
-       changedAt,
-     });
-
-     // Храним последние 20 изменений
-     listing.priceHistory =
-       listing.priceHistory.slice(-20);
-   }
-
-   // Цена выросла — убираем активную скидку
-   else if (nextPrice > currentPrice) {
-     listing.previousPrice = null;
-     listing.priceChangedAt = null;
-   }
-
-   // =====================================
-   // ОБНОВЛЯЕМ ОБЪЯВЛЕНИЕ
-   // =====================================
-
-   listing.title = title;
-   listing.description = description;
-   listing.price = nextPrice;
-    listing.region = region;
-    listing.city = city;
+    // Обновление объявления.
+    listing.title = newData.title;
+    listing.description = newData.description;
+    listing.price = nextPrice;
+    listing.region = newData.region;
+    listing.city = newData.city;
     listing.category = category;
-    listing.condition = condition || "used";
-    listing.sellerType = sellerType || "private";
-
+    listing.condition = newData.condition;
+    listing.sellerType = newData.sellerType;
     listing.showPhone = parsedShowPhone;
     listing.allowChat = parsedAllowChat;
-
     listing.images = finalImages;
+    listing.characteristics = parsedCharacteristics;
 
-    // После изменения — снова на модерацию
     listing.status = "pending";
     listing.isTop = false;
     listing.topUntil = null;
-    listing.characteristics = parsedCharacteristics;
 
     listing.moderationChanges = {
-  changedAt: new Date(),
-  changes: moderationChanges,
-};
+      changedAt,
+      changes: moderationChanges,
+    };
+
     await listing.save();
 
-    await createNotification(
-      listing.user,
-      "Ваше объявление отправлено на повторную модерацию ⏳",
-      "info"
-    );
+    try {
+  await notifyListingOwner(
+    listing,
+    "Ваше объявление отправлено на повторную модерацию ⏳"
+  );
 
-    res.json(listing);
+  await notifyAdminsAboutListing(listing);
+} catch (notificationError) {
+  console.error(
+    "UPDATE LISTING NOTIFICATION ERROR:",
+    notificationError
+  );
+}
 
+    return res.json(listing);
   } catch (error) {
     console.error("UPDATE LISTING ERROR:", error);
 
-    res.status(500).json({
-      message: error.message
+    return res.status(500).json({
+      message: "Не удалось обновить объявление",
     });
   }
 };
@@ -849,8 +1333,15 @@ export const getListingsCount = async (req, res) => {
       status: "approved",
     };
 
-    const city = req.query.city;
-    const region = req.query.region;
+    const city =
+  typeof req.query.city === "string"
+    ? req.query.city.trim()
+    : "";
+
+const region =
+  typeof req.query.region === "string"
+    ? req.query.region.trim()
+    : "";
 
     // =====================================
     // ГОРОД
@@ -899,6 +1390,11 @@ export const promoteListing = async (req, res) => {
   let chargedCost = 0;
 
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+  return res.status(400).json({
+    message: "Некорректный ID объявления",
+  });
+}
     const user = await User.findById(req.user._id);
 
     if (!user) {
@@ -922,13 +1418,14 @@ export const promoteListing = async (req, res) => {
     }
 
     if (
-      listing.user.toString() !==
-      req.user._id.toString()
-    ) {
-      return res.status(403).json({
-        message: "Нет доступа",
-      });
-    }
+  !listing.user ||
+  listing.user.toString() !== req.user._id.toString()
+) {
+  return res.status(403).json({
+    message: "Нет доступа",
+  });
+}
+      
 
     if (listing.status !== "approved") {
       return res.status(400).json({
@@ -961,6 +1458,7 @@ export const promoteListing = async (req, res) => {
     const updatedUser = await User.findOneAndUpdate(
       {
         _id: user._id,
+        isBlocked: { $ne: true },
         points: { $gte: COST },
       },
       {
@@ -1063,6 +1561,11 @@ export const promoteListing = async (req, res) => {
 
 export const changeListingPrice = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+  return res.status(400).json({
+    message: "Некорректный ID объявления",
+  });
+}
     const userId = req.user?._id;
     const { price } = req.body;
 
@@ -1072,17 +1575,12 @@ export const changeListingPrice = async (req, res) => {
       });
     }
 
-    if (
-      price === undefined ||
-      price === null ||
-      price === "" ||
-      !Number.isFinite(Number(price)) ||
-      Number(price) < 0
-    ) {
-      return res.status(400).json({
-        message: "Укажите корректную цену",
-      });
-    }
+    if (!isValidPrice(price)) {
+  return res.status(400).json({
+    message: "Укажите корректную цену",
+  });
+}
+     
 
     const nextPrice = Number(price);
 
@@ -1108,11 +1606,14 @@ export const changeListingPrice = async (req, res) => {
       });
     }
 
-    if (listing.user.toString() !== userId.toString()) {
-      return res.status(403).json({
-        message: "Вы не можете менять цену этого объявления",
-      });
-    }
+    if (
+  !listing.user ||
+  listing.user.toString() !== userId.toString()
+) {
+  return res.status(403).json({
+    message: "Вы не можете менять цену этого объявления",
+  });
+}
 
     if (listing.status !== "approved") {
       return res.status(400).json({
@@ -1139,13 +1640,14 @@ export const changeListingPrice = async (req, res) => {
     }
 
     // Сохраняем историю изменения цены
-    listing.priceHistory.push({
-      from: currentPrice,
-      to: nextPrice,
-      changedAt,
-    });
-
-    listing.priceHistory = listing.priceHistory.slice(-20);
+    listing.priceHistory = [
+  ...(listing.priceHistory || []),
+  {
+    from: currentPrice,
+    to: nextPrice,
+    changedAt,
+  },
+].slice(-20);
 
     listing.price = nextPrice;
 
@@ -1166,33 +1668,27 @@ export const changeListingPrice = async (req, res) => {
 
     await listing.save();
 
-    // Уведомление продавцу
-    await createNotification(
-      listing.user,
-      "Цена изменена. Ваше объявление отправлено на повторную модерацию ⏳",
-      "info"
-    );
+// Уведомления — ошибки не должны отменять изменение цены
+try {
+  await notifyListingOwner(
+    listing,
+    "Цена изменена. Ваше объявление отправлено на повторную модерацию ⏳"
+  );
 
-    // Уведомление администраторам
-    const admins = await User.find({
-      role: "admin",
-      isBlocked: { $ne: true },
-    }).select("_id");
+  await notifyAdminsAboutListing(listing);
+} catch (notificationError) {
+  console.error(
+    "CHANGE PRICE NOTIFICATION ERROR:",
+    notificationError
+  );
+}
 
-    await Promise.all(
-      admins.map((admin) =>
-        createNotification(
-          admin._id,
-          `Объявление "${listing.title}" ожидает повторной модерации 📝`,
-          "info"
-        )
-      )
-    );
+return res.json({
+  message: "Цена изменена. Объявление отправлено на модерацию",
+  listing,
+});
 
-    return res.json({
-      message: "Цена изменена. Объявление отправлено на повторную модерацию",
-      listing,
-    });
+    
 
   } catch (error) {
     console.error("CHANGE LISTING PRICE ERROR:", error);
@@ -1207,7 +1703,7 @@ export const changeListingPrice = async (req, res) => {
 
 export const getRadarListings = async (req, res) => {
   try {
-    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const page = getSafePage(req.query.page, 10000);
     const limit = Math.min(
       24,
       Math.max(1, Number.parseInt(req.query.limit, 10) || 12)
@@ -1226,8 +1722,15 @@ export const getRadarListings = async (req, res) => {
     };
 
     // География — по той же логике, что и в каталоге
-    const city = req.query.city;
-    const region = req.query.region;
+    const city =
+  typeof req.query.city === "string"
+    ? req.query.city.trim()
+    : "";
+
+const region =
+  typeof req.query.region === "string"
+    ? req.query.region.trim()
+    : "";
 
     if (
       city &&
@@ -1246,35 +1749,46 @@ export const getRadarListings = async (req, res) => {
     }
 
     // Поиск
-    if (req.query.search?.trim()) {
-      filter.title = {
-        $regex: escapeRegex(req.query.search.trim()),
-        $options: "i",
-      };
-    }
+    if (
+  typeof req.query.search === "string" &&
+  req.query.search.trim()
+) {
+  filter.title = {
+    $regex: escapeRegex(req.query.search.trim()),
+    $options: "i",
+  };
+}
 
-    // Категория вместе с подкатегориями
-    if (req.query.category) {
-      const category = await Category.findOne({
-        slug: req.query.category,
-      }).lean();
+   const categorySlug =
+  typeof req.query.category === "string"
+    ? req.query.category.trim()
+    : "";
 
-      if (!category) {
-        return res.json({
-          listings: [],
-          total: 0,
-          page,
-          totalPages: 0,
-          hasMore: false,
-        });
-      }
+if (categorySlug) {
+  const category = await Category.findOne({
+    slug: categorySlug,
+  }).lean();
 
-      const categoryIds = await getCategoryTreeIds(category._id);
+  if (!category) {
+    return res.json({
+      listings: [],
+      total: 0,
+      page,
+      totalPages: 0,
+      hasMore: false,
+    });
+  }
 
-      filter.category = {
-        $in: categoryIds,
-      };
-    }
+  const categoryIds = await getCategoryTreeIds(
+    category._id
+  );
+
+  filter.category = {
+    $in: categoryIds.map(
+      (id) => new mongoose.Types.ObjectId(id)
+    ),
+  };
+}
 
     const now = new Date();
 
@@ -1347,10 +1861,7 @@ export const getRadarListings = async (req, res) => {
 
 export const getPriceDropListings = async (req, res) => {
   try {
-    const page = Math.max(
-      1,
-      Number.parseInt(req.query.page, 10) || 1
-    );
+    const page = getSafePage(req.query.page, 10000);
 
     const limit = Math.min(
       48,
@@ -1379,8 +1890,15 @@ export const getPriceDropListings = async (req, res) => {
     // ГОРОД И ОБЛАСТЬ
     // =========================================
 
-    const city = req.query.city;
-    const region = req.query.region;
+    const city =
+  typeof req.query.city === "string"
+    ? req.query.city.trim()
+    : "";
+
+const region =
+  typeof req.query.region === "string"
+    ? req.query.region.trim()
+    : "";
 
     if (
       city &&
@@ -1402,32 +1920,37 @@ export const getPriceDropListings = async (req, res) => {
     // КАТЕГОРИЯ И ВСЕ ЕЁ ПОДКАТЕГОРИИ
     // =========================================
 
-    if (req.query.category) {
-      const category = await Category.findOne({
-        slug: req.query.category,
-      }).lean();
+    const categorySlug =
+  typeof req.query.category === "string"
+    ? req.query.category.trim()
+    : "";
 
-      if (!category) {
-        return res.json({
-          listings: [],
-          total: 0,
-          page,
-          limit,
-          totalPages: 0,
-          hasMore: false,
-        });
-      }
+if (categorySlug) {
+  const category = await Category.findOne({
+    slug: categorySlug,
+  }).lean();
 
-      const categoryIds = await getCategoryTreeIds(
-        category._id
-      );
+  if (!category) {
+    return res.json({
+      listings: [],
+      total: 0,
+      page,
+      limit,
+      totalPages: 0,
+      hasMore: false,
+    });
+  }
 
-      filter.category = {
-        $in: categoryIds.map(
-          (id) => new mongoose.Types.ObjectId(id)
-        ),
-      };
-    }
+  const categoryIds = await getCategoryTreeIds(
+    category._id
+  );
+
+  filter.category = {
+    $in: categoryIds.map(
+      (id) => new mongoose.Types.ObjectId(id)
+    ),
+  };
+}
 
     // =========================================
     // ОБЩЕЕ КОЛИЧЕСТВО

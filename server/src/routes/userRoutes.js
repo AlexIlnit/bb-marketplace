@@ -1,10 +1,8 @@
 import express from "express";
 import { authMiddleware } from "../middleware/auth.js";
-import { getMyListings } from "../controllers/userController.js";
+import { getMyListings, updateProfile} from "../controllers/userController.js";
 import User from "../models/User.js";
 import Listing from "../models/Listing.js";
-import { adminOnly } from "../middleware/adminMiddleware.js";
-import { updateProfile } from "../controllers/userController.js";
 import { CURRENT_CONSENT_VERSION } from "../config/consent.js";
 
 const router = express.Router();
@@ -83,36 +81,51 @@ router.post("/accept-consent", authMiddleware, async (req, res) => {
   }
 });
 
-router.put(
-  "/avatar",
-  authMiddleware,
-  async (req, res) => {
-    try {
-      const user = await User.findById(
-        req.user._id
-      );
+router.put("/avatar", authMiddleware, async (req, res) => {
+  try {
+    const { avatar } = req.body;
 
-      user.avatar = req.body.avatar;
-
-      await user.save();
-
-      res.json(user);
-
-    } catch (err) {
-      res.status(500).json({
-        message: err.message
+    if (typeof avatar !== "string" || avatar.length > 2048) {
+      return res.status(400).json({
+        message: "Некорректный адрес аватара",
       });
     }
-  }
-);
 
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "Пользователь не найден",
+      });
+    }
+
+    user.avatar = avatar;
+
+    await user.save();
+
+    return res.json({
+      message: "Аватар обновлён",
+      user: {
+        _id: user._id,
+        name: user.name,
+        avatar: user.avatar,
+      },
+    });
+  } catch (error) {
+    console.error("Ошибка обновления аватара:", error);
+
+    return res.status(500).json({
+      message: "Ошибка сервера",
+    });
+  }
+});
 
 
 router.get("/:id/profile", async (req, res) => {
   try {
 
     const user = await User.findById(req.params.id)
-      .select("-password");
+  .select("_id name avatar rating createdAt");
 
     if (!user) {
       return res.status(404).json({

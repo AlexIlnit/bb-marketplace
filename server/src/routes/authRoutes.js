@@ -79,7 +79,8 @@ router.put("/profile", authMiddleware, async (req, res) => {
       newPassword,
     } = req.body;
 
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id)
+  .select("+password");
 
     if (!user) {
       return res.status(404).json({
@@ -116,9 +117,12 @@ router.put("/profile", authMiddleware, async (req, res) => {
       }
 
       user.password = await bcrypt.hash(
-        newPassword,
-        10
-      );
+  newPassword,
+  10
+);
+
+// Отзываем все ранее выданные JWT.
+user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     }
 
     if (name !== undefined) {
