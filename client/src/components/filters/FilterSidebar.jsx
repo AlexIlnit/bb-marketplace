@@ -660,7 +660,7 @@ export default function FilterSidebar() {
       {open && (
         <div
           className="
-            fixed inset-0 z-100
+            fixed inset-0 z-9998
             flex items-end justify-center
             bg-gray-950/50 backdrop-blur-[2px]
             lg:hidden

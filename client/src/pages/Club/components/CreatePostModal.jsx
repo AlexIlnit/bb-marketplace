@@ -33,7 +33,7 @@ export default function CreatePostModal({
 
   return (
     <div
-      className="fixed inset-0 z-100 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-9998 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !creating) {
           onClose();
@@ -151,7 +151,7 @@ export default function CreatePostModal({
               id="club-post-text"
               required
               maxLength={10000}
-              rows={6}
+              rows={4}
               disabled={creating}
               value={form.text}
               onChange={(e) =>

@@ -92,7 +92,7 @@ export default function MobileMenu({ open,
 
   return (
     <div
-      className="fixed inset-0 z-100 bg-slate-950/55 backdrop-blur-sm"
+      className="fixed inset-0 z-9998 bg-slate-950/55 backdrop-blur-sm"
       onClick={onClose}
     >
       <aside

@@ -196,7 +196,7 @@ export default function Header() {
     <>
       <header
   className={`
-    fixed top-0 left-0 right-0 z-9998 w-full
+    fixed top-0 left-0 right-0 z-9997 w-full
     border-b border-white/10
     bg-linear-to-br from-[#101d3b] via-[#142e61] to-[#1764d8]
     shadow-[0_4px_20px_rgba(15,35,80,0.25)]
