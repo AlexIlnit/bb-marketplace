@@ -782,11 +782,14 @@ transition
      
 
       <MobileMenu
-        open={mobileOpen}
-        onClose={() => setMobileOpen(false)}
-        aria-label="Открыть меню"
-        user={user}
-      />
+  open={mobileOpen}
+  onClose={() => setMobileOpen(false)}
+  user={user}
+  notifications={notifications}
+  unreadCount={unreadCount}
+  fetchNotifications={fetchNotifications}
+  markAsRead={markAsRead}
+/>
     </>
   );
 }

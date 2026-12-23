@@ -10,14 +10,32 @@ import {
   House,
   ChevronRight,
   Store,
+  Bell,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
-export default function MobileMenu({ open, onClose, user }) {
+export default function MobileMenu({ open,
+  onClose,
+  user,
+  notifications = [],
+  unreadCount = 0,
+  fetchNotifications,
+  markAsRead
+ }) {
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const handleOpenNotifications = async () => {
+  setNotificationsOpen(true);
+
+  try {
+    await fetchNotifications?.();
+  } catch (error) {
+    console.error("Ошибка загрузки уведомлений:", error);
+  }
+};
 
   // Закрытие по Escape
   useEffect(() => {
@@ -184,6 +202,35 @@ export default function MobileMenu({ open, onClose, user }) {
           </nav>
 
           {user && (
+  <button
+    type="button"
+    onClick={handleOpenNotifications}
+    aria-label={`Уведомления. Непрочитанных: ${unreadCount}`}
+    className={`${linkClass} w-full text-left`}
+  >
+    <span className="relative shrink-0">
+      <Bell
+        size={19}
+        className="text-slate-400 transition-colors group-hover:text-blue-600"
+      />
+
+      {unreadCount > 0 && (
+        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full border border-white bg-red-500 px-1 text-[9px] font-bold text-white">
+          {unreadCount > 99 ? "99+" : unreadCount}
+        </span>
+      )}
+    </span>
+
+    <span className="flex-1">Уведомления</span>
+
+    <ChevronRight
+      size={16}
+      className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-500"
+    />
+  </button>
+)}
+
+          {user && (
             <>
               <div className="my-5 border-t border-slate-100" />
 
@@ -274,6 +321,127 @@ export default function MobileMenu({ open, onClose, user }) {
             </p>
           </div>
         )}
+
+       {notificationsOpen && (
+  <div
+    className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm"
+    onClick={() => setNotificationsOpen(false)}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Уведомления"
+      className="flex max-h-[75vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* Заголовок */}
+      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-linear-to-r from-[#101d3b] to-[#1764d8] px-4 py-4 text-white">
+        <div className="flex items-center gap-2.5">
+          <Bell size={20} className="text-yellow-300" />
+
+          <div>
+            <h3 className="text-base font-bold">
+              Уведомления
+            </h3>
+
+            {unreadCount > 0 && (
+              <p className="mt-0.5 text-[11px] text-blue-100">
+                Непрочитанных: {unreadCount}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setNotificationsOpen(false)}
+          aria-label="Закрыть уведомления"
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 transition hover:bg-white/20"
+        >
+          <X size={19} />
+        </button>
+      </div>
+
+      {/* Список уведомлений */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {notifications.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-500">
+              <Bell size={26} />
+            </div>
+
+            <p className="text-sm font-semibold text-slate-700">
+              Нет уведомлений
+            </p>
+
+            <p className="mt-1 text-xs text-slate-400">
+              Здесь будут отображаться ваши уведомления
+            </p>
+          </div>
+        ) : (
+          notifications.map((n) => (
+            <button
+              type="button"
+              key={n._id}
+              onClick={async () => {
+                try {
+                  if (!n.isRead) {
+                    await markAsRead?.(n._id);
+                  }
+                } catch (error) {
+                  console.error(
+                    "Ошибка прочтения уведомления:",
+                    error
+                  );
+                }
+
+                setNotificationsOpen(false);
+                onClose();
+
+                if (n.link) {
+                  navigate(n.link);
+                }
+              }}
+              className={`
+                block w-full border-b border-slate-100 p-4 text-left
+                transition-colors hover:bg-blue-50
+                ${n.isRead ? "bg-white" : "bg-blue-50/60"}
+              `}
+            >
+              <p
+                className={`
+                  text-sm leading-relaxed
+                  ${
+                    n.isRead
+                      ? "font-normal text-slate-600"
+                      : "font-semibold text-slate-900"
+                  }
+                `}
+              >
+                {n.message}
+              </p>
+
+              <span className="mt-1.5 block text-[11px] text-slate-400">
+                {new Date(n.createdAt).toLocaleString("ru-RU")}
+              </span>
+            </button>
+          ))
+        )}
+      </div>
+
+      {/* Нижняя часть */}
+      <div className="shrink-0 border-t border-slate-100 bg-slate-50 px-4 py-2.5">
+        <button
+          type="button"
+          onClick={() => setNotificationsOpen(false)}
+          className="w-full rounded-xl py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-200"
+        >
+          Закрыть
+        </button>
+      </div>
+    </div>
+  </div>
+)} 
       </aside>
     </div>
   );
