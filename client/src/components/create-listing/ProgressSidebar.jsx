@@ -17,7 +17,7 @@ export default function ProgressSidebar({
     ).length;
 
   return (
-    <aside className="h-fit rounded-2xl border border-gray-200 bg-white p-5 shadow-sm lg:sticky lg:top-24">
+    <aside className="hidden h-fit rounded-2xl border border-gray-200 bg-white p-5 shadow-sm lg:sticky lg:top-24 lg:block">
       {/* Заголовок */}
       <div className="mb-5">
         <div className="flex items-center justify-between gap-3">
