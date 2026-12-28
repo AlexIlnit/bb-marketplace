@@ -67,7 +67,11 @@ export default function Footer() {
                 <img
                   src={logo}
                   alt={siteName}
-                  className="max-h-12 max-w-45 object-contain"
+                  width={358}
+  height={202}
+  className="block h-12 w-auto max-w-45 object-contain"
+  loading="lazy"
+  decoding="async"
                 />
               </Link>
             ) : (

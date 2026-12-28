@@ -1,4 +1,13 @@
 @import "tailwindcss";
+html {
+  font-family: "Inter", system-ui, sans-serif;
+  font-synthesis: none;
+}
+
+body {
+  font-family: "Inter", system-ui, sans-serif;
+  font-synthesis: none;
+}
 
 /* Design tokens */
 :root {
@@ -101,6 +110,7 @@ h2 {
   font-size: 24px;
   line-height: 1.18;
   letter-spacing: -0.24px;
+  font-synthesis: none;
 }
 
 /* Footer */

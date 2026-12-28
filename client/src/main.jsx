@@ -8,10 +8,7 @@ import SocketProvider from "./providers/SocketProvider";
 
 import "./index.css";
 
-import "@fontsource/inter/cyrillic-400.css";
-import "@fontsource/inter/cyrillic-500.css";
-import "@fontsource/inter/cyrillic-600.css";
-import "@fontsource/inter/cyrillic-700.css";
+import "@fontsource-variable/inter";
 
 ReactDOM.createRoot(
   document.getElementById("root")

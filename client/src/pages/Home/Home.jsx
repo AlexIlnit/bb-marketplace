@@ -340,7 +340,7 @@ return (
 
 
 
-<section className="bb-hero relative isolate mt-2 mb-5 overflow-hidden rounded-3xl text-white shadow-2xl shadow-blue-950/30 sm:rounded-4xl">
+<section className="bb-hero relative isolate mt-2 mb-5 hidden overflow-hidden rounded-3xl text-white shadow-2xl shadow-blue-950/30 sm:block sm:rounded-4xl">
 
   {/* Фоновое освещение */}
   <div className="pointer-events-none absolute inset-0 -z-20 bg-[#031238]" />
@@ -959,21 +959,36 @@ return (
 </section>
 
 {/* БОНУС ЗА ПУБЛИКАЦИЮ */}
-<section className="relative mt-5 overflow-hidden rounded-3xl border border-amber-200/70 bg-linear-to-r from-amber-50 via-white to-orange-50 p-5 shadow-sm sm:p-7">
 
+{/* БОНУС ЗА ПУБЛИКАЦИЮ */}
+<section
+  className="
+    relative isolate mt-5
+    min-h-65 sm:min-h-47.5
+    overflow-hidden rounded-3xl
+    border border-amber-200/70
+    bg-linear-to-r from-amber-50 via-white to-orange-50
+    p-5 shadow-sm sm:p-7
+  "
+>
   {/* Декоративное свечение */}
-  <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-amber-300/20 blur-3xl" />
-  <div className="pointer-events-none absolute -bottom-12 left-1/3 h-32 w-32 rounded-full bg-orange-300/20 blur-3xl" />
+  <div
+    className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-amber-300/20 blur-3xl"
+    aria-hidden="true"
+  />
+  <div
+    className="pointer-events-none absolute -bottom-12 left-1/3 h-32 w-32 rounded-full bg-orange-300/20 blur-3xl"
+    aria-hidden="true"
+  />
 
-  <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+  <div className="relative flex min-h-52.5 flex-col justify-between gap-5 sm:min-h-33.5 sm:flex-row sm:items-center">
 
-    <div className="flex items-start gap-4">
-
+    <div className="flex min-w-0 items-start gap-4">
       <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-amber-500/20">
-        <span className="text-3xl font-black">★</span>
+        <span className="text-3xl font-black" aria-hidden="true">★</span>
       </div>
 
-      <div>
+      <div className="min-w-0">
         <span className="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-700">
           Бонусная программа ZEO
         </span>
@@ -989,20 +1004,19 @@ return (
           для продвижения своих предложений!
         </p>
       </div>
-
     </div>
 
     <button
       type="button"
       onClick={() => navigate("/create-listing")}
-      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-amber-500 to-orange-500 px-5 py-3 font-bold text-white shadow-md shadow-orange-500/20 transition hover:-translate-y-0.5 hover:shadow-lg"
+      className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-amber-500 to-orange-500 px-5 py-3 font-bold text-white shadow-md shadow-orange-500/20 transition hover:-translate-y-0.5 hover:shadow-lg"
     >
       Получить балл
       <ArrowRight size={18} />
     </button>
-
   </div>
 </section>
+
 
  <Suspense fallback={<div>Загрузка...</div>}>
       <CategoriesBar />

@@ -237,44 +237,47 @@ export default function Header() {
   title={settings?.siteName || "ZEO"}
   className="group flex shrink-0 items-center gap-3"
 >
-  {/* ЛОГОТИП СЛЕВА */}
   
+{/* ЛОГОТИП СЛЕВА */}
 {settings?.logo ? (
-  <div className="
-    flex h-14 w-auto max-w-32
-    shrink-0 items-center justify-center
-    transition-all duration-300
-    group-hover:scale-[1.03]
-  ">
+  <div
+    className="
+      flex h-14 w-20 shrink-0
+      items-center justify-start
+      transition-all duration-300
+      group-hover:scale-[1.03]
+    "
+  >
     <img
       src={settings.logo}
       alt={settings?.siteName || "ZEO"}
+      width={358}
+      height={202}
       className="
-        block h-12 w-auto max-w-32
+        block h-11 w-auto max-w-20
         object-contain
         drop-shadow-sm
-        transition-all duration-300
       "
+      decoding="async"
     />
   </div>
 ) : (
-  <div className="
-    relative flex h-10 w-10 shrink-0
-    items-center justify-center
-    overflow-hidden rounded-xl
-    bg-linear-to-br from-[#101d3b] via-[#283e83] to-[#3920D7]
-    shadow-md shadow-blue-900/20
-    transition-all duration-300
-    group-hover:scale-105
-  ">
-    <span className="text-lg font-black tracking-tight text-white">
-      {(settings?.siteName || "ZEO")
-        .slice(0, 3)
-        .toUpperCase()}
+  <div
+    className="
+      relative flex h-12 w-12 shrink-0
+      items-center justify-center
+      overflow-hidden rounded-xl
+      bg-linear-to-br from-[#101d3b] via-[#283e83] to-[#3920D7]
+      shadow-md shadow-blue-900/20
+      transition-all duration-300
+      group-hover:scale-105
+    "
+  >
+    <span className="text-xl font-black tracking-tight text-white">
+      {(settings?.siteName || "ZEO").slice(0, 3).toUpperCase()}
     </span>
   </div>
 )}
-
 
   {/* ТЕКСТ СПРАВА */}
   <div className="

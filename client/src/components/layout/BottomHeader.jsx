@@ -71,22 +71,25 @@ export default function BottomHeader() {
         shadow-[0_12px_45px_rgba(17,19,63,0.3)]
       ">
         {/* LOGO */}
-        <Link
-          to="/"
-          className="flex shrink-0 items-center gap-2"
-        >
-          {settings?.logo ? (
-            <img
-              src={settings.logo}
-              alt="ZEO"
-              className="h-9 max-w-27.5 object-contain"
-            />
-          ) : (
-            <span className="text-2xl font-extrabold tracking-tight text-white">
-              ZEO<span className="text-[#00C98B]">.</span>
-            </span>
-          )}
-        </Link>
+    <Link
+      to="/"
+      className="flex h-12 w-35.25 shrink-0 items-center justify-start"
+    >
+      {settings?.logo ? (
+        <img
+          src={settings.logo}
+          alt="ZEO"
+          width={250}
+          height={150}
+          className="block h-12 w-full object-contain"
+          decoding="async"
+        />
+      ) : (
+        <span className="text-2xl font-extrabold tracking-tight text-white">
+          ZEO<span className="text-[#00C98B]">.</span>
+        </span>
+      )}
+    </Link>
 
         {/* NAVIGATION */}
         <nav className="flex items-center justify-center gap-1 sm:gap-3">
