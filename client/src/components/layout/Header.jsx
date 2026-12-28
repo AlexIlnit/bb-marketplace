@@ -731,15 +731,18 @@ transition
   </Link>
 )}
           </div>
-
-
-
-          {/* MOBILE */}
-          <button
+          
+{/* MOBILE */}
+<button
+  type="button"
   onClick={() => setMobileOpen(true)}
-  aria-label="Открыть меню"
+  aria-label={
+    unreadCount > 0
+      ? `Открыть меню. Непрочитанных уведомлений: ${unreadCount}`
+      : "Открыть меню"
+  }
   className="
-    lg:hidden shrink-0
+    relative lg:hidden shrink-0
     flex h-10 w-10
     items-center justify-center
     rounded-xl
@@ -750,7 +753,24 @@ transition
   "
 >
   <Menu size={23} />
+
+  {/* Индикатор непрочитанных уведомлений */}
+  {unreadCount > 0 && (
+    <span
+      className="
+        absolute -top-1.5 -right-1.5
+        flex h-5 min-w-5 items-center justify-center
+        rounded-full border-2 border-white
+        bg-red-500 px-1
+        text-[10px] font-bold leading-none text-white
+        shadow-md animate-pulse
+      "
+    >
+      {unreadCount > 99 ? "99+" : unreadCount}
+    </span>
+  )}
 </button>
+
         </div>
 
 {/* Мобильный поиск */}
